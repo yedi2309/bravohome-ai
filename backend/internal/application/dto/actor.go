@@ -6,6 +6,8 @@
 package dto
 
 import (
+	"time"
+
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/vo"
 )
@@ -20,6 +22,9 @@ type Actor struct {
 	TokenRole vo.AuthRole
 	TokenID   vo.ID
 	ViaAPIKey bool
+	// SessionExpiresAt es la caducidad de la sesión o API key usada (cero si
+	// no caduca). Refresh la usa para conservar "mantener sesión".
+	SessionExpiresAt time.Time
 }
 
 // Validate comprueba que el actor está completo.

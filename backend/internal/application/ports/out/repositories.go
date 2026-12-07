@@ -42,6 +42,9 @@ type TokenRepository interface {
 	CreateSession(ctx context.Context, t identity.AuthToken) error
 	FindSessionByHash(ctx context.Context, hash []byte) (identity.AuthToken, error)
 	DeleteSession(ctx context.Context, hash []byte) error
+	// DeleteSessionByID revoca una sesión del usuario (logout). Devuelve
+	// domain.ErrNotFound si no existe o es de otro usuario.
+	DeleteSessionByID(ctx context.Context, userID, id vo.ID) error
 	DeleteAllSessions(ctx context.Context, userID vo.ID) error
 	DeleteSessionsExcept(ctx context.Context, userID vo.ID, keep []vo.ID) error
 	PurgeExpiredSessions(ctx context.Context, now time.Time) (int, error)

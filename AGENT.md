@@ -64,6 +64,14 @@ Este repositorio contiene el TFM **BravoHome**: inventario doméstico y profesio
 
 Todo repositorio nuevo debe comprobar sus referencias dentro de la colección (`refs.go`) y añadirse a `isolation_test.go`.
 
+## Rutas HTTP y Autenticación
+
+- Las rutas nuevas se montan con las cadenas de `httpapi.Chains`: `User` (userMW), `Owner` (ownerMW), `Asset` (assetMW) y `WS`. Nunca se monta una ruta de datos sin cadena.
+- Los controladores leen el actor con `web.ActorFrom`, decodifican con `web.Decode` (JSON estricto + validator/v10) y devuelven errores de dominio; `web.Error` los traduce al formato uniforme.
+- Los eventos de seguridad se registran con `out.SecurityAuditLogger`. En `Detail` solo van IDs opacos, IPs y motivos; las claves con nombre sensible se descartan.
+- Los clientes HTTP hacia URLs de terceros se crean con `security.NewGuard(...).HTTPClient(...)`.
+- Los tests de pila completa van en `backend/internal/integration`; decisiones en el ADR-012.
+
 ## Flujo de Trabajo
 
 - Trabajar por fases según `../plan.md`; cada fase cierra con su gate de verificación.

@@ -1,6 +1,6 @@
 # Modelo de Amenazas — BravoHome
 
-- **Versión:** 1.0 (Fase 0, SDL paso 1: requisitos y modelado)
+- **Versión:** 1.1 (Fase 3: autenticación, middleware y guardia SSRF implementados; decisiones en el ADR-012)
 - **Fecha:** 2026-12-07
 - **Metodología:** STRIDE por elemento del diagrama de flujo de datos, con mapeo a MITRE ATT&CK Enterprise y controles OWASP ASVS L2, API Top 10:2023 y LLM Top 10:2025.
 - **Regla de mantenimiento:** todo endpoint o integración externa nueva (IA, BLE, OIDC, webhooks) actualiza este documento **antes** de programarse.
@@ -91,6 +91,9 @@ flowchart LR
 - **Proveedor de IA.** Las descripciones enviadas a Gemini salen de la infraestructura propia. Se informa en la interfaz y la función es opcional.
 - **Despliegue sin TLS.** El binario no termina TLS; en producción debe ir detrás de un proxy TLS. La cookie `Secure` solo se activa con HTTPS.
 - **Instancias en modo demo.** Son públicas por diseño; las acciones destructivas están bloqueadas.
+- **Token de adjuntos tras un logout simple.** Sigue siendo válido hasta caducar o hasta `logout/all`; solo permite descargar adjuntos ([ADR-012](adr/012-autenticacion-y-middleware.md), decisión 4).
+- **Registro con email existente.** Responde `409` sin datos de la cuenta; revela que el email está registrado. Mitigado con `registerLimiter` (ADR-012, decisión 1).
+- **Limitadores en memoria.** Se reinician al reiniciar el proceso y no se comparten entre réplicas; BravoHome se despliega como binario único (ADR-012).
 
 ---
 

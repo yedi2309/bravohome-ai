@@ -2,7 +2,7 @@
 
 Requisitos derivados de los casos de uso UC1–UC18 y de las secciones de API y seguridad de la especificación. La columna **Estado** se actualiza al cerrar cada fase.
 
-Leyenda: ⏳ pendiente · 🟡 reglas de dominio implementadas y probadas, falta exponerlas en la API · ✅ verificado de extremo a extremo.
+Leyenda: ⏳ pendiente · 🟡 implementado en parte (reglas de dominio o API listas; falta alguna pieza de una fase posterior) · ✅ verificado de extremo a extremo.
 
 Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario** (rol `owner`, hereda todo lo del miembro).
 
@@ -12,11 +12,11 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 
 | ID | UC | Descripción | Prioridad | Fase | Criterio de verificación | Estado |
 |---|---|---|---|---|---|---|
-| **RF-01** | UC2 | Registro con email y contraseña (12–128 caracteres, NIST 800-63B), con o sin token de invitación. Crea una colección personal con datos iniciales. | **Must** | 3–4 | Integración `POST /users/register` → `204`; bootstrap con 2 tipos, 8 ubicaciones y 6 etiquetas. | 🟡 |
-| **RF-02** | UC1 | Login local con tokens opacos revocables y cookies `HttpOnly`. | **Must** | 3 | Integración `POST /users/login` → `200` con cookies; token guardado como SHA-256. | ⏳ |
-| **RF-03** | UC1 | Login OIDC con PKCE S256, `state`, `nonce` y filtros opcionales `email_verified` y `allowed_groups`. | **Should** | 3 | Integración contra IdP simulado. | ⏳ |
-| **RF-04** | UC3 | Recuperación y restablecimiento de contraseña con revocación de todas las sesiones. | **Must** | 3, 5 | `forgot-password` responde siempre `204`; `reset-password` revoca sesiones. | ⏳ |
-| **RF-05** | UC4 | Gestión de API keys `bh_` (mostradas una sola vez), idioma, tema y preferencias sincronizadas. | **Must** | 3, 7 | Integración de API keys; sincronización de preferencias con merge a tres bandas. | ⏳ |
+| **RF-01** | UC2 | Registro con email y contraseña (12–128 caracteres, NIST 800-63B), con o sin token de invitación. Crea una colección personal con datos iniciales. | **Must** | 3–4 | Integración `POST /users/register` → `204`; bootstrap con 2 tipos, 8 ubicaciones y 6 etiquetas. | ✅ |
+| **RF-02** | UC1 | Login local con tokens opacos revocables y cookies `HttpOnly`. | **Must** | 3 | Integración `POST /users/login` → `200` con cookies; token guardado como SHA-256. | ✅ |
+| **RF-03** | UC1 | Login OIDC con PKCE S256, `state`, `nonce` y filtros opcionales `email_verified` y `allowed_groups`. | **Should** | 3 | Integración contra IdP simulado. | ✅ |
+| **RF-04** | UC3 | Recuperación y restablecimiento de contraseña con revocación de todas las sesiones. | **Must** | 3, 5 | `forgot-password` responde siempre `204`; `reset-password` revoca sesiones. | 🟡 |
+| **RF-05** | UC4 | Gestión de API keys `bh_` (mostradas una sola vez), idioma, tema y preferencias sincronizadas. | **Must** | 3, 7 | Integración de API keys; sincronización de preferencias con merge a tres bandas. | 🟡 |
 | **RF-06** | UC5 | CRUD de entidades unificadas (artículos y ubicaciones) con campos de compra, venta y garantía. | **Must** | 4 | Unitarios de dominio + integración `/entities`. | 🟡 |
 | **RF-07** | UC6 | Jerarquía padre/hijo con override de ubicación, sincronización de hijos y prevención de ciclos. | **Must** | 1, 4 | Unitarios de invariantes de ubicación. | 🟡 |
 | **RF-08** | UC7 | Etiquetas jerárquicas con profundidad máxima 5 y sin ciclos. | **Must** | 1, 4 | Unitarios de dominio de `Tag`. | 🟡 |
@@ -38,7 +38,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-24** | UC18 | Acciones de mantenimiento y borrado total del inventario (solo propietario, bloqueado en demo). | **Must** | 5 | E2E de wipe + test de autorización. | 🟡 |
 | **RF-25** | — | Sincronización en tiempo real entre pestañas y miembros por WebSocket. | **Should** | 4, 7 | Integración del hub filtrando por colección. | ⏳ |
 | **RF-26** | — | Estadísticas de la colección (totales, valor, evolución de precio, por ubicación y etiqueta). | **Should** | 4 | Integración `/groups/statistics*`. | ⏳ |
-| **RF-27** | — | Iconos de ubicación desde Iconify o subidos, sanitizados. | **Could** | 6 | Fuzzing del sanitizador SVG. | ⏳ |
+| **RF-27** | — | Iconos de ubicación desde Iconify o subidos, sanitizados. | **Could** | 6 | Fuzzing del sanitizador SVG. | 🟡 |
 | **RF-28** | — | Sidecar `bravohome-ai` que añade IA a una instancia existente. | **Could** | 9 | `node:test` del proxy y de `/__ai/fill`. | ⏳ |
 | **RF-29** | — | Modo demo con datos de ejemplo. | **Should** | 5 | Arranque con `BRAVOHOME_DEMO=true`. | ⏳ |
 | **RF-30** | — | Aplicación instalable (PWA) con interfaz en varios idiomas. | **Should** | 7 | Auditoría Lighthouse PWA; tests de i18n. | ⏳ |
@@ -49,13 +49,13 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 |---|---|---|---|---|---|
 | **RNF-01** | Arquitectura | `internal/domain` solo importa la librería estándar; ningún handler accede a Ent ni a SQL. | **Must** | Test de arquitectura en CI. | ✅ |
 | **RNF-02** | Seguridad (API1 BOLA) | Ningún usuario accede a datos de una colección a la que no pertenece. | **Must** | Tests negativos cross-tenant en todos los recursos. | 🟡 |
-| **RNF-03** | Seguridad (ASVS V2) | Contraseñas Argon2id, comparación en tiempo constante e igualación temporal ante usuarios inexistentes. | **Must** | Unitarios del hasher y test de enumeración. | ⏳ |
-| **RNF-04** | Seguridad (T1110) | Límite de intentos en login y recuperación: 5 por minuto con backoff de 10 s a 5 min. | **Must** | Test que espera `429` con `Retry-After`. | ⏳ |
-| **RNF-05** | Seguridad (API7 SSRF) | Bloqueo de loopback, redes privadas, bogons, metadatos cloud y prefijos DNS64 en toda petición saliente a URLs de terceros. | **Must** | Tests negativos en notifiers, IA y sidecar. | ⏳ |
-| **RNF-06** | Seguridad (A03) | Sanitización SVG, neutralización CSV, anti Zip Slip y Zip Bomb, comandos sin shell. | **Must** | Fuzzing y tests negativos. | ⏳ |
+| **RNF-03** | Seguridad (ASVS V2) | Contraseñas Argon2id, comparación en tiempo constante e igualación temporal ante usuarios inexistentes. | **Must** | Unitarios del hasher y test de enumeración. | ✅ |
+| **RNF-04** | Seguridad (T1110) | Límite de intentos en login y recuperación: 5 por minuto con backoff de 10 s a 5 min. | **Must** | Test que espera `429` con `Retry-After`. | ✅ |
+| **RNF-05** | Seguridad (API7 SSRF) | Bloqueo de loopback, redes privadas, bogons, metadatos cloud y prefijos DNS64 en toda petición saliente a URLs de terceros. | **Must** | Tests negativos en notifiers, IA y sidecar. | 🟡 |
+| **RNF-06** | Seguridad (A03) | Sanitización SVG, neutralización CSV, anti Zip Slip y Zip Bomb, comandos sin shell. | **Must** | Fuzzing y tests negativos. | 🟡 |
 | **RNF-07** | Seguridad (LLM Top 10) | Prompts delimitados, salida JSON estricta, revisión humana obligatoria y límites de consumo. | **Must** | Tests del parser y del rate limiter de IA. | ⏳ |
-| **RNF-08** | Seguridad (config) | El servidor no arranca si el pepper de API keys tiene menos de 32 bytes; los secretos se redactan. | **Must** | Test de arranque y de serialización. | ⏳ |
-| **RNF-09** | Auditoría (NIST CSF Detect) | Eventos de seguridad estructurados sin secretos ni PII. | **Must** | Tests de emisión de eventos. | ⏳ |
+| **RNF-08** | Seguridad (config) | El servidor no arranca si el pepper de API keys tiene menos de 32 bytes; los secretos se redactan. | **Must** | Test de arranque y de serialización. | ✅ |
+| **RNF-09** | Auditoría (NIST CSF Detect) | Eventos de seguridad estructurados sin secretos ni PII. | **Must** | Tests de emisión de eventos. | 🟡 |
 | **RNF-10** | Portabilidad | Binario estático `CGO_ENABLED=0` para amd64, arm64 y arm, con SPA embebida. | **Must** | Build multiplataforma en CI. | ⏳ |
 | **RNF-11** | Persistencia | Funcionalidad idéntica con SQLite3 y PostgreSQL. | **Must** | Suite de integración contra ambos motores. | ✅ |
 | **RNF-12** | Rendimiento | API con respuesta inferior a 200 ms en el percentil 95 para listados de hasta 10.000 entidades. | **Should** | Prueba de carga y métricas OpenTelemetry. | ⏳ |

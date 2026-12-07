@@ -173,6 +173,11 @@ func (r *tokenRepo) DeleteSession(ctx context.Context, hash []byte) error {
 	return mapErr(err)
 }
 
+func (r *tokenRepo) DeleteSessionByID(ctx context.Context, userID, id vo.ID) error {
+	return affected(r.c(ctx).AuthTokens.Delete().
+		Where(authtokens.ID(toUUID(id)), authtokens.UserID(toUUID(userID))).Exec(ctx))
+}
+
 func (r *tokenRepo) DeleteAllSessions(ctx context.Context, userID vo.ID) error {
 	_, err := r.c(ctx).AuthTokens.Delete().Where(authtokens.UserID(toUUID(userID))).Exec(ctx)
 	return mapErr(err)

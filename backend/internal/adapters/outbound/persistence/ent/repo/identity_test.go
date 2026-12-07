@@ -106,6 +106,13 @@ func TestSessionsAndResetTokens(t *testing.T) {
 		if err := e.r.Tokens.DeleteSession(ctx, []byte("h-user")); err != nil {
 			t.Fatal(err)
 		}
+		byID := mk("h-id", vo.AuthRoleUser, now.Add(time.Hour))
+		wantErr(t, e.r.Tokens.DeleteSessionByID(ctx, vo.NewID(), byID.ID), domain.ErrNotFound)
+		if err := e.r.Tokens.DeleteSessionByID(ctx, f.owner.ID, byID.ID); err != nil {
+			t.Fatal(err)
+		}
+		_, err = e.r.Tokens.FindSessionByHash(ctx, []byte("h-id"))
+		wantErr(t, err, domain.ErrNotFound)
 		mk("h-x", vo.AuthRoleUser, now.Add(time.Hour))
 		_ = e.r.Tokens.DeleteAllSessions(ctx, f.owner.ID)
 		_, err = e.r.Tokens.FindSessionByHash(ctx, []byte("h-x"))

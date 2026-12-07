@@ -168,6 +168,9 @@ type PasswordHasher interface {
 
 // TokenService genera secretos opacos y calcula sus hashes.
 type TokenService interface {
+	// RandomSecret devuelve 256 bits aleatorios codificados en base64url
+	// (state, nonce y verificador PKCE de OIDC).
+	RandomSecret() (string, error)
 	// NewSessionToken devuelve el token en claro y su SHA-256.
 	NewSessionToken() (plain string, hash []byte, err error)
 	HashSessionToken(plain string) []byte
