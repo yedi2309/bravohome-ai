@@ -42,13 +42,38 @@ tasks:
       - task: typescript-types
 
   db:generate:
-    desc: Genera el código Ent (Fase 2)
+    desc: Regenera el código Ent desde cero y comprueba que no hay ficheros corruptos
     dir: "{{.BACKEND}}"
-    preconditions:
-      - sh: test -f go.mod
-        msg: "backend/go.mod no existe todavía (Fase 1)."
     cmds:
+      # Se borra gen/ para no sobrescribir ficheros en carpetas sincronizadas
+      # (Synology Drive dejó ficheros rellenos de bytes NUL al sobrescribir).
+      - rm -rf internal/adapters/outbound/persistence/ent/gen
       - go generate ./internal/adapters/outbound/persistence/ent/...
+      - go test -count=1 -run TestSourcesHaveNoNULBytes ./internal/archtest/
+
+  db:schemadump:
+    desc: "Imprime el DDL pendiente respecto a ent/schema (uso: task db:schemadump DRIVER=postgres DSN=...)"
+    dir: "{{.BACKEND}}"
+    vars:
+      DRIVER: '{{.DRIVER | default "sqlite3"}}'
+      DSN: '{{.DSN | default "./.data/schemadump.db"}}'
+    cmds:
+      - mkdir -p .data
+      - go run ./cmd/tools/schemadump -driver {{.DRIVER}} -dsn "{{.DSN}}"
+
+  db:postgres:
+    desc: PostgreSQL 16 local sin Docker en 127.0.0.1:55432 (Ctrl+C para parar)
+    dir: "{{.BACKEND}}/cmd/tools/devpg"
+    cmds:
+      - go run . -port 55432
+
+  go:test:postgres:
+    desc: Tests de persistencia contra PostgreSQL (requiere task db:postgres o un DSN propio)
+    dir: "{{.BACKEND}}"
+    env:
+      BRAVOHOME_TEST_POSTGRES_DSN: '{{.DSN | default "postgres://bravohome:bravohome-test@127.0.0.1:55432/bravohome?sslmode=disable"}}'
+    cmds:
+      - go test {{.RACE}} -count=1 ./internal/adapters/outbound/persistence/...
 
   swag:
     desc: Genera la especificación OpenAPI 3 (Fase 7)
@@ -123,6 +148,7 @@ tasks:
     cmds:
       - go test -run=^$ -fuzz=FuzzParseAssetID -fuzztime=30s ./internal/domain/vo/
       - go test -run=^$ -fuzz=FuzzRenderText -fuzztime=30s ./internal/domain/labeling/
+      - go test -run=^$ -fuzz=FuzzFold -fuzztime=30s ./internal/infrastructure/sqlite/
 
   # --- Frontend -----------------------------------------------------------
   ui:install:

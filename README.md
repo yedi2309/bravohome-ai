@@ -3,7 +3,7 @@
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
-> **Estado:** Fase 1 completada (dominio y puertos). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+> **Estado:** Fase 2 completada (persistencia y migraciones duales). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
 
 ---
 
@@ -85,10 +85,18 @@ Las decisiones de stack están justificadas en [docs/adr/](docs/adr/README.md).
 ```bash
 task go:test        # unitarias e integración del backend (-race si hay CGO) con cobertura
 task go:test:arch   # regla de dependencias de Clean Architecture
+task db:postgres    # PostgreSQL 16 local sin Docker (en otra terminal)
+task go:test:postgres  # persistencia contra SQLite y PostgreSQL
 task ui:check       # typecheck, lint y Vitest del frontend
 task test:ci        # gate completo de CI en local
 task test:e2e       # Playwright end-to-end
 ```
+
+### Notas para el entorno de desarrollo
+
+- **Carpetas sincronizadas.** Si el repositorio está dentro de Synology Drive, OneDrive o similar, excluye `node_modules`, `.data` y los binarios de la sincronización. Regenerar código en una carpeta sincronizada llegó a dejar ficheros rellenos de bytes NUL; `task db:generate` regenera desde cero y un test lo detecta.
+- **PostgreSQL sin Docker.** `task db:postgres` arranca un PostgreSQL 16 local con los binarios oficiales. Los tests de persistencia lo usan si `BRAVOHOME_TEST_POSTGRES_DSN` está definida.
+- **Detector de carreras.** `-race` necesita CGO y un compilador C. Sin ellos, `task go:test` lo omite y avisa; en CI siempre se ejecuta.
 
 ---
 
@@ -156,7 +164,7 @@ Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arranca
 |---|---|---|
 | 0 | Estructura TFM, documentación base y herramientas | ✅ Completada |
 | 1 | Dominio y puertos | ✅ Completada |
-| 2 | Persistencia y migraciones duales | ⏳ Pendiente |
+| 2 | Persistencia y migraciones duales | ✅ Completada |
 | 3 | Seguridad, configuración, multi-tenancy y auditoría | ⏳ Pendiente |
 | 4 | Casos de uso core, búsqueda dual y tiempo real | ⏳ Pendiente |
 | 5 | Adjuntos, CSV, backups ZIP y workers | ⏳ Pendiente |

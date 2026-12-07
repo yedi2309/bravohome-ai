@@ -54,6 +54,16 @@ Este repositorio contiene el TFM **BravoHome**: inventario doméstico y profesio
 - **Frontend:** componentes `.vue` en PascalCase con import explícito; composables `use-kebab-case.ts`.
 - **Tests:** patrón AAA (Arrange-Act-Assert). Unitarios junto al código (`*_test.go`, `*.spec.ts`); integración, E2E y seguridad en `tests/`.
 
+## Cambios de Esquema
+
+1. Modificar `backend/internal/adapters/outbound/persistence/ent/schema/`.
+2. `task db:generate` (regenera `ent/gen` desde cero y comprueba que no hay ficheros corruptos).
+3. Obtener el DDL pendiente con `task db:schemadump` para `sqlite3` y para `postgres`, contra bases migradas a la última versión.
+4. Crear `NNNNN_nombre.sql` con el mismo número en `migrations/sqlite3/` y `migrations/postgres/`.
+5. `task go:test:postgres`: `TestSchemaMatchesMigrations` falla si las migraciones no reproducen el esquema Ent.
+
+Todo repositorio nuevo debe comprobar sus referencias dentro de la colección (`refs.go`) y añadirse a `isolation_test.go`.
+
 ## Flujo de Trabajo
 
 - Trabajar por fases según `../plan.md`; cada fase cierra con su gate de verificación.

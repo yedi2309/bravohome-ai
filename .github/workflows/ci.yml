@@ -1,7 +1,9 @@
 # Pipeline DevSecOps de BravoHome.
 # Fase 0: escaneo de secretos y validación del Taskfile.
-# Las fases siguientes añaden: lint/SAST, tests (-race, SQLite + PostgreSQL),
-# fuzzing, SCA, build multi-arquitectura, SBOM, Trivy, Cosign y OWASP ZAP.
+# Fase 2: lint (gosec), govulncheck, código Ent al día y tests con -race
+#         contra SQLite y PostgreSQL 16.
+# Fase 9 añade: semgrep, fuzzing, pnpm audit, build multi-arquitectura, SBOM,
+# Trivy, Cosign y OWASP ZAP.
 name: ci
 
 on:
@@ -44,3 +46,43 @@ jobs:
         run: go install github.com/go-task/task/v3/cmd/task@latest
       - name: Listar tareas
         run: task --list
+
+  backend:
+    name: Backend (lint + tests SQLite/PostgreSQL, -race)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bravohome
+          POSTGRES_PASSWORD: bravohome-test
+          POSTGRES_DB: bravohome
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bravohome"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BRAVOHOME_TEST_POSTGRES_DSN: postgres://bravohome:bravohome-test@127.0.0.1:5432/bravohome?sslmode=disable
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: backend/go.sum
+      - name: Código Ent actualizado
+        run: |
+          go generate ./internal/adapters/outbound/persistence/ent/...
+          git diff --exit-code -- internal/adapters/outbound/persistence/ent/gen
+      - name: golangci-lint
+        run: |
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+          golangci-lint run ./...
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+      - name: Tests (-race, SQLite + PostgreSQL)
+        run: go test -race -count=1 -cover ./...

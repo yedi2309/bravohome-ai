@@ -21,7 +21,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-07** | UC6 | Jerarquía padre/hijo con override de ubicación, sincronización de hijos y prevención de ciclos. | **Must** | 1, 4 | Unitarios de invariantes de ubicación. | 🟡 |
 | **RF-08** | UC7 | Etiquetas jerárquicas con profundidad máxima 5 y sin ciclos. | **Must** | 1, 4 | Unitarios de dominio de `Tag`. | 🟡 |
 | **RF-09** | UC8 | Adjuntos (foto, manual, garantía, recibo, otros) con deduplicación BLAKE3 y miniaturas con orientación EXIF. | **Must** | 5 | Integración de subida + worker de miniaturas. | ⏳ |
-| **RF-10** | UC9 | Búsqueda avanzada (texto sin acentos, `#assetId`, etiquetas, tipos, campos personalizados, ordenación y paginación) con motor SQL o Meilisearch. | **Must** | 4 | Tests de contrato compartidos por ambos adaptadores. | ⏳ |
+| **RF-10** | UC9 | Búsqueda avanzada (texto sin acentos, `#assetId`, etiquetas, tipos, campos personalizados, ordenación y paginación) con motor SQL o Meilisearch. | **Must** | 4 | Tests de contrato compartidos por ambos adaptadores. | 🟡 |
 | **RF-11** | UC9 | Búsquedas guardadas y filtros sincronizados en la URL. | **Could** | 8 | E2E de `/search`. | ⏳ |
 | **RF-12** | UC10 | "Get info with AI": propuesta de ficha a partir de texto con Gemini y Google Search. | **Should** | 6 | Integración con Gemini simulado; `503` sin clave. | ⏳ |
 | **RF-13** | UC10 | "Picture to AI": identificación por foto con Cloud Vision y enriquecimiento con Gemini. | **Should** | 6 | Integración con Vision simulado; `422` sin coincidencias. | ⏳ |
@@ -35,7 +35,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-21** | UC16 | Notifiers (Shoutrrr) con botón de prueba y moneda de la colección. | **Should** | 5 | Integración con guardia SSRF. | ⏳ |
 | **RF-22** | UC17 | Importación y exportación CSV a prueba de *formula injection*. | **Must** | 5 | Fuzzing del importador + test de neutralización. | ⏳ |
 | **RF-23** | UC17 | Backup y restauración ZIP de la colección con progreso en tiempo real. | **Must** | 5 | Test de ida y vuelta + test anti Zip Slip. | 🟡 |
-| **RF-24** | UC18 | Acciones de mantenimiento y borrado total del inventario (solo propietario, bloqueado en demo). | **Must** | 5 | E2E de wipe + test de autorización. | ⏳ |
+| **RF-24** | UC18 | Acciones de mantenimiento y borrado total del inventario (solo propietario, bloqueado en demo). | **Must** | 5 | E2E de wipe + test de autorización. | 🟡 |
 | **RF-25** | — | Sincronización en tiempo real entre pestañas y miembros por WebSocket. | **Should** | 4, 7 | Integración del hub filtrando por colección. | ⏳ |
 | **RF-26** | — | Estadísticas de la colección (totales, valor, evolución de precio, por ubicación y etiqueta). | **Should** | 4 | Integración `/groups/statistics*`. | ⏳ |
 | **RF-27** | — | Iconos de ubicación desde Iconify o subidos, sanitizados. | **Could** | 6 | Fuzzing del sanitizador SVG. | ⏳ |
@@ -48,7 +48,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | ID | Tipo | Descripción | Prioridad | Criterio de verificación | Estado |
 |---|---|---|---|---|---|
 | **RNF-01** | Arquitectura | `internal/domain` solo importa la librería estándar; ningún handler accede a Ent ni a SQL. | **Must** | Test de arquitectura en CI. | ✅ |
-| **RNF-02** | Seguridad (API1 BOLA) | Ningún usuario accede a datos de una colección a la que no pertenece. | **Must** | Tests negativos cross-tenant en todos los recursos. | ⏳ |
+| **RNF-02** | Seguridad (API1 BOLA) | Ningún usuario accede a datos de una colección a la que no pertenece. | **Must** | Tests negativos cross-tenant en todos los recursos. | 🟡 |
 | **RNF-03** | Seguridad (ASVS V2) | Contraseñas Argon2id, comparación en tiempo constante e igualación temporal ante usuarios inexistentes. | **Must** | Unitarios del hasher y test de enumeración. | ⏳ |
 | **RNF-04** | Seguridad (T1110) | Límite de intentos en login y recuperación: 5 por minuto con backoff de 10 s a 5 min. | **Must** | Test que espera `429` con `Retry-After`. | ⏳ |
 | **RNF-05** | Seguridad (API7 SSRF) | Bloqueo de loopback, redes privadas, bogons, metadatos cloud y prefijos DNS64 en toda petición saliente a URLs de terceros. | **Must** | Tests negativos en notifiers, IA y sidecar. | ⏳ |
@@ -57,7 +57,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RNF-08** | Seguridad (config) | El servidor no arranca si el pepper de API keys tiene menos de 32 bytes; los secretos se redactan. | **Must** | Test de arranque y de serialización. | ⏳ |
 | **RNF-09** | Auditoría (NIST CSF Detect) | Eventos de seguridad estructurados sin secretos ni PII. | **Must** | Tests de emisión de eventos. | ⏳ |
 | **RNF-10** | Portabilidad | Binario estático `CGO_ENABLED=0` para amd64, arm64 y arm, con SPA embebida. | **Must** | Build multiplataforma en CI. | ⏳ |
-| **RNF-11** | Persistencia | Funcionalidad idéntica con SQLite3 y PostgreSQL. | **Must** | Suite de integración contra ambos motores. | ⏳ |
+| **RNF-11** | Persistencia | Funcionalidad idéntica con SQLite3 y PostgreSQL. | **Must** | Suite de integración contra ambos motores. | ✅ |
 | **RNF-12** | Rendimiento | API con respuesta inferior a 200 ms en el percentil 95 para listados de hasta 10.000 entidades. | **Should** | Prueba de carga y métricas OpenTelemetry. | ⏳ |
 | **RNF-13** | Calidad | Cobertura superior al 85 % en dominio y casos de uso. | **Must** | Informe de `go test -cover`. | 🟡 |
 | **RNF-14** | Supply chain | 0 vulnerabilidades HIGH/CRITICAL en imagen y dependencias; SBOM y firma. | **Must** | Trivy, govulncheck, `pnpm audit`, Syft y Cosign en CI. | ⏳ |

@@ -36,6 +36,8 @@ linters:
         linters:
           - gosec
           - forbidigo
+          - noctx
+          - contextcheck
 
 formatters:
   enable:
