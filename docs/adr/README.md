@@ -14,3 +14,5 @@ Para añadir uno, copia [template.md](template.md) con el siguiente número libr
 | [006](006-busqueda-dual-sql-meilisearch.md) | Búsqueda dual: SQL nativo y Meilisearch | Aceptado | 2026-12-07 |
 | [007](007-ia-gemini-vision-y-sidecar.md) | IA con Gemini y Cloud Vision, integrada y como sidecar | Aceptado | 2026-12-07 |
 | [008](008-liquid-glass-design-system.md) | Sistema de diseño Apple Liquid Glass | Aceptado | 2026-12-07 |
+| [009](009-identificadores-en-el-dominio.md) | Identificadores UUID y TenantID implementados en el dominio | Aceptado | 2026-12-07 |
+| [010](010-repositorios-y-alcance-multi-tenant.md) | Catálogo de 14 repositorios y su alcance multi-tenant | Aceptado | 2026-12-07 |

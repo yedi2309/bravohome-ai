@@ -28,7 +28,9 @@ Este repositorio contiene el TFM **BravoHome**: inventario doméstico y profesio
 4. **Composition Root único.** El cableado concreto se hace solo en `backend/cmd/bravohome/main.go`.
 5. **Entidad unificada.** Artículos y ubicaciones viven en la tabla `entities`, distinguidos por `entity_types.is_location`. No crear tablas `items` ni `locations`.
 6. **Migraciones duales.** Todo cambio de esquema lleva migración Goose equivalente en `migrations/sqlite3` y `migrations/postgres`.
-7. **Multi-tenant obligatorio.** Todo método de repositorio recibe el `tenantID` (GID) y filtra por `group_id`. Nunca exponer entidades de dominio o Ent directamente en HTTP: usar DTOs.
+7. **Multi-tenant obligatorio.** Todo repositorio de datos de colección recibe un `vo.TenantID` y filtra por `group_id`; un `TenantID` cero se rechaza. Los repositorios de identidad están ligados al usuario y las pocas excepciones están listadas en el ADR-010. Nunca exponer entidades de dominio o Ent directamente en HTTP: usar los DTOs de `application/dto`.
+   - Los identificadores son `vo.ID` (UUID propio, ADR-009). No importar `google/uuid` fuera de los adaptadores.
+   - Los casos de uso reciben un `dto.Actor` y vuelven a comprobar permisos (`RequireOwner`, `RequireUserToken`).
 8. **Código generado.** No editar a mano `backend/internal/adapters/outbound/persistence/ent/gen/` ni `frontend/adapters/api/types/data-contracts.ts`. Regenerar con `task generate`.
 9. **Sidecar sin dependencias.** `bravohome-ai/` usa solo APIs nativas de Node y aplica la misma guardia SSRF y validación de salida.
 

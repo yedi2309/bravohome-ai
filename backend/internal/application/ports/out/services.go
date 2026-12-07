@@ -1,0 +1,246 @@
+package out
+
+import (
+	"context"
+	"io"
+	"time"
+
+	"github.com/yedi2309/bravohome-ai/backend/internal/application/dto"
+	"github.com/yedi2309/bravohome-ai/backend/internal/domain/labeling"
+	"github.com/yedi2309/bravohome-ai/backend/internal/domain/vo"
+)
+
+// --- Búsqueda ---------------------------------------------------------------
+
+// SearchEngine resuelve búsquedas de texto libre (SQL nativo o Meilisearch,
+// ADR-006). Devuelve los IDs que coinciden, siempre dentro de la colección.
+type SearchEngine interface {
+	Search(ctx context.Context, tenant vo.TenantID, text string, limit int) ([]vo.ID, error)
+	IndexGroup(ctx context.Context, tenant vo.TenantID) error
+}
+
+// --- Almacenamiento ---------------------------------------------------------
+
+// BlobStore guarda ficheros binarios (adjuntos, iconos, backups). Las claves
+// las construye la aplicación con el prefijo de la colección
+// ("<gid>/documents/<hash>") y nunca a partir de rutas del cliente.
+type BlobStore interface {
+	Put(ctx context.Context, key string, r io.Reader, contentType string) error
+	Get(ctx context.Context, key string) (io.ReadCloser, error)
+	Exists(ctx context.Context, key string) (bool, error)
+	Delete(ctx context.Context, key string) error
+	DeletePrefix(ctx context.Context, prefix string) error
+}
+
+// ContentHasher calcula el hash de contenido para deduplicar (BLAKE3).
+type ContentHasher interface {
+	Hash(r io.Reader) (hexDigest string, size int64, err error)
+}
+
+// --- Eventos y trabajos -----------------------------------------------------
+
+// Topic es un tema de eventos.
+type Topic string
+
+// Temas publicados en el bus y difundidos por WebSocket a la colección.
+const (
+	TopicEntityMutation   Topic = "entity.mutation"
+	TopicTagMutation      Topic = "tag.mutation"
+	TopicLocationMutation Topic = "location.mutation"
+	TopicUserMutation     Topic = "user.mutation"
+	TopicExportMutation   Topic = "export.mutation"
+	TopicImportMutation   Topic = "import.mutation"
+	TopicGroupMutation    Topic = "group.mutation"
+)
+
+// Event es un evento de dominio difundido por colección. UserID se rellena en
+// eventos dirigidos a un único usuario (preferencias).
+type Event struct {
+	Topic  Topic
+	Tenant vo.TenantID
+	UserID *vo.ID
+}
+
+// EventPublisher es el bus de eventos en proceso (canal con buffer de 100).
+type EventPublisher interface {
+	Publish(e Event)
+	// Subscribe registra fn para topic y devuelve la función para anularlo.
+	Subscribe(topic Topic, fn func(Event)) (unsubscribe func())
+}
+
+// JobQueue encola trabajos para los workers PubSub.
+type JobQueue interface {
+	Enqueue(ctx context.Context, queue string, payload []byte) error
+}
+
+// Colas de trabajos asíncronos.
+const (
+	QueueThumbnails       = "thumbnails"
+	QueueCollectionExport = "collection_export"
+	QueueCollectionImport = "collection_import"
+)
+
+// --- Notificaciones ---------------------------------------------------------
+
+// Mail es un correo saliente.
+type Mail struct {
+	To      vo.Email
+	Subject string
+	Text    string
+	HTML    string
+}
+
+// Mailer envía correo (SMTP).
+type Mailer interface {
+	Send(ctx context.Context, m Mail) error
+	Enabled() bool
+}
+
+// NotificationSender envía un mensaje a una URL Shoutrrr. La implementación
+// aplica la guardia SSRF tras resolver DNS.
+type NotificationSender interface {
+	Send(ctx context.Context, url, message string) error
+}
+
+// --- IA e integraciones externas ---------------------------------------------
+
+// AIEnricher propone fichas de producto (Gemini + Cloud Vision).
+type AIEnricher interface {
+	Enabled() bool
+	LookupByText(ctx context.Context, req dto.AILookupCmd) (dto.ProductSuggestion, error)
+	LookupByPicture(ctx context.Context, req dto.PictureLookupCmd) (dto.PictureSuggestion, error)
+}
+
+// BarcodeLookup busca un producto por EAN/UPC en varias fuentes.
+type BarcodeLookup interface {
+	Lookup(ctx context.Context, ean string) ([]dto.BarcodeProduct, error)
+}
+
+// IconFetcher descarga y sanea iconos de Iconify.
+type IconFetcher interface {
+	FetchIconify(ctx context.Context, prefix, name string) (svg []byte, err error)
+}
+
+// SVGSanitizer elimina scripts, manejadores on*, foreignObject y URIs
+// peligrosas de un SVG.
+type SVGSanitizer interface {
+	Sanitize(svg []byte) ([]byte, error)
+}
+
+// --- Etiquetas --------------------------------------------------------------
+
+// LabelData son los valores de los placeholders de una etiqueta.
+type LabelData struct {
+	Values map[labeling.Placeholder]string
+}
+
+// LabelRenderer convierte una plantilla Fabric.js y sus datos en PNG o PDF.
+type LabelRenderer interface {
+	Render(ctx context.Context, t labeling.LabelTemplate, data []LabelData, opts RenderOptions) (dto.RenderedLabel, error)
+}
+
+// RenderOptions controla la maquetación del render.
+type RenderOptions struct {
+	Format       labeling.OutputFormat
+	PageSize     labeling.PageSize
+	ShowCutGuide bool
+	SkipLabels   int
+}
+
+// LabelPrinter envía un fichero al comando de impresión configurado, sin
+// intérprete de shell y con timeout.
+type LabelPrinter interface {
+	Enabled() bool
+	Print(ctx context.Context, file []byte, copies int) error
+}
+
+// --- Seguridad ----------------------------------------------------------------
+
+// PasswordHasher implementa Argon2id (m=65536 KiB, t=3, p=2).
+type PasswordHasher interface {
+	Hash(password string) (string, error)
+	// Verify compara en tiempo constante.
+	Verify(hash, password string) (bool, error)
+	// DummyVerify consume el mismo tiempo que Verify cuando el usuario no
+	// existe, para no permitir enumeración de cuentas por tiempo.
+	DummyVerify(password string)
+}
+
+// TokenService genera secretos opacos y calcula sus hashes.
+type TokenService interface {
+	// NewSessionToken devuelve el token en claro y su SHA-256.
+	NewSessionToken() (plain string, hash []byte, err error)
+	HashSessionToken(plain string) []byte
+	// NewAPIKey devuelve "bh_..." en claro y su HMAC-SHA256 con pepper.
+	NewAPIKey() (plain string, hash []byte, err error)
+	HashAPIKey(plain string) []byte
+}
+
+// OIDCClaims son los datos verificados del IdP.
+type OIDCClaims struct {
+	Issuer        string
+	Subject       string
+	Email         string
+	EmailVerified bool
+	Name          string
+	Groups        []string
+}
+
+// OIDCProvider implementa el flujo OIDC con PKCE S256.
+type OIDCProvider interface {
+	Enabled() bool
+	AuthCodeURL(state, nonce, pkceVerifier string) string
+	// Exchange intercambia el código, verifica firma, nonce y, si está
+	// configurado, email_verified y allowed_groups.
+	Exchange(ctx context.Context, code, pkceVerifier, nonce string) (OIDCClaims, error)
+}
+
+// --- Auditoría ----------------------------------------------------------------
+
+// AuditEvent es el nombre de un evento de seguridad.
+type AuditEvent string
+
+// Eventos auditados (NIST CSF Detect).
+const (
+	AuditLoginSuccess     AuditEvent = "auth.login.success"
+	AuditLoginFailure     AuditEvent = "auth.login.failure"
+	AuditOIDCCallback     AuditEvent = "auth.oidc.callback"
+	AuditPasswordReset    AuditEvent = "auth.password.reset"
+	AuditAPIKeyCreate     AuditEvent = "apikey.create"
+	AuditAPIKeyRevoke     AuditEvent = "apikey.revoke"
+	AuditTenantDenied     AuditEvent = "tenant.access.denied"
+	AuditMemberRemoved    AuditEvent = "group.member.removed"
+	AuditGroupDeleted     AuditEvent = "group.deleted"
+	AuditInventoryWiped   AuditEvent = "inventory.wiped"
+	AuditExportCreated    AuditEvent = "export.created"
+	AuditExportDownloaded AuditEvent = "export.downloaded"
+	AuditImportStarted    AuditEvent = "import.started"
+	AuditImportFailed     AuditEvent = "import.failed"
+	AuditSSRFBlocked      AuditEvent = "ssrf.blocked"
+)
+
+// Outcome es el resultado de una acción auditada.
+type Outcome string
+
+const (
+	OutcomeSuccess Outcome = "success"
+	OutcomeFailure Outcome = "failure"
+	OutcomeDenied  Outcome = "denied"
+)
+
+// AuditRecord es un registro de auditoría. No debe contener secretos, tokens,
+// contraseñas, URLs con credenciales ni PII más allá de IDs opacos.
+type AuditRecord struct {
+	Event   AuditEvent
+	Actor   *vo.ID
+	Tenant  *vo.TenantID
+	Outcome Outcome
+	// Detail admite solo valores no sensibles (motivo, recurso, IP).
+	Detail map[string]string
+	At     time.Time
+}
+
+// SecurityAuditLogger registra eventos de seguridad estructurados.
+type SecurityAuditLogger interface {
+	Record(ctx context.Context, r AuditRecord)
+}

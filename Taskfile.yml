@@ -9,6 +9,9 @@ vars:
   SIDECAR: bravohome-ai
   VERSION:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+  # -race necesita CGO y un compilador C; en CI (Linux) siempre está activo.
+  RACE:
+    sh: '[ "$(go env CGO_ENABLED)" = "1" ] && echo -race || echo ""'
 
 tasks:
   default:
@@ -92,13 +95,21 @@ tasks:
       - govulncheck ./...
 
   go:test:
-    desc: Tests Go con detector de carreras
+    desc: Tests Go (con -race si hay CGO) y cobertura del núcleo
     dir: "{{.BACKEND}}"
     preconditions:
       - sh: test -f go.mod
         msg: "backend/go.mod no existe todavía (Fase 1)."
     cmds:
-      - go test -race -count=1 ./...
+      - cmd: 'echo "AVISO: CGO no disponible, tests sin -race (CI sí lo ejecuta)."'
+        if: '[ -z "{{.RACE}}" ]'
+      - go test {{.RACE}} -count=1 -cover ./...
+
+  go:test:arch:
+    desc: Test de arquitectura (regla de dependencias de Clean Architecture)
+    dir: "{{.BACKEND}}"
+    cmds:
+      - go test -count=1 -v ./internal/archtest/
 
   go:test:meilisearch:
     desc: Tests de integración del adaptador Meilisearch (Fase 4)
@@ -110,8 +121,8 @@ tasks:
     desc: Fuzzing corto de parsers (CSV, ZIP, SVG, bh_fold, JSON IA) (Fase 5-6)
     dir: "{{.BACKEND}}"
     cmds:
-      - go test -run=^$ -fuzz=. -fuzztime=30s ./internal/adapters/outbound/reporting/...
-      - go test -run=^$ -fuzz=. -fuzztime=30s ./internal/adapters/outbound/security/...
+      - go test -run=^$ -fuzz=FuzzParseAssetID -fuzztime=30s ./internal/domain/vo/
+      - go test -run=^$ -fuzz=FuzzRenderText -fuzztime=30s ./internal/domain/labeling/
 
   # --- Frontend -----------------------------------------------------------
   ui:install:

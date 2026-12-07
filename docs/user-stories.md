@@ -1,6 +1,8 @@
 # Especificación de Requisitos e Historias de Usuario
 
-Requisitos derivados de los casos de uso UC1–UC18 y de las secciones de API y seguridad de la especificación. La columna **Estado** se actualiza al cerrar cada fase; **Test** enlaza la prueba que verifica el requisito.
+Requisitos derivados de los casos de uso UC1–UC18 y de las secciones de API y seguridad de la especificación. La columna **Estado** se actualiza al cerrar cada fase.
+
+Leyenda: ⏳ pendiente · 🟡 reglas de dominio implementadas y probadas, falta exponerlas en la API · ✅ verificado de extremo a extremo.
 
 Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario** (rol `owner`, hereda todo lo del miembro).
 
@@ -10,14 +12,14 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 
 | ID | UC | Descripción | Prioridad | Fase | Criterio de verificación | Estado |
 |---|---|---|---|---|---|---|
-| **RF-01** | UC2 | Registro con email y contraseña (12–128 caracteres, NIST 800-63B), con o sin token de invitación. Crea una colección personal con datos iniciales. | **Must** | 3–4 | Integración `POST /users/register` → `204`; bootstrap con 2 tipos, 8 ubicaciones y 6 etiquetas. | ⏳ |
+| **RF-01** | UC2 | Registro con email y contraseña (12–128 caracteres, NIST 800-63B), con o sin token de invitación. Crea una colección personal con datos iniciales. | **Must** | 3–4 | Integración `POST /users/register` → `204`; bootstrap con 2 tipos, 8 ubicaciones y 6 etiquetas. | 🟡 |
 | **RF-02** | UC1 | Login local con tokens opacos revocables y cookies `HttpOnly`. | **Must** | 3 | Integración `POST /users/login` → `200` con cookies; token guardado como SHA-256. | ⏳ |
 | **RF-03** | UC1 | Login OIDC con PKCE S256, `state`, `nonce` y filtros opcionales `email_verified` y `allowed_groups`. | **Should** | 3 | Integración contra IdP simulado. | ⏳ |
 | **RF-04** | UC3 | Recuperación y restablecimiento de contraseña con revocación de todas las sesiones. | **Must** | 3, 5 | `forgot-password` responde siempre `204`; `reset-password` revoca sesiones. | ⏳ |
 | **RF-05** | UC4 | Gestión de API keys `bh_` (mostradas una sola vez), idioma, tema y preferencias sincronizadas. | **Must** | 3, 7 | Integración de API keys; sincronización de preferencias con merge a tres bandas. | ⏳ |
-| **RF-06** | UC5 | CRUD de entidades unificadas (artículos y ubicaciones) con campos de compra, venta y garantía. | **Must** | 4 | Unitarios de dominio + integración `/entities`. | ⏳ |
-| **RF-07** | UC6 | Jerarquía padre/hijo con override de ubicación, sincronización de hijos y prevención de ciclos. | **Must** | 1, 4 | Unitarios de invariantes de ubicación. | ⏳ |
-| **RF-08** | UC7 | Etiquetas jerárquicas con profundidad máxima 5 y sin ciclos. | **Must** | 1, 4 | Unitarios de dominio de `Tag`. | ⏳ |
+| **RF-06** | UC5 | CRUD de entidades unificadas (artículos y ubicaciones) con campos de compra, venta y garantía. | **Must** | 4 | Unitarios de dominio + integración `/entities`. | 🟡 |
+| **RF-07** | UC6 | Jerarquía padre/hijo con override de ubicación, sincronización de hijos y prevención de ciclos. | **Must** | 1, 4 | Unitarios de invariantes de ubicación. | 🟡 |
+| **RF-08** | UC7 | Etiquetas jerárquicas con profundidad máxima 5 y sin ciclos. | **Must** | 1, 4 | Unitarios de dominio de `Tag`. | 🟡 |
 | **RF-09** | UC8 | Adjuntos (foto, manual, garantía, recibo, otros) con deduplicación BLAKE3 y miniaturas con orientación EXIF. | **Must** | 5 | Integración de subida + worker de miniaturas. | ⏳ |
 | **RF-10** | UC9 | Búsqueda avanzada (texto sin acentos, `#assetId`, etiquetas, tipos, campos personalizados, ordenación y paginación) con motor SQL o Meilisearch. | **Must** | 4 | Tests de contrato compartidos por ambos adaptadores. | ⏳ |
 | **RF-11** | UC9 | Búsquedas guardadas y filtros sincronizados en la URL. | **Could** | 8 | E2E de `/search`. | ⏳ |
@@ -25,14 +27,14 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-13** | UC10 | "Picture to AI": identificación por foto con Cloud Vision y enriquecimiento con Gemini. | **Should** | 6 | Integración con Vision simulado; `422` sin coincidencias. | ⏳ |
 | **RF-14** | UC11 | Escáner de QR y códigos de barras, consulta de producto por EAN y modo de realidad aumentada. | **Should** | 6, 8 | Unitarios de `solveHomography`; integración de búsqueda por EAN. | ⏳ |
 | **RF-15** | UC12 | Editor visual de plantillas de etiquetas (Fabric.js) con 17 placeholders, autoajuste y deshacer/rehacer. | **Must** | 8 | E2E del editor. | ⏳ |
-| **RF-16** | UC13 | Impresión de etiquetas en PDF/PNG, por lotes, por rango de Asset IDs y por comando del sistema. | **Must** | 6 | Integración de render y de impresión sin shell. | ⏳ |
+| **RF-16** | UC13 | Impresión de etiquetas en PDF/PNG, por lotes, por rango de Asset IDs y por comando del sistema. | **Must** | 6 | Integración de render y de impresión sin shell. | 🟡 |
 | **RF-17** | UC13 | Impresión Bluetooth en Supvan T50M Pro. | **Could** | 8 | Unitarios del codificador de tramas y RLE. | ⏳ |
 | **RF-18** | UC14 | Plantillas de artículos con campos y valores por defecto. | **Should** | 4 | Integración `/templates/{id}/create-item`. | ⏳ |
-| **RF-19** | UC14 | Mantenimientos programados y completados con notificación diaria a las 08:00. | **Should** | 4, 5 | Unitarios del ciclo de vida + test del scheduler. | ⏳ |
-| **RF-20** | UC15 | Gestión de miembros, invitaciones (1–100 usos) y tipos de entidad. | **Must** | 4 | Integración `/groups/*` con `ownerMW`. | ⏳ |
+| **RF-19** | UC14 | Mantenimientos programados y completados con notificación diaria a las 08:00. | **Should** | 4, 5 | Unitarios del ciclo de vida + test del scheduler. | 🟡 |
+| **RF-20** | UC15 | Gestión de miembros, invitaciones (1–100 usos) y tipos de entidad. | **Must** | 4 | Integración `/groups/*` con `ownerMW`. | 🟡 |
 | **RF-21** | UC16 | Notifiers (Shoutrrr) con botón de prueba y moneda de la colección. | **Should** | 5 | Integración con guardia SSRF. | ⏳ |
 | **RF-22** | UC17 | Importación y exportación CSV a prueba de *formula injection*. | **Must** | 5 | Fuzzing del importador + test de neutralización. | ⏳ |
-| **RF-23** | UC17 | Backup y restauración ZIP de la colección con progreso en tiempo real. | **Must** | 5 | Test de ida y vuelta + test anti Zip Slip. | ⏳ |
+| **RF-23** | UC17 | Backup y restauración ZIP de la colección con progreso en tiempo real. | **Must** | 5 | Test de ida y vuelta + test anti Zip Slip. | 🟡 |
 | **RF-24** | UC18 | Acciones de mantenimiento y borrado total del inventario (solo propietario, bloqueado en demo). | **Must** | 5 | E2E de wipe + test de autorización. | ⏳ |
 | **RF-25** | — | Sincronización en tiempo real entre pestañas y miembros por WebSocket. | **Should** | 4, 7 | Integración del hub filtrando por colección. | ⏳ |
 | **RF-26** | — | Estadísticas de la colección (totales, valor, evolución de precio, por ubicación y etiqueta). | **Should** | 4 | Integración `/groups/statistics*`. | ⏳ |
@@ -45,7 +47,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 
 | ID | Tipo | Descripción | Prioridad | Criterio de verificación | Estado |
 |---|---|---|---|---|---|
-| **RNF-01** | Arquitectura | `internal/domain` solo importa la librería estándar; ningún handler accede a Ent ni a SQL. | **Must** | Test de arquitectura en CI. | ⏳ |
+| **RNF-01** | Arquitectura | `internal/domain` solo importa la librería estándar; ningún handler accede a Ent ni a SQL. | **Must** | Test de arquitectura en CI. | ✅ |
 | **RNF-02** | Seguridad (API1 BOLA) | Ningún usuario accede a datos de una colección a la que no pertenece. | **Must** | Tests negativos cross-tenant en todos los recursos. | ⏳ |
 | **RNF-03** | Seguridad (ASVS V2) | Contraseñas Argon2id, comparación en tiempo constante e igualación temporal ante usuarios inexistentes. | **Must** | Unitarios del hasher y test de enumeración. | ⏳ |
 | **RNF-04** | Seguridad (T1110) | Límite de intentos en login y recuperación: 5 por minuto con backoff de 10 s a 5 min. | **Must** | Test que espera `429` con `Retry-After`. | ⏳ |
@@ -57,7 +59,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RNF-10** | Portabilidad | Binario estático `CGO_ENABLED=0` para amd64, arm64 y arm, con SPA embebida. | **Must** | Build multiplataforma en CI. | ⏳ |
 | **RNF-11** | Persistencia | Funcionalidad idéntica con SQLite3 y PostgreSQL. | **Must** | Suite de integración contra ambos motores. | ⏳ |
 | **RNF-12** | Rendimiento | API con respuesta inferior a 200 ms en el percentil 95 para listados de hasta 10.000 entidades. | **Should** | Prueba de carga y métricas OpenTelemetry. | ⏳ |
-| **RNF-13** | Calidad | Cobertura superior al 85 % en dominio y casos de uso. | **Must** | Informe de `go test -cover`. | ⏳ |
+| **RNF-13** | Calidad | Cobertura superior al 85 % en dominio y casos de uso. | **Must** | Informe de `go test -cover`. | 🟡 |
 | **RNF-14** | Supply chain | 0 vulnerabilidades HIGH/CRITICAL en imagen y dependencias; SBOM y firma. | **Must** | Trivy, govulncheck, `pnpm audit`, Syft y Cosign en CI. | ⏳ |
 | **RNF-15** | Despliegue | Contenedor sin root, sistema de ficheros de solo lectura y sin capacidades. | **Must** | Inspección del compose y healthcheck en la imagen hardened. | ⏳ |
 | **RNF-16** | Usabilidad | Diseño Liquid Glass responsivo, temas claro y oscuro sin FOUC, `prefers-reduced-motion`. | **Should** | Revisión visual y E2E en móvil y escritorio. | ⏳ |

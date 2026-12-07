@@ -2,8 +2,8 @@
 
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
-> **Repositorio:** [URL_REPOSITORIO_GITHUB]
-> **Estado:** Fase 0 completada (estructura, documentación y herramientas). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+> **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
+> **Estado:** Fase 1 completada (dominio y puertos). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
 
 ---
 
@@ -53,7 +53,7 @@ Las decisiones de stack están justificadas en [docs/adr/](docs/adr/README.md).
 
 1. **Clonar el repositorio.**
    ```bash
-   git clone [URL_REPOSITORIO_GITHUB]
+   git clone https://github.com/yedi2309/bravohome-ai.git
    cd bravohome-ai
    ```
 2. **Instalar herramientas y activar los hooks de git.**
@@ -83,7 +83,8 @@ Las decisiones de stack están justificadas en [docs/adr/](docs/adr/README.md).
 ### Ejecución de pruebas
 
 ```bash
-task go:test        # unitarias e integración del backend (-race)
+task go:test        # unitarias e integración del backend (-race si hay CGO) con cobertura
+task go:test:arch   # regla de dependencias de Clean Architecture
 task ui:check       # typecheck, lint y Vitest del frontend
 task test:ci        # gate completo de CI en local
 task test:e2e       # Playwright end-to-end
@@ -154,7 +155,7 @@ Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arranca
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Estructura TFM, documentación base y herramientas | ✅ Completada |
-| 1 | Dominio y puertos | ⏳ Pendiente |
+| 1 | Dominio y puertos | ✅ Completada |
 | 2 | Persistencia y migraciones duales | ⏳ Pendiente |
 | 3 | Seguridad, configuración, multi-tenancy y auditoría | ⏳ Pendiente |
 | 4 | Casos de uso core, búsqueda dual y tiempo real | ⏳ Pendiente |
