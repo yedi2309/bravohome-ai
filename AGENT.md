@@ -1,0 +1,59 @@
+# Identidad y Reglas del Agente (`AGENT.md`)
+
+Memoria central para agentes de IA y copilotos que trabajen en este repositorio. Léela entera antes de modificar código.
+
+## Alcance del Proyecto
+
+Este repositorio contiene el TFM **BravoHome**: inventario doméstico y profesional multi-colección, desarrollado con **Clean Architecture**, **TDD** y **Docs as Code**. Se distribuye como un binario Go único con la SPA Nuxt embebida (`//go:embed`) y un sidecar opcional de IA en Node.js (`bravohome-ai/`).
+
+- **Especificación maestra:** `docs/especificacion.md` (copia literal, no se edita).
+- **Diseño técnico vivo:** `docs/design-doc.md`, con decisiones en `docs/adr/`.
+- **Requisitos:** `docs/user-stories.md`. **Amenazas:** `docs/threat-model.md`.
+- **Plan de fases:** `../plan.md`, fuera del repositorio. El estado de cada fase está en la tabla del `README.md`.
+
+## Stack Tecnológico y Versiones
+
+- **Backend:** Go 1.27 (`CGO_ENABLED=0`), Chi v5, Ent v0.14, Goose v3, validator v10, zerolog, OpenTelemetry.
+- **Base de datos:** SQLite3 (`modernc.org/sqlite`, WAL, `bh_fold`) y PostgreSQL (`pgx/v5`), siempre ambas.
+- **Frontend:** Nuxt 4.4 (`ssr: false`), Vue 3.5, Pinia 3, Tailwind 3.4, shadcn-vue 2.2 / Reka UI 2.7, TypeScript 5.9, pnpm 10.28.
+- **Sidecar:** Node 22 Alpine sin dependencias npm.
+- **Tests:** `go test -race` + fuzzing, Vitest 3, Playwright, `node:test`.
+- **Tareas:** `Taskfile.yml` (`task --list`).
+
+## Reglas Obligatorias de Arquitectura
+
+1. **Regla de dependencias.** El código depende siempre hacia dentro: `infrastructure` → `adapters` → `application` → `domain`. En el frontend: `ui` → `adapters` → `application` → `domain`.
+2. **Dominio puro.** `backend/internal/domain` solo importa la librería estándar de Go. Nunca `ent`, `chi`, `net/http`, `database/sql`, `gocloud.dev`, `melody`, `shoutrrr` ni `zerolog`. Un test de arquitectura lo verifica.
+3. **Puertos en aplicación.** `backend/internal/application/ports/in` y `ports/out` definen todas las interfaces, incluido `UnitOfWork`. La aplicación no conoce SQLite, PostgreSQL, HTTP, Meilisearch ni Gemini.
+4. **Composition Root único.** El cableado concreto se hace solo en `backend/cmd/bravohome/main.go`.
+5. **Entidad unificada.** Artículos y ubicaciones viven en la tabla `entities`, distinguidos por `entity_types.is_location`. No crear tablas `items` ni `locations`.
+6. **Migraciones duales.** Todo cambio de esquema lleva migración Goose equivalente en `migrations/sqlite3` y `migrations/postgres`.
+7. **Multi-tenant obligatorio.** Todo método de repositorio recibe el `tenantID` (GID) y filtra por `group_id`. Nunca exponer entidades de dominio o Ent directamente en HTTP: usar DTOs.
+8. **Código generado.** No editar a mano `backend/internal/adapters/outbound/persistence/ent/gen/` ni `frontend/adapters/api/types/data-contracts.ts`. Regenerar con `task generate`.
+9. **Sidecar sin dependencias.** `bravohome-ai/` usa solo APIs nativas de Node y aplica la misma guardia SSRF y validación de salida.
+
+## Reglas de Seguridad
+
+- Sesiones con tokens opacos SHA-256 revocables, nunca JWT. Cookies `HttpOnly`, `Secure`, `SameSite`.
+- API keys `bh_` con HMAC-SHA256 y pepper de al menos 32 bytes, aceptadas solo en `Authorization: Bearer`.
+- Contraseñas Argon2id (`m=65536, t=3, p=2`), longitud 12 a 128, sin reglas de composición (NIST SP 800-63B).
+- Toda petición saliente a URLs de terceros pasa por `publicOnlyDialer` (SSRF, incluido DNS64 y metadatos cloud).
+- Texto de usuario hacia LLM siempre delimitado. La salida del LLM se parsea como JSON estricto y nunca dispara escrituras sin revisión humana.
+- Nunca registrar secretos ni PII. Secretos de configuración se redactan como `[REDACTED]`.
+- Prohibido `unsafe`, SQL interpolado, `v-html` sin DOMPurify y `exec` con intérprete de shell.
+
+## Convenciones de Código
+
+- **Entidades y Value Objects:** PascalCase (`Entity`, `AssetID`, `TenantID`).
+- **Puertos:** sufijo `Repository`, `Service` o rol explícito (`EntityRepository`, `SearchEngine`, `BlobStore`).
+- **Adaptadores:** prefijo con la tecnología (`EntEntityRepository`, `MeilisearchAdapter`, `InMemoryEntityRepository`).
+- **Casos de uso:** sufijo `UseCase` (`EntityUseCase`).
+- **Go:** `gofumpt`, errores envueltos con `%w`, `context.Context` como primer parámetro.
+- **Frontend:** componentes `.vue` en PascalCase con import explícito; composables `use-kebab-case.ts`.
+- **Tests:** patrón AAA (Arrange-Act-Assert). Unitarios junto al código (`*_test.go`, `*.spec.ts`); integración, E2E y seguridad en `tests/`.
+
+## Flujo de Trabajo
+
+- Trabajar por fases según `../plan.md`; cada fase cierra con su gate de verificación.
+- Al cerrar una fase, actualizar `README.md` (tabla de estado), el ADR de cualquier decisión nueva y `docs/user-stories.md`.
+- Antes de un commit, el hook `.githooks/pre-commit` ejecuta gitleaks. Activarlo con `task setup`.

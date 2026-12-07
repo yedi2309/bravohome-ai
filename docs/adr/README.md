@@ -1,0 +1,16 @@
+# Architecture Decision Records
+
+Registro de las decisiones arquitectónicas de BravoHome. Cada ADR es inmutable una vez aceptado; si una decisión cambia, se crea un ADR nuevo que sustituye al anterior.
+
+Para añadir uno, copia [template.md](template.md) con el siguiente número libre y añádelo a esta tabla.
+
+| ADR | Título | Estado | Fecha |
+|---|---|---|---|
+| [001](001-stack-base.md) | Selección del stack tecnológico base | Aceptado | 2026-12-07 |
+| [002](002-clean-architecture.md) | Clean Architecture con puertos y adaptadores | Aceptado | 2026-12-07 |
+| [003](003-modelo-entidad-unificada.md) | Modelo de entidad unificada para artículos y ubicaciones | Aceptado | 2026-12-07 |
+| [004](004-sqlite-y-postgres-duales.md) | Soporte dual SQLite3 y PostgreSQL | Aceptado | 2026-12-07 |
+| [005](005-tokens-opacos-vs-jwt.md) | Tokens opacos con estado en lugar de JWT | Aceptado | 2026-12-07 |
+| [006](006-busqueda-dual-sql-meilisearch.md) | Búsqueda dual: SQL nativo y Meilisearch | Aceptado | 2026-12-07 |
+| [007](007-ia-gemini-vision-y-sidecar.md) | IA con Gemini y Cloud Vision, integrada y como sidecar | Aceptado | 2026-12-07 |
+| [008](008-liquid-glass-design-system.md) | Sistema de diseño Apple Liquid Glass | Aceptado | 2026-12-07 |

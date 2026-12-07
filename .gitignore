@@ -1,0 +1,51 @@
+# Secretos y entorno local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Datos de ejecución (SQLite, adjuntos, exports)
+.data/
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Go
+/backend/bin/
+/bin/
+*.exe
+*.test
+*.out
+coverage.*
+/backend/internal/adapters/inbound/http/static/public/*
+!/backend/internal/adapters/inbound/http/static/public/.gitkeep
+# Nota: ent/gen/ SÍ se versiona (código generado, no se edita a mano)
+
+# Frontend / Node
+node_modules/
+.nuxt/
+.output/
+.nitro/
+.cache/
+dist/
+playwright-report/
+test-results/
+blob-report/
+
+# Herramientas
+.task/
+*.log
+sbom*.json
+zap-report.*
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+#SynologyRecycle/
+@eaDir/

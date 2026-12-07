@@ -1,0 +1,8 @@
+#!/bin/sh
+# Pre-commit (SDL / DevSecOps): escaneo de secretos en los cambios preparados.
+# Activación: git config core.hooksPath .githooks  (lo hace `task setup`)
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks no está instalado. Ejecuta 'task setup'." >&2
+  exit 1
+fi
+exec gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml

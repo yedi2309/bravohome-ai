@@ -1,0 +1,180 @@
+version: "3"
+
+# Taskfile de BravoHome. Las tareas marcadas como "(Fase N)" fallan con un
+# mensaje claro hasta que esa fase del plan esté implementada.
+
+vars:
+  BACKEND: backend
+  FRONTEND: frontend
+  SIDECAR: bravohome-ai
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+
+tasks:
+  default:
+    desc: Lista las tareas disponibles
+    cmds:
+      - task --list
+    silent: true
+
+  setup:
+    desc: Prepara el entorno local (hooks de git, herramientas)
+    cmds:
+      - git config core.hooksPath .githooks
+      - go install github.com/go-task/task/v3/cmd/task@latest
+      - go install entgo.io/ent/cmd/ent@v0.14.6
+      - go install github.com/pressly/goose/v3/cmd/goose@v3.29.0
+      - go install github.com/swaggo/swag/cmd/swag@v1.16.6
+      - go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+      - go install golang.org/x/vuln/cmd/govulncheck@latest
+      - go install github.com/zricethezav/gitleaks/v8@latest
+      - npm install -g pnpm@10.28.0
+
+  # --- Generación de código (Fase 2 y Fase 7) ------------------------------
+  generate:
+    desc: Ent -> OpenAPI 3 (swag) -> tipos TypeScript
+    cmds:
+      - task: db:generate
+      - task: swag
+      - task: typescript-types
+
+  db:generate:
+    desc: Genera el código Ent (Fase 2)
+    dir: "{{.BACKEND}}"
+    preconditions:
+      - sh: test -f go.mod
+        msg: "backend/go.mod no existe todavía (Fase 1)."
+    cmds:
+      - go generate ./internal/adapters/outbound/persistence/ent/...
+
+  swag:
+    desc: Genera la especificación OpenAPI 3 (Fase 7)
+    dir: "{{.BACKEND}}"
+    preconditions:
+      - sh: test -f cmd/bravohome/main.go
+        msg: "cmd/bravohome/main.go no existe todavía (Fase 3)."
+    cmds:
+      - swag init --v3.1 -g cmd/bravohome/main.go -o internal/adapters/inbound/http/static/docs
+      - cp internal/adapters/inbound/http/static/docs/swagger.json ../docs/api/openapi.json
+
+  typescript-types:
+    desc: Genera data-contracts.ts desde OpenAPI (Fase 7)
+    dir: "{{.BACKEND}}"
+    preconditions:
+      - sh: test -f cmd/tools/typegen/main.go
+        msg: "El generador de tipos no existe todavía (Fase 7)."
+    cmds:
+      - go run ./cmd/tools/typegen
+
+  # --- Backend ------------------------------------------------------------
+  go:run:
+    desc: Arranca el backend en modo desarrollo
+    dir: "{{.BACKEND}}"
+    cmds:
+      - go run ./cmd/bravohome
+
+  go:build:
+    desc: Compila el binario único estático
+    dir: "{{.BACKEND}}"
+    env:
+      CGO_ENABLED: "0"
+    cmds:
+      - go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}}" -o bin/bravohome ./cmd/bravohome
+
+  go:lint:
+    desc: golangci-lint (incluye gosec) + govulncheck
+    dir: "{{.BACKEND}}"
+    preconditions:
+      - sh: test -f go.mod
+        msg: "backend/go.mod no existe todavía (Fase 1)."
+    cmds:
+      - golangci-lint run ./...
+      - govulncheck ./...
+
+  go:test:
+    desc: Tests Go con detector de carreras
+    dir: "{{.BACKEND}}"
+    preconditions:
+      - sh: test -f go.mod
+        msg: "backend/go.mod no existe todavía (Fase 1)."
+    cmds:
+      - go test -race -count=1 ./...
+
+  go:test:meilisearch:
+    desc: Tests de integración del adaptador Meilisearch (Fase 4)
+    dir: "{{.BACKEND}}"
+    cmds:
+      - go test -race -count=1 -tags meilisearch ./internal/adapters/outbound/search/...
+
+  go:fuzz:
+    desc: Fuzzing corto de parsers (CSV, ZIP, SVG, bh_fold, JSON IA) (Fase 5-6)
+    dir: "{{.BACKEND}}"
+    cmds:
+      - go test -run=^$ -fuzz=. -fuzztime=30s ./internal/adapters/outbound/reporting/...
+      - go test -run=^$ -fuzz=. -fuzztime=30s ./internal/adapters/outbound/security/...
+
+  # --- Frontend -----------------------------------------------------------
+  ui:install:
+    desc: Instala dependencias del frontend
+    dir: "{{.FRONTEND}}"
+    preconditions:
+      - sh: test -f package.json
+        msg: "frontend/package.json no existe todavía (Fase 7)."
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  ui:dev:
+    desc: Servidor de desarrollo Nuxt
+    dir: "{{.FRONTEND}}"
+    cmds:
+      - pnpm dev
+
+  ui:check:
+    desc: Typecheck + lint + Vitest del frontend
+    dir: "{{.FRONTEND}}"
+    preconditions:
+      - sh: test -f package.json
+        msg: "frontend/package.json no existe todavía (Fase 7)."
+    cmds:
+      - pnpm typecheck
+      - pnpm lint
+      - pnpm test
+
+  # --- Sidecar ------------------------------------------------------------
+  ai:test:
+    desc: Tests del sidecar bravohome-ai con node:test (Fase 9)
+    dir: "{{.SIDECAR}}"
+    preconditions:
+      - sh: test -f server.js
+        msg: "bravohome-ai/server.js no existe todavía (Fase 9)."
+    cmds:
+      - node --test test/
+
+  # --- Agregados ----------------------------------------------------------
+  secrets:scan:
+    desc: Escaneo de secretos de todo el repositorio
+    cmds:
+      - gitleaks git --redact --no-banner --config .gitleaks.toml .
+
+  test:ci:
+    desc: Gate de CI local
+    cmds:
+      - task: secrets:scan
+      - task: go:lint
+      - task: go:test
+      - task: ui:check
+      - task: ai:test
+
+  test:e2e:
+    desc: Pruebas E2E con Playwright (Fase 8)
+    dir: tests/e2e
+    preconditions:
+      - sh: test -f playwright.config.ts
+        msg: "La suite E2E no existe todavía (Fase 8)."
+    cmds:
+      - pnpm exec playwright test
+
+  docker:up:
+    desc: Levanta la pila con Docker Compose (Fase 9)
+    cmds:
+      - docker compose up -d --build

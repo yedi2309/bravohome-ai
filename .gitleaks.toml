@@ -1,0 +1,23 @@
+title = "BravoHome gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "bravohome-api-key"
+description = "BravoHome static API key (bh_...)"
+regex = '''\bbh_[A-Za-z0-9_\-]{32,}\b'''
+tags = ["key", "bravohome"]
+
+[[rules]]
+id = "bravohome-pepper-assignment"
+description = "BRAVOHOME_AUTH_API_KEY_PEPPER con valor literal"
+regex = '''BRAVOHOME_AUTH_API_KEY_PEPPER\s*[=:]\s*["']?[^\s"'$<{]{16,}'''
+tags = ["secret", "bravohome"]
+
+[allowlist]
+description = "Plantillas y documentación sin secretos reales"
+paths = [
+  '''\.env\.example$''',
+  '''docs/.*\.md$''',
+]

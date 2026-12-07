@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.zip binary
+backend/internal/adapters/outbound/persistence/ent/gen/** linguist-generated=true
+frontend/adapters/api/types/data-contracts.ts linguist-generated=true

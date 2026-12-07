@@ -1,0 +1,168 @@
+# BravoHome
+
+> **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
+> **Autor:** [Nombre del Alumno]
+> **Repositorio:** [URL_REPOSITORIO_GITHUB]
+> **Estado:** Fase 0 completada (estructura, documentación y herramientas). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+
+---
+
+## 1. Descripción General del Proyecto
+
+- **Visión general.** BravoHome es un sistema auto-hospedable de gestión de inventario doméstico y profesional. Permite catalogar artículos y ubicaciones, adjuntar fotos y documentos, imprimir etiquetas con QR y controlar garantías y mantenimientos. Varias personas pueden compartir una misma colección (multi-tenant).
+- **Propuesta de valor.** Se distribuye como un único binario Go con la interfaz web embebida, sin servicios obligatorios adicionales. La IA (Google Gemini y Cloud Vision) rellena la ficha de un producto a partir de una descripción o una foto. La seguridad se diseña desde el inicio siguiendo OWASP, NIST y MITRE ATT&CK.
+- **Alcance del MVP.**
+  - Autenticación local y OIDC, colecciones, miembros, invitaciones y API keys.
+  - Inventario unificado de artículos y ubicaciones con jerarquía, etiquetas, campos personalizados, búsqueda y plantillas.
+  - Adjuntos con miniaturas, importación y exportación CSV, backups ZIP.
+  - Editor visual de etiquetas, impresión PDF/PNG y Bluetooth (Supvan T50M Pro).
+  - Catalogación asistida por IA y escáner de códigos QR, de barras y en realidad aumentada.
+  - Sidecar opcional `bravohome-ai` que añade IA a una instalación existente.
+
+---
+
+## 2. Stack Tecnológico Utilizado
+
+| Área | Tecnología |
+|---|---|
+| **Backend** | Go 1.27, Chi v5, Ent ORM, Goose, OpenTelemetry, zerolog |
+| **Persistencia** | SQLite3 (modernc, WAL, sin CGO) o PostgreSQL 16+ (pgx v5) |
+| **Búsqueda** | Motor SQL nativo o Meilisearch |
+| **Almacenamiento y eventos** | gocloud.dev (local, S3, GCS, Azure) y PubSub (memoria, NATS, Kafka, SQS…) |
+| **Frontend** | Nuxt 4 (SPA), Vue 3.5, Pinia, Tailwind CSS, shadcn-vue / Reka UI, Fabric.js v7 |
+| **Diseño** | Apple Liquid Glass (iOS 26 / macOS Tahoe), temas Light Glass y Dark Glass |
+| **IA** | Google Gemini (con Google Search) y Google Cloud Vision |
+| **Sidecar** | Node.js 22 sin dependencias |
+| **Testing y calidad** | `go test` con `-race` y fuzzing, Vitest, Playwright, golangci-lint (gosec), Semgrep |
+| **DevSecOps** | Docker multi-stage (distroless), GitHub Actions, gitleaks, govulncheck, Syft, Trivy, Cosign, OWASP ZAP |
+
+Las decisiones de stack están justificadas en [docs/adr/](docs/adr/README.md).
+
+---
+
+## 3. Instalación y Ejecución Local
+
+### Requisitos previos
+
+- Go 1.27 o superior.
+- Node.js 22 o superior y pnpm 10.
+- Docker y Docker Compose.
+- [Task](https://taskfile.dev) como ejecutor de tareas.
+
+### Pasos de configuración
+
+1. **Clonar el repositorio.**
+   ```bash
+   git clone [URL_REPOSITORIO_GITHUB]
+   cd bravohome-ai
+   ```
+2. **Instalar herramientas y activar los hooks de git.**
+   ```bash
+   go install github.com/go-task/task/v3/cmd/task@latest
+   task setup
+   ```
+3. **Configurar las variables de entorno.** `BRAVOHOME_AUTH_API_KEY_PEPPER` es obligatoria y debe tener al menos 32 bytes.
+   ```bash
+   cp .env.example .env
+   openssl rand -base64 48   # valor para BRAVOHOME_AUTH_API_KEY_PEPPER
+   ```
+4. **Instalar dependencias del frontend.**
+   ```bash
+   task ui:install
+   ```
+5. **Ejecutar en modo desarrollo.** El backend escucha en `:7745` y Nuxt redirige `/api` hacia él.
+   ```bash
+   task go:run
+   task ui:dev
+   ```
+6. **Levantar la pila completa con Docker.**
+   ```bash
+   task docker:up
+   ```
+
+### Ejecución de pruebas
+
+```bash
+task go:test        # unitarias e integración del backend (-race)
+task ui:check       # typecheck, lint y Vitest del frontend
+task test:ci        # gate completo de CI en local
+task test:e2e       # Playwright end-to-end
+```
+
+---
+
+## 4. Estructura de Arquitectura del Proyecto
+
+El proyecto aplica **Clean Architecture**. Las dependencias apuntan siempre hacia dentro: infraestructura, adaptadores, aplicación y dominio. La plantilla del TFM usa un único `src/`; aquí sus capas se repiten dentro de cada componente.
+
+| Capa de la plantilla | Backend (Go) | Frontend (Nuxt) |
+|---|---|---|
+| `domain` | `backend/internal/domain` | `frontend/domain` |
+| `application` | `backend/internal/application` | `frontend/application` |
+| `infrastructure` | `backend/internal/adapters`, `backend/internal/infrastructure` | `frontend/adapters`, `frontend/ui` |
+| `composition` | `backend/cmd/bravohome/main.go` | `frontend/nuxt.config.ts` y plugins |
+| `shared` | `backend/internal/shared` | `frontend/shared` |
+
+```text
+bravohome-ai/
+├── backend/        API Go, binario único con la SPA embebida
+├── frontend/       SPA Nuxt 4
+├── bravohome-ai/   Sidecar opcional de IA (Node 22)
+├── docker/         Dockerfiles standard, rootless y hardened
+├── docs/           ADRs, historias de usuario, diseño técnico y modelo de amenazas
+└── tests/          Integración, E2E y seguridad
+```
+
+El diseño completo, con diagramas UML, está en [docs/design-doc.md](docs/design-doc.md).
+
+---
+
+## 5. Funcionalidades Principales
+
+- **Inventario unificado.** Artículos y ubicaciones comparten modelo, con jerarquía padre/hijo, override de ubicación, etiquetas jerárquicas y Asset IDs (`000-001`).
+- **Catalogación con IA.** "Get info with AI" busca el producto con Gemini y Google Search. "Picture to AI" lo identifica a partir de una foto con Cloud Vision. Siempre hay revisión humana antes de guardar.
+- **Etiquetado.** Editor visual Fabric.js a escala física, 17 placeholders, 7 formatos de código de barras, impresión PDF/PNG, por comando y por Bluetooth.
+- **Colaboración en tiempo real.** Las colecciones se comparten con roles `owner` y `user`, y los cambios se propagan por WebSocket.
+- **Datos portables.** Importación y exportación CSV y backups ZIP restaurables.
+- **Mantenimiento.** Tareas programadas con notificaciones diarias vía Shoutrrr o SMTP.
+
+Los requisitos detallados están en [docs/user-stories.md](docs/user-stories.md).
+
+---
+
+## 6. Credenciales de Prueba (Login)
+
+Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arrancar.
+
+| Rol | Email | Contraseña |
+|---|---|---|
+| Propietario (`owner`) | `demo@example.com` | valor de `BRAVOHOME_DEMO_PASSWORD` (por defecto `demodemo`) |
+| Usuario estándar (`user`) | [EMAIL_USER_PRUEBA] | [PASSWORD_USER_PRUEBA] |
+
+---
+
+## 7. Enlaces y Recursos Obligatorios del TFM
+
+- 🌐 **Aplicación desplegada:** [URL_APLICACION_DESPLEGADA]
+- 📊 **Presentación:** [URL_PRESENTACION_SLIDES]
+- 🎥 **Vídeo demostrativo:** [URL_VIDEO_DEMOSTRATIVO]
+
+---
+
+## 8. Estado del Proyecto por Fases
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 0 | Estructura TFM, documentación base y herramientas | ✅ Completada |
+| 1 | Dominio y puertos | ⏳ Pendiente |
+| 2 | Persistencia y migraciones duales | ⏳ Pendiente |
+| 3 | Seguridad, configuración, multi-tenancy y auditoría | ⏳ Pendiente |
+| 4 | Casos de uso core, búsqueda dual y tiempo real | ⏳ Pendiente |
+| 5 | Adjuntos, CSV, backups ZIP y workers | ⏳ Pendiente |
+| 6 | Etiquetas e integraciones externas | ⏳ Pendiente |
+| 7 | OpenAPI y base del frontend | ⏳ Pendiente |
+| 8 | Vistas y módulos especializados | ⏳ Pendiente |
+| 9 | Sidecar, Docker y DevSecOps | ⏳ Pendiente |
+| 10 | Aceptación final y entregables | ⏳ Pendiente |
+
+Seguridad: ver [SECURITY.md](SECURITY.md) y [docs/threat-model.md](docs/threat-model.md).

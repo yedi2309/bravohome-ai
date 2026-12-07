@@ -1,0 +1,46 @@
+# Pipeline DevSecOps de BravoHome.
+# Fase 0: escaneo de secretos y validación del Taskfile.
+# Las fases siguientes añaden: lint/SAST, tests (-race, SQLite + PostgreSQL),
+# fuzzing, SCA, build multi-arquitectura, SBOM, Trivy, Cosign y OWASP ZAP.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret scanning (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: Instalar gitleaks
+        run: go install github.com/zricethezav/gitleaks/v8@latest
+      - name: Escanear historial
+        run: gitleaks git --redact --no-banner --config .gitleaks.toml .
+
+  taskfile:
+    name: Validar Taskfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: Instalar Task
+        run: go install github.com/go-task/task/v3/cmd/task@latest
+      - name: Listar tareas
+        run: task --list
