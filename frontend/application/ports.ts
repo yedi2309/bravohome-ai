@@ -1,4 +1,4 @@
-import type { EntityType, Tag, TreeNode } from '../domain/models'
+import type { Collection, EntityType, Tag, TreeNode } from '../domain/models'
 
 /**
  * Puertos de salida de la capa de aplicación. adapters/ los implementa
@@ -25,6 +25,11 @@ export interface TaxonomyGateway {
   entityTree(withItems: boolean): Promise<TreeNode[]>
 }
 
+/** Colecciones del usuario (GET /v1/groups/all, sin X-Tenant). */
+export interface CollectionsGateway {
+  list(): Promise<Collection[]>
+}
+
 /** Preferencias del usuario en /v1/users/self/settings. */
 export interface SettingsGateway {
   load(): Promise<unknown>
@@ -47,6 +52,7 @@ export interface ServerEvents {
 
 export interface Ports {
   taxonomy: TaxonomyGateway
+  collections: CollectionsGateway
   settings: SettingsGateway
   storage: KeyValueStorage
   events: ServerEvents

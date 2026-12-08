@@ -16,26 +16,26 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-02** | UC1 | Login local con tokens opacos revocables y cookies `HttpOnly`. | **Must** | 3 | Integración `POST /users/login` → `200` con cookies; token guardado como SHA-256. | ✅ |
 | **RF-03** | UC1 | Login OIDC con PKCE S256, `state`, `nonce` y filtros opcionales `email_verified` y `allowed_groups`. | **Should** | 3 | Integración contra IdP simulado. | ✅ |
 | **RF-04** | UC3 | Recuperación y restablecimiento de contraseña con revocación de todas las sesiones. | **Must** | 3, 5 | `forgot-password` responde siempre `204`; `reset-password` revoca sesiones. | 🟡 |
-| **RF-05** | UC4 | Gestión de API keys `bh_` (mostradas una sola vez), idioma, tema y preferencias sincronizadas. | **Must** | 3, 7 | Integración de API keys; sincronización de preferencias con merge a tres bandas (`use-view-preferences-sync.spec.ts`, Fase 7). Faltan las pantallas de `/profile` (Fase 8). | 🟡 |
+| **RF-05** | UC4 | Gestión de API keys `bh_` (mostradas una sola vez), idioma, tema y preferencias sincronizadas. | **Must** | 3, 7 | Integración de API keys; fusión a tres bandas (`use-view-preferences-sync.spec.ts`); pantallas de `/profile` con API keys, idioma, 31 temas e impresora (Fase 8). | ✅ |
 | **RF-06** | UC5 | CRUD de entidades unificadas (artículos y ubicaciones) con campos de compra, venta y garantía. | **Must** | 4 | Unitarios de dominio + integración `/entities`. | ✅ |
 | **RF-07** | UC6 | Jerarquía padre/hijo con override de ubicación, sincronización de hijos y prevención de ciclos. | **Must** | 1, 4 | Unitarios de invariantes de ubicación. | ✅ |
 | **RF-08** | UC7 | Etiquetas jerárquicas con profundidad máxima 5 y sin ciclos. | **Must** | 1, 4 | Unitarios de dominio de `Tag`. | ✅ |
 | **RF-09** | UC8 | Adjuntos (foto, manual, garantía, recibo, otros) con deduplicación BLAKE3 y miniaturas con orientación EXIF. | **Must** | 5 | Integración de subida + worker de miniaturas. | ✅ |
 | **RF-10** | UC9 | Búsqueda avanzada (texto sin acentos, `#assetId`, etiquetas, tipos, campos personalizados, ordenación y paginación) con motor SQL o Meilisearch. | **Must** | 4 | Tests de contrato compartidos por ambos adaptadores. | ✅ |
-| **RF-11** | UC9 | Búsquedas guardadas y filtros sincronizados en la URL. | **Could** | 8 | E2E de `/search`. | ⏳ |
+| **RF-11** | UC9 | Búsquedas guardadas y filtros sincronizados en la URL. | **Could** | 8 | `domain/search-query.spec.ts` (14 parámetros ida y vuelta, valores hostiles); búsquedas guardadas en las preferencias (`preferences.spec.ts`); E2E de `/search` en la revisión visual. | ✅ |
 | **RF-12** | UC10 | "Get info with AI": propuesta de ficha a partir de texto con Gemini y Google Search. | **Should** | 6 | Integración `POST /products/ai-lookup` (`503` sin clave, sin persistencia, `429`); adaptador contra Gemini simulado. | ✅ |
 | **RF-13** | UC10 | "Picture to AI": identificación por foto con Cloud Vision y enriquecimiento con Gemini. | **Should** | 6 | Integración `picture-lookup` (`422` sin coincidencias, MIME por contenido); adaptador contra Vision y Gemini simulados. | ✅ |
-| **RF-14** | UC11 | Escáner de QR y códigos de barras, consulta de producto por EAN y modo de realidad aumentada. | **Should** | 6, 8 | Unitarios de `solveHomography`; integración de búsqueda por EAN. | 🟡 |
-| **RF-15** | UC12 | Editor visual de plantillas de etiquetas (Fabric.js) con 17 placeholders, autoajuste y deshacer/rehacer. | **Must** | 8 | E2E del editor. | ⏳ |
+| **RF-14** | UC11 | Escáner de QR y códigos de barras, consulta de producto por EAN y modo de realidad aumentada. | **Should** | 6, 8 | `solveHomography`, `ar-tracker` y `scan.spec.ts` (QR de otro origen nunca se navega, GTIN, UPC-E); integración de búsqueda por EAN. Falta la prueba manual con cámara real. | 🟡 |
+| **RF-15** | UC12 | Editor visual de plantillas de etiquetas (Fabric.js) con 17 placeholders, autoajuste y deshacer/rehacer. | **Must** | 8 | E2E `label-editor.spec.ts` (texto + QR, Ctrl+S, vista previa del servidor, deshacer); `labels.spec.ts` (17 placeholders, autoajuste binario, 50 pasos). | ✅ |
 | **RF-16** | UC13 | Impresión de etiquetas en PDF/PNG, por lotes, por rango de Asset IDs y por comando del sistema. | **Must** | 6 | Integración de render PNG/PDF por entidades, ubicaciones y rango; impresión con proceso auxiliar sin shell. | ✅ |
-| **RF-17** | UC13 | Impresión Bluetooth en Supvan T50M Pro. | **Could** | 8 | Unitarios del codificador de tramas y RLE. | ⏳ |
+| **RF-17** | UC13 | Impresión Bluetooth en Supvan T50M Pro. | **Could** | 8 | `labels.spec.ts` › Supvan: tramas XOR, RLE ida y vuelta, raster de 384 puntos y troceado por MTU de 512 bytes. Falta la prueba manual con la impresora. | 🟡 |
 | **RF-18** | UC14 | Plantillas de artículos con campos y valores por defecto. | **Should** | 4 | Integración `/templates/{id}/create-item`. | ✅ |
 | **RF-19** | UC14 | Mantenimientos programados y completados con notificación diaria a las 08:00. | **Should** | 4, 5 | Unitarios del ciclo de vida + test del scheduler. | 🟡 |
 | **RF-20** | UC15 | Gestión de miembros, invitaciones (1–100 usos) y tipos de entidad. | **Must** | 4 | Integración `/groups/*` con `ownerMW`. | ✅ |
 | **RF-21** | UC16 | Notifiers (Shoutrrr) con botón de prueba y moneda de la colección. | **Should** | 5 | Integración con guardia SSRF. | ✅ |
 | **RF-22** | UC17 | Importación y exportación CSV a prueba de *formula injection*. | **Must** | 5 | Fuzzing del importador + test de neutralización. | ✅ |
 | **RF-23** | UC17 | Backup y restauración ZIP de la colección con progreso en tiempo real. | **Must** | 5 | Test de ida y vuelta + test anti Zip Slip. | ✅ |
-| **RF-24** | UC18 | Acciones de mantenimiento y borrado total del inventario (solo propietario, bloqueado en demo). | **Must** | 5 | E2E de wipe + test de autorización. | 🟡 |
+| **RF-24** | UC18 | Acciones de mantenimiento y borrado total del inventario (solo propietario, bloqueado en demo). | **Must** | 5 | E2E `wipe-inventory.spec.ts`: confirmación escrita, borrado de artículos y etiquetas, y 403 para un miembro; test de autorización del backend. | ✅ |
 | **RF-25** | — | Sincronización en tiempo real entre pestañas y miembros por WebSocket. | **Should** | 4, 7 | Integración del hub filtrando por colección. | 🟡 |
 | **RF-26** | — | Estadísticas de la colección (totales, valor, evolución de precio, por ubicación y etiqueta). | **Should** | 4 | Integración `/groups/statistics*`. | ✅ |
 | **RF-27** | — | Iconos de ubicación desde Iconify o subidos, sanitizados. | **Could** | 6 | Integración de subida e Iconify con saneado SVG; fuzzing del sanitizador; aislamiento por colección. | ✅ |
@@ -56,14 +56,14 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RNF-07** | Seguridad (LLM Top 10) | Prompts delimitados, salida JSON estricta, revisión humana obligatoria y límites de consumo. | **Must** | Fuzzing del parser JSON de IA, test de delimitadores del prompt y del `aiLimiter` por usuario. | ✅ |
 | **RNF-08** | Seguridad (config) | El servidor no arranca si el pepper de API keys tiene menos de 32 bytes; los secretos se redactan. | **Must** | Test de arranque y de serialización. | ✅ |
 | **RNF-09** | Auditoría (NIST CSF Detect) | Eventos de seguridad estructurados sin secretos ni PII. | **Must** | Tests de emisión de eventos. | 🟡 |
-| **RNF-10** | Portabilidad | Binario estático `CGO_ENABLED=0` para amd64, arm64 y arm, con SPA embebida. | **Must** | Build multiplataforma en CI. | ⏳ |
+| **RNF-10** | Portabilidad | Binario estático `CGO_ENABLED=0` para amd64, arm64 y arm, con SPA embebida. | **Must** | Build multiplataforma en CI. Fase 8: SPA embebida con `//go:embed` y servida con CSP por hash (`static_test.go`); falta el build multiplataforma (Fase 9). | 🟡 |
 | **RNF-11** | Persistencia | Funcionalidad idéntica con SQLite3 y PostgreSQL. | **Must** | Suite de integración contra ambos motores. | ✅ |
 | **RNF-12** | Rendimiento | API con respuesta inferior a 200 ms en el percentil 95 para listados de hasta 10.000 entidades. | **Should** | Prueba de carga y métricas OpenTelemetry. | ⏳ |
 | **RNF-13** | Calidad | Cobertura superior al 85 % en dominio y casos de uso. | **Must** | Informe de `go test -cover`. | 🟡 |
 | **RNF-14** | Supply chain | 0 vulnerabilidades HIGH/CRITICAL en imagen y dependencias; SBOM y firma. | **Must** | Trivy, govulncheck, `pnpm audit`, Syft y Cosign en CI. | ⏳ |
 | **RNF-15** | Despliegue | Contenedor sin root, sistema de ficheros de solo lectura y sin capacidades. | **Must** | Inspección del compose y healthcheck en la imagen hardened. | ⏳ |
-| **RNF-16** | Usabilidad | Diseño Liquid Glass responsivo, temas claro y oscuro sin FOUC, `prefers-reduced-motion`. | **Should** | Revisión visual y E2E en móvil y escritorio. Fase 7: sistema de diseño, `set-theme.js` y `prefers-reduced-motion`, revisados en móvil y escritorio; faltan las vistas y el E2E (Fase 8). | 🟡 |
-| **RNF-17** | Accesibilidad | Contraste WCAG 2.2 AA y navegación completa por teclado. | **Should** | Auditoría axe en E2E. Fase 7: contraste AA de los 31 temas verificado (`tests/themes.spec.ts`); faltan teclado y axe (Fase 8). | 🟡 |
+| **RNF-16** | Usabilidad | Diseño Liquid Glass responsivo, temas claro y oscuro sin FOUC, `prefers-reduced-motion`. | **Should** | E2E `visual.spec.ts`: 7 vistas en Light y Dark Glass, en escritorio y en Pixel 7, sin desbordamiento horizontal ni errores de consola o CSP. | ✅ |
+| **RNF-17** | Accesibilidad | Contraste WCAG 2.2 AA y navegación completa por teclado. | **Should** | Contraste AA de los 31 temas (`tests/themes.spec.ts`); roles ARIA, foco visible y atajos de teclado en la Command Palette, los diálogos y el árbol. Falta la auditoría axe (Fase 10). | 🟡 |
 
 ---
 

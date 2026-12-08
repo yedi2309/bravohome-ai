@@ -27,6 +27,14 @@ export interface PrinterSettings {
   autoCut: boolean
 }
 
+/** Búsqueda guardada de /search: nombre y query de URL serializada. */
+export interface SavedSearch {
+  name: string
+  query: string
+}
+
+export const MAX_SAVED_SEARCHES = 20
+
 export interface ViewPreferences {
   theme: string
   collectionId: string | null
@@ -40,6 +48,7 @@ export interface ViewPreferences {
   showLocationItems: boolean
   duplicate: DuplicateSettings
   printer: PrinterSettings
+  savedSearches: SavedSearch[]
 }
 
 /** Campos propios del dispositivo: ni se envían ni se reciben del servidor. */
@@ -61,6 +70,7 @@ export function defaultPreferences(): ViewPreferences {
     showLocationItems: true,
     duplicate: { copyMaintenance: false, copyAttachments: true, copyCustomFields: true, copyPrefix: 'Copy of ' },
     printer: { tapeWidthMm: 12, heightMm: 0, density: 3, autoCut: true },
+    savedSearches: [],
   }
 }
 
@@ -69,6 +79,11 @@ const LOCALE = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/
 
 const str = (v: unknown, max = 200): v is string => typeof v === 'string' && v.length <= max
 const bool = (v: unknown): v is boolean => typeof v === 'boolean'
+const savedList = (v: unknown): SavedSearch[] | null => {
+  if (!Array.isArray(v)) return null
+  return v.filter((x): x is SavedSearch => isPlainObject(x) && str(x.name, 60) && x.name.trim() !== '' && str(x.query, 2000))
+    .slice(0, MAX_SAVED_SEARCHES).map(x => ({ name: x.name, query: x.query }))
+}
 const strList = (v: unknown): v is string[] => Array.isArray(v) && v.length <= 100 && v.every(s => str(s, 100))
 
 /**
@@ -105,6 +120,7 @@ export function sanitizePreferences(input: unknown): ViewPreferences {
       density: [1, 2, 3, 4, 5].includes(pr.density as number) ? pr.density as PrinterSettings['density'] : d.printer.density,
       autoCut: bool(pr.autoCut) ? pr.autoCut : d.printer.autoCut,
     },
+    savedSearches: savedList(v.savedSearches) ?? d.savedSearches,
   }
 }
 

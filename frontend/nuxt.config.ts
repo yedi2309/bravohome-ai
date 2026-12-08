@@ -1,3 +1,5 @@
+import Icons from 'unplugin-icons/vite'
+
 // Configuración de la SPA (sección 5.1 de la especificación).
 //
 // Capas (Clean Architecture, AGENT.md regla 1): ui -> adapters -> application
@@ -98,6 +100,14 @@ export default defineNuxtConfig({
     },
     client: { installPrompt: true },
     devOptions: { enabled: false },
+  },
+
+  vite: {
+    // Iconos MDI compilados a componentes (~icons/mdi/*): solo los usados
+    // entran en el bundle y no se pide nada a la red.
+    plugins: [Icons({ compiler: 'vue3', scale: 1 })],
+    worker: { format: 'es' },
+    optimizeDeps: { include: ['fabric', '@zxing/library', '@tanstack/vue-table', 'fuzzysort'] },
   },
 
   eslint: {

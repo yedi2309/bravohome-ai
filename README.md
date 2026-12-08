@@ -3,7 +3,7 @@
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
-> **Estado:** Fase 7 completada (contrato OpenAPI 3.1, tipos TypeScript generados y base del frontend con Liquid Glass, 31 temas, i18n y PWA). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+> **Estado:** Fase 8 completada: las vistas de la SPA, el editor de etiquetas, los escáneres, el driver BLE y la SPA embebida en el binario, con E2E de Playwright. Ver [plan de fases](#8-estado-del-proyecto-por-fases).
 
 ---
 
@@ -95,7 +95,8 @@ task generate       # Ent -> OpenAPI (swag v2) -> data-contracts.ts
 task generate:check # falla si el contrato OpenAPI o los tipos TS están desactualizados
 task ui:check       # typecheck, lint (regla de capas) y Vitest del frontend
 task test:ci        # gate completo de CI en local
-task test:e2e       # Playwright end-to-end
+task build          # SPA (nuxt generate) + binario único con la SPA embebida
+task test:e2e       # Playwright E2E (BRAVOHOME_E2E_URL o BRAVOHOME_E2E_BINARY; instancia sin modo demo)
 ```
 
 ### Notas para el entorno de desarrollo
@@ -177,7 +178,7 @@ Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arranca
 | 5 | Adjuntos, CSV, backups ZIP y workers | ✅ Completada |
 | 6 | Etiquetas e integraciones externas | ✅ Completada |
 | 7 | OpenAPI y base del frontend | ✅ Completada |
-| 8 | Vistas y módulos especializados | ⏳ Pendiente |
+| 8 | Vistas y módulos especializados | ✅ Completada |
 | 9 | Sidecar, Docker y DevSecOps | ⏳ Pendiente |
 | 10 | Aceptación final y entregables | ⏳ Pendiente |
 

@@ -91,3 +91,13 @@ describe('threeWayMerge', () => {
     expect(r.merged).toEqual({ added: true })
   })
 })
+
+describe('saved searches', () => {
+  it('keeps valid entries only, capped at 20', () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ name: `s${i}`, query: 'q=x' }))
+    const p = sanitizePreferences({ savedSearches: [{ name: '', query: 'a' }, { name: 'ok', query: 5 }, ...many] })
+    expect(p.savedSearches).toHaveLength(20)
+    expect(p.savedSearches[0]).toEqual({ name: 's0', query: 'q=x' })
+    expect(sanitizePreferences({ savedSearches: 'nope' }).savedSearches).toEqual([])
+  })
+})

@@ -3,7 +3,7 @@ import type { HTMLAttributes } from 'vue'
 import { cn } from '../../../lib/utils'
 
 const props = defineProps<{ class?: HTMLAttributes['class'] }>()
-const model = defineModel<string | number>()
+const model = defineModel<string | number | null>()
 </script>
 
 <template>

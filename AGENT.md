@@ -108,6 +108,18 @@ Todo repositorio nuevo debe comprobar sus referencias dentro de la colección (`
 - Un tema nuevo se añade en `domain/themes.ts`, `ui/assets/css/themes.css` y `public/set-theme.js`. `tests/themes.spec.ts` exige que coincidan y que cumpla WCAG AA.
 - Los textos van en `locales/*.json` con sintaxis ICU (`{count, plural, ...}`), con las mismas claves en todos los idiomas.
 - `frontend/.npmrc` usa `node-linker=hoisted` (carpeta sincronizada). No declarar `vue-router`: se usa el de Nuxt.
+- Los diálogos se abren con `openDialog(id, params)` (`ui/composables/use-dialogs.ts`). Un diálogo nuevo se añade a `DialogParams`, `DialogResults` y `DIALOG_IDS`. Los diálogos que usan varias vistas se montan una sola vez en `layouts/default.vue`.
+- Las páginas autenticadas llevan `definePageMeta({ middleware: 'auth' })` y recargan sus datos con `useLiveReload([...temas], load)`.
+- La lógica que no toca el DOM (URL, árboles, protocolos, cálculos) va en `domain/` con su `*.spec.ts`. El hardware (cámara, Bluetooth, workers) va en `adapters/`.
+- Nunca se navega a una URL escaneada de otro origen. Una propuesta de IA solo rellena el formulario.
+- Los iconos MDI se importan con `~icons/mdi/*` (`ui/components/Location/icon-map.ts`). Un icono de Iconify fuera del mapa se guarda en el backend como `custom:`.
+- `tests/i18n.spec.ts` falla si una clave usada en `ui/` no existe en todos los idiomas.
+
+## SPA Embebida y E2E
+
+- `task ui:build` copia `frontend/.output/public` a `backend/internal/adapters/inbound/http/static/public/` (ignorada en git salvo `.gitkeep`). `task build` genera el binario con la SPA.
+- La CSP de la SPA autoriza los scripts en línea por hash al arrancar (`static.BuildCSP`). No añadir scripts en línea ni orígenes externos sin actualizar `BuildCSP` y su test.
+- Los E2E (`tests/e2e`) registran solo 2 usuarios en `global-setup.ts`, porque el registro está limitado a 5 por minuto. Cada test crea su propia colección con `freshCollection`. La instancia no puede estar en modo demo. Decisiones en el ADR-017.
 
 ## Flujo de Trabajo
 

@@ -1,5 +1,5 @@
-import type { EntityType, Tag, TreeNode } from '../../domain/models'
-import type { KeyValueStorage, Ports, ServerEvents, ServerTopic, SettingsGateway, TaxonomyGateway } from '../ports'
+import type { Collection, EntityType, Tag, TreeNode } from '../../domain/models'
+import type { CollectionsGateway, KeyValueStorage, Ports, ServerEvents, ServerTopic, SettingsGateway, TaxonomyGateway } from '../ports'
 
 /** Dobles en memoria de los puertos para los tests de application/. */
 export class FakeEvents implements ServerEvents {
@@ -98,6 +98,16 @@ export class FakeTaxonomy implements TaxonomyGateway {
   }
 }
 
-export function fakePorts(): Ports & { taxonomy: FakeTaxonomy, settings: FakeSettings, storage: FakeStorage, events: FakeEvents } {
-  return { taxonomy: new FakeTaxonomy(), settings: new FakeSettings(), storage: new FakeStorage(), events: new FakeEvents() }
+export class FakeCollections implements CollectionsGateway {
+  list_: Collection[] = []
+  calls = 0
+
+  async list() {
+    this.calls++
+    return [...this.list_]
+  }
+}
+
+export function fakePorts(): Ports & { taxonomy: FakeTaxonomy, collections: FakeCollections, settings: FakeSettings, storage: FakeStorage, events: FakeEvents } {
+  return { taxonomy: new FakeTaxonomy(), collections: new FakeCollections(), settings: new FakeSettings(), storage: new FakeStorage(), events: new FakeEvents() }
 }

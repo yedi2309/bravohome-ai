@@ -1,4 +1,4 @@
-import type { SettingsGateway, TaxonomyGateway } from '../application/ports'
+import type { CollectionsGateway, SettingsGateway, TaxonomyGateway } from '../application/ports'
 import type { EntityType, Tag, TreeNode } from '../domain/models'
 import type { EntityTypeResponse, TagResponse, TreeNodeResponse } from './api/types/data-contracts'
 import type { UserClient } from './api/user-client'
@@ -37,5 +37,11 @@ export function createSettingsGateway(client: UserClient): SettingsGateway {
   return {
     load: () => client.user.settings(),
     save: settings => client.user.saveSettings(settings),
+  }
+}
+
+export function createCollectionsGateway(client: UserClient): CollectionsGateway {
+  return {
+    list: async () => (await client.group.all()).map(g => ({ id: g.id, name: g.name, currency: g.currency, role: g.role })),
   }
 }

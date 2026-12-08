@@ -36,6 +36,7 @@ import (
 	httpapi "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/apidocs"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/mid"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/static"
 	v1 "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/v1"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/worker"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/ws"
@@ -335,7 +336,7 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 			BaseBackoff: rl.BaseBackoff, MaxBackoff: rl.MaxBackoff,
 		},
 		Sessions: sessions, Controller: controller, Events: hub,
-		APIDocs: apidocs.Handler(),
+		APIDocs: apidocs.Handler(), SPA: static.New(),
 	})
 	a := &app{
 		cfg: cfg, log: log, db: db, auth: authUC, handler: router, closers: closers,

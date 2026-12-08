@@ -10,7 +10,7 @@ import { createLocalStorage } from '../browser/local-storage'
 import { applyTheme } from '../browser/theme-dom'
 import { createServerEvents, provideServerEvents } from '../composables/use-server-events'
 import { createUserApi, provideUserApi } from '../composables/use-user-api'
-import { createSettingsGateway, createTaxonomyGateway } from '../gateways'
+import { createCollectionsGateway, createSettingsGateway, createTaxonomyGateway } from '../gateways'
 
 /**
  * Composition root del frontend: crea los adaptadores (HTTP, WebSocket,
@@ -44,6 +44,7 @@ export default defineNuxtPlugin({
 
     providePorts({
       taxonomy: createTaxonomyGateway(api),
+      collections: createCollectionsGateway(api),
       settings: createSettingsGateway(api),
       storage,
       events,

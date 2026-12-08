@@ -59,3 +59,24 @@ export function flattenLocations(nodes: readonly TreeNode[]): LocationOption[] {
   walk(nodes, [], 0)
   return out
 }
+
+/** Colección (grupo) a la que pertenece el usuario. */
+export interface Collection {
+  readonly id: string
+  readonly name: string
+  readonly currency: string
+  /** Rol del usuario en la colección: "owner" o "member". */
+  readonly role: string
+}
+
+/**
+ * Colección activa: la elegida si sigue siendo accesible; si no, la
+ * predeterminada del usuario; si no, la primera. `null` si no tiene ninguna
+ * (la SPA lleva entonces a /no-collections).
+ */
+export function pickCollection(current: string | null, defaultId: string | null, list: readonly Collection[]): string | null {
+  const ids = new Set(list.map(c => c.id))
+  if (current !== null && ids.has(current)) return current
+  if (defaultId !== null && ids.has(defaultId)) return defaultId
+  return list[0]?.id ?? null
+}

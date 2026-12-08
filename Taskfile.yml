@@ -173,6 +173,22 @@ tasks:
     cmds:
       - pnpm dev
 
+  ui:build:
+    desc: Genera la SPA (nuxt generate) y la copia al paquete embebido del backend
+    dir: "{{.FRONTEND}}"
+    cmds:
+      - pnpm build
+      - rm -rf ../{{.BACKEND}}/internal/adapters/inbound/http/static/public
+      - mkdir -p ../{{.BACKEND}}/internal/adapters/inbound/http/static/public
+      - cp -r .output/public/. ../{{.BACKEND}}/internal/adapters/inbound/http/static/public/
+      - touch ../{{.BACKEND}}/internal/adapters/inbound/http/static/public/.gitkeep
+
+  build:
+    desc: Binario único con la SPA embebida (//go:embed)
+    cmds:
+      - task: ui:build
+      - task: go:build
+
   ui:check:
     desc: Typecheck + lint + Vitest del frontend
     dir: "{{.FRONTEND}}"
@@ -210,12 +226,11 @@ tasks:
       - task: ai:test
 
   test:e2e:
-    desc: Pruebas E2E con Playwright (Fase 8)
+    desc: Pruebas E2E con Playwright contra el binario con la SPA embebida
     dir: tests/e2e
-    preconditions:
-      - sh: test -f playwright.config.ts
-        msg: "La suite E2E no existe todavía (Fase 8)."
     cmds:
+      - pnpm install --frozen-lockfile
+      - pnpm exec playwright install chromium
       - pnpm exec playwright test
 
   docker:up:

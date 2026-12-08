@@ -1,146 +1,167 @@
 <script setup lang="ts">
-import { Boxes, MapPin, PiggyBank, ShieldCheck } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { Loader2, LogIn, PlayCircle, ShieldCheck } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { definePageMeta } from '#imports'
-import { useUserApi } from '../../adapters/composables/use-user-api'
+import { NuxtLink } from '#components'
+import { definePageMeta, navigateTo, useRoute, useState } from '#imports'
 import type { APISummary } from '../../adapters/api/types/data-contracts'
-import { usePreferences } from '../../application/composables/use-view-preferences-sync'
-import { formatAssetId } from '../../domain/asset-id'
-import { THEMES } from '../../domain/themes'
-import StatCard from '../components/App/StatCard.vue'
-import ThemeToggle from '../components/App/ThemeToggle.vue'
-import { Badge } from '../components/ui/badge'
+import { useSession } from '../../adapters/composables/use-session'
+import { useUserApi } from '../../adapters/composables/use-user-api'
+import { useCollections } from '../../application/composables/use-collections'
+import { validateEmail, validatePassword } from '../../domain/password'
+import AuthCard from '../components/Auth/AuthCard.vue'
+import PasswordInput from '../components/Auth/PasswordInput.vue'
 import { Button } from '../components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
+import { Checkbox } from '../components/ui/checkbox'
+import { Field } from '../components/ui/field'
 import { Input } from '../components/ui/input'
-import { Label } from '../components/ui/label'
+import { errorMessage, notifySuccess } from '../lib/notify'
 
 /**
- * Página provisional de la Fase 7: muestra el sistema de diseño (Liquid
- * Glass, 31 temas, i18n ICU) y el estado de la instancia. La Fase 8 la
- * sustituye por el login.
+ * Inicio de sesión (sección 5.2): login local, registro, invitación
+ * (`?token=`), OIDC con `autoRedirect` y `?oidc_error=`, y cuenta demo.
  */
-definePageMeta({ layout: 'default' })
+definePageMeta({ layout: 'empty' })
 
-const { t, n } = useI18n()
+const { t } = useI18n()
+const route = useRoute()
 const api = useUserApi()
-const prefs = usePreferences()
+const session = useSession()
+const redirect = useState<string | null>('authRedirect', () => null)
+
 const status = ref<APISummary | null>(null)
-const offline = ref(false)
-const query = ref('')
+const mode = ref<'login' | 'register'>('login')
+const email = ref('')
+const name = ref('')
+const password = ref('')
+const remember = ref(true)
+const busy = ref(false)
+const error = ref<string | null>(null)
+const invite = computed(() => (typeof route.query.token === 'string' ? route.query.token : null))
+const oidcError = computed(() => (typeof route.query.oidc_error === 'string' ? route.query.oidc_error.slice(0, 80) : null))
+
+const localAllowed = computed(() => status.value?.oidc.allowLocal !== false || !status.value?.oidc.enabled)
+const canRegister = computed(() => localAllowed.value && (status.value?.allowRegistration || invite.value !== null))
 
 onMounted(async () => {
+  if (invite.value) mode.value = 'register'
+  // Con sesión válida se entra directamente.
+  if (session.hasSessionCookie()) {
+    try {
+      await session.ensureUser()
+      return go()
+    }
+    catch {
+      session.forget()
+    }
+  }
   try {
-    status.value = await api.user.status()
+    status.value = await session.ensureStatus()
   }
   catch {
-    offline.value = true
+    error.value = t('status.offline')
+    return
   }
+  const s = status.value
+  if (s.oidc.enabled && s.oidc.autoRedirect && !oidcError.value && !invite.value) oidc()
 })
 
-const money = (v: number) => n(v, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+function go() {
+  const to = redirect.value && redirect.value.startsWith('/') && !redirect.value.startsWith('//') ? redirect.value : '/home'
+  redirect.value = null
+  return navigateTo(invite.value ? { path: '/home', query: { token: invite.value } } : to)
+}
+
+function oidc() {
+  window.location.assign(api.user.oidcLoginUrl())
+}
+
+const formError = computed(() => {
+  if (mode.value === 'login') return null
+  const e = validateEmail(email.value)
+  if (email.value && !e.ok) return t('auth.invalidEmail')
+  const p = validatePassword(password.value, { email: email.value, name: name.value })
+  if (password.value && !p.ok) return t('auth.passwordRules', { min: 12, max: 128 })
+  return null
+})
+
+async function submit() {
+  error.value = null
+  busy.value = true
+  try {
+    if (mode.value === 'register') {
+      if (formError.value) return
+      await api.user.register({ email: email.value.trim(), name: name.value.trim(), password: password.value, token: invite.value ?? undefined })
+      notifySuccess(t('auth.registered'))
+    }
+    await session.login({ username: email.value.trim(), password: password.value, stayLoggedIn: remember.value })
+    if (!invite.value) await useCollections().ensure(session.user.value?.defaultGroupId ?? null).catch(() => null)
+    await go()
+  }
+  catch (err) {
+    error.value = errorMessage(t, err)
+  }
+  finally {
+    busy.value = false
+  }
+}
+
+function demo() {
+  email.value = 'demo@example.com'
+  password.value = 'demodemo'
+  mode.value = 'login'
+  void submit()
+}
 </script>
 
 <template>
-  <div class="space-y-8">
-    <section class="space-y-2">
-      <h1 class="text-4xl font-bold md:text-5xl">
-        {{ t('preview.title') }}
-      </h1>
-      <p class="vibrancy text-lg">
-        {{ t('preview.subtitle') }}
+  <AuthCard :title="mode === 'login' ? t('auth.loginTitle') : t('auth.registerTitle')" :subtitle="invite ? t('auth.inviteSubtitle') : t('app.tagline')">
+    <p v-if="oidcError" class="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">
+      {{ t('auth.oidcError', { reason: oidcError }) }}
+    </p>
+
+    <Button v-if="status?.oidc.enabled" variant="glass" size="lg" class="w-full" @click="oidc">
+      <ShieldCheck aria-hidden="true" /> {{ status.oidc.buttonText || t('auth.oidc') }}
+    </Button>
+
+    <form v-if="localAllowed" class="space-y-4" novalidate @submit.prevent="submit">
+      <Field v-if="mode === 'register'" :label="t('common.name')" for="auth-name">
+        <Input id="auth-name" v-model="name" autocomplete="name" required maxlength="255" />
+      </Field>
+      <Field :label="t('auth.email')" for="auth-email">
+        <Input id="auth-email" v-model="email" type="email" autocomplete="username" required maxlength="254" inputmode="email" />
+      </Field>
+      <Field :label="t('auth.password')" for="auth-password" :error="formError">
+        <PasswordInput id="auth-password" v-model="password" :autocomplete="mode === 'login' ? 'current-password' : 'new-password'" :meter="mode === 'register'" />
+      </Field>
+      <div v-if="mode === 'login'" class="flex items-center justify-between gap-3 text-sm">
+        <label class="flex items-center gap-2">
+          <Checkbox v-model="remember" /> {{ t('auth.remember') }}
+        </label>
+        <NuxtLink to="/forgot-password" class="text-primary hover:underline">
+          {{ t('auth.forgot') }}
+        </NuxtLink>
+      </div>
+      <p v-if="error" class="text-sm text-destructive" role="alert" data-testid="auth-error">
+        {{ error }}
       </p>
-    </section>
+      <Button type="submit" size="lg" class="w-full" :disabled="busy || !email || !password || (mode === 'register' && !name)" data-testid="auth-submit">
+        <Loader2 v-if="busy" class="animate-spin" aria-hidden="true" />
+        <LogIn v-else aria-hidden="true" />
+        {{ mode === 'login' ? t('auth.login') : t('auth.register') }}
+      </Button>
+    </form>
 
-    <section :aria-label="t('preview.kpis')" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <StatCard :label="t('inventory.itemsTitle')" :value="n(128)" :icon="Boxes" :hint="t('inventory.items', { count: 128 })" />
-      <StatCard :label="t('inventory.locationsTitle')" :value="n(14)" :icon="MapPin" />
-      <StatCard :label="t('inventory.value')" :value="money(18450)" :icon="PiggyBank" />
-      <StatCard :label="t('inventory.warranty')" :value="n(23)" :icon="ShieldCheck" :hint="`#${formatAssetId(42)}`" />
-    </section>
-
-    <div class="grid gap-6 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle>{{ t('status.title') }}</CardTitle>
-          <CardDescription v-if="status">
-            {{ t('status.version', { version: status.build.version || 'dev' }) }}
-          </CardDescription>
-          <CardDescription v-else-if="offline">
-            {{ t('status.offline') }}
-          </CardDescription>
-          <CardDescription v-else>
-            {{ t('common.loading') }}
-          </CardDescription>
-        </CardHeader>
-        <CardContent class="flex flex-wrap gap-2">
-          <template v-if="status">
-            <Badge>{{ status.title }}</Badge>
-            <Badge variant="glass">
-              {{ t('status.registration', { allowed: String(status.allowRegistration) }) }}
-            </Badge>
-            <Badge v-if="status.demo" variant="secondary">
-              {{ t('status.demo') }}
-            </Badge>
-          </template>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{{ t('preview.buttons') }}</CardTitle>
-        </CardHeader>
-        <CardContent class="space-y-5">
-          <div class="flex flex-wrap items-center gap-3">
-            <Button>{{ t('common.save') }}</Button>
-            <Button variant="glass">
-              {{ t('common.search') }}
-            </Button>
-            <Button variant="secondary">
-              {{ t('common.cancel') }}
-            </Button>
-            <Button variant="destructive">
-              {{ t('common.delete') }}
-            </Button>
-            <ThemeToggle />
-          </div>
-          <div class="space-y-2">
-            <Label for="preview-search">{{ t('preview.inputs') }}</Label>
-            <Input id="preview-search" v-model="query" :placeholder="t('preview.placeholder')" />
-          </div>
-        </CardContent>
-      </Card>
+    <div class="flex flex-col items-center gap-2 text-sm">
+      <button v-if="canRegister && mode === 'login'" type="button" class="text-primary hover:underline" @click="mode = 'register'">
+        {{ t('auth.noAccount') }}
+      </button>
+      <button v-if="mode === 'register'" type="button" class="text-primary hover:underline" @click="mode = 'login'">
+        {{ t('auth.haveAccount') }}
+      </button>
+      <Button v-if="status?.demo" variant="secondary" class="w-full" @click="demo">
+        <PlayCircle aria-hidden="true" /> {{ t('auth.demo') }}
+      </Button>
     </div>
-
-    <Card>
-      <CardHeader>
-        <CardTitle>{{ t('theme.gallery') }}</CardTitle>
-        <CardDescription>
-          {{ t('theme.current', { name: THEMES.find(th => th.id === prefs.theme)?.label ?? prefs.theme }) }}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-          <li v-for="th in THEMES" :key="th.id">
-            <button
-              type="button"
-              :data-theme="th.id"
-              :aria-pressed="prefs.theme === th.id"
-              class="glass-press flex w-full flex-col gap-2 rounded-2xl border bg-background p-3 text-left text-foreground"
-              :class="prefs.theme === th.id ? 'ring-2 ring-ring' : ''"
-              @click="prefs.theme = th.id"
-            >
-              <span class="flex gap-1" aria-hidden="true">
-                <span class="size-4 rounded-full bg-primary" />
-                <span class="size-4 rounded-full bg-secondary" />
-                <span class="size-4 rounded-full bg-accent" />
-              </span>
-              <span class="truncate text-xs font-medium">{{ th.label }}</span>
-            </button>
-          </li>
-        </ul>
-      </CardContent>
-    </Card>
-  </div>
+  </AuthCard>
 </template>
