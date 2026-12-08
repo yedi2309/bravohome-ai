@@ -21,7 +21,7 @@ require (
 	github.com/olahol/melody v1.4.0
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/rs/zerolog v1.35.1
-	github.com/swaggo/files/v2 v2.0.0
+	github.com/swaggo/files/v2 v2.0.2
 	github.com/zeebo/blake3 v0.3.0
 	gocloud.dev v0.50.0
 	gocloud.dev/pubsub/natspubsub v0.50.0
