@@ -1,6 +1,6 @@
 # bravohome-ai — sidecar opcional (Node 22 Alpine, sin dependencias npm).
 # Imagen base fijada por digest (T1195.002); Dependabot propone las actualizaciones.
-FROM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
 
 ENV NODE_ENV=production \
     PORT=8080
