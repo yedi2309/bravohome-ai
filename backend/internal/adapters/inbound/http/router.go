@@ -37,6 +37,8 @@ type Config struct {
 
 	Sessions   in.SessionResolver
 	Controller *v1.Controller
+	// Events es el hub WebSocket de /api/v1/ws/events; nil no monta la ruta.
+	Events http.Handler
 	// SPA sirve la interfaz embebida (Fase 8); nil responde 404 JSON.
 	SPA http.Handler
 	Now func() time.Time
@@ -123,6 +125,12 @@ func New(cfg Config) (chi.Router, Chains) {
 					r.Method(http.MethodDelete, "/self/api-keys/{id}", h(c.HandleDeleteAPIKey))
 				})
 			})
+
+			r.Method(http.MethodGet, "/currencies", h(c.HandleCurrencies))
+			if cfg.Events != nil {
+				r.With(chains.WS).Method(http.MethodGet, "/ws/events", cfg.Events)
+			}
+			mountCollection(r, chains, c)
 		})
 		api.NotFound(func(w http.ResponseWriter, r *http.Request) {
 			web.JSON(w, http.StatusNotFound, web.ErrorBody{Error: "not found"})
@@ -140,4 +148,77 @@ func New(cfg Config) (chi.Router, Chains) {
 		})
 	}
 	return r, chains
+}
+
+// mountCollection monta las rutas de datos de colección (secciones 4.3 C–E).
+// Todas pasan por userMW; las de gestión de la colección, por ownerMW.
+func mountCollection(r chi.Router, chains Chains, c *v1.Controller) {
+	h := v1.H
+	r.Route("/groups", func(r chi.Router) {
+		r.Group(func(r chi.Router) {
+			r.Use(chains.User)
+			r.Method(http.MethodGet, "/all", h(c.HandleGroupsAll))
+			r.Method(http.MethodPost, "/", h(c.HandleGroupCreate))
+			r.Method(http.MethodGet, "/", h(c.HandleGroupGet))
+			r.Method(http.MethodGet, "/members", h(c.HandleGroupMembers))
+			r.Method(http.MethodGet, "/invitations", h(c.HandleInvitationsList))
+			r.Method(http.MethodPost, "/invitations/{token}", h(c.HandleInvitationAccept))
+			r.Method(http.MethodGet, "/statistics", h(c.HandleGroupStatistics))
+			r.Method(http.MethodGet, "/statistics/purchase-price", h(c.HandleStatisticsPurchasePrice))
+			r.Method(http.MethodGet, "/statistics/locations", h(c.HandleStatisticsLocations))
+			r.Method(http.MethodGet, "/statistics/tags", h(c.HandleStatisticsTags))
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(chains.Owner)
+			r.Method(http.MethodPut, "/", h(c.HandleGroupUpdate))
+			r.Method(http.MethodDelete, "/", h(c.HandleGroupDelete))
+			r.Method(http.MethodDelete, "/members/{user_id}", h(c.HandleGroupMemberRemove))
+			r.Method(http.MethodPost, "/invitations", h(c.HandleInvitationCreate))
+			r.Method(http.MethodDelete, "/invitations/{id}", h(c.HandleInvitationDelete))
+		})
+	})
+
+	r.Group(func(r chi.Router) {
+		r.Use(chains.User)
+		r.Route("/entities", func(r chi.Router) {
+			r.Method(http.MethodGet, "/", h(c.HandleEntitiesList))
+			r.Method(http.MethodPost, "/", h(c.HandleEntityCreate))
+			r.Method(http.MethodGet, "/tree", h(c.HandleEntityTree))
+			r.Method(http.MethodGet, "/fields", h(c.HandleEntityFields))
+			r.Method(http.MethodGet, "/fields/values", h(c.HandleEntityFieldValues))
+			r.Route("/{id}", func(r chi.Router) {
+				r.Method(http.MethodGet, "/", h(c.HandleEntityGet))
+				r.Method(http.MethodPut, "/", h(c.HandleEntityUpdate))
+				r.Method(http.MethodPatch, "/", h(c.HandleEntityPatch))
+				r.Method(http.MethodDelete, "/", h(c.HandleEntityDelete))
+				r.Method(http.MethodPost, "/duplicate", h(c.HandleEntityDuplicate))
+				r.Method(http.MethodGet, "/path", h(c.HandleEntityPath))
+				r.Method(http.MethodGet, "/maintenance", h(c.HandleEntityMaintenanceList))
+				r.Method(http.MethodPost, "/maintenance", h(c.HandleEntityMaintenanceCreate))
+			})
+		})
+		r.Method(http.MethodGet, "/assets/{id}", h(c.HandleAsset))
+
+		r.Method(http.MethodGet, "/entity-types", h(c.HandleEntityTypesList))
+		r.Method(http.MethodPost, "/entity-types", h(c.HandleEntityTypeCreate))
+		r.Method(http.MethodPut, "/entity-types/{id}", h(c.HandleEntityTypeUpdate))
+		r.Method(http.MethodDelete, "/entity-types/{id}", h(c.HandleEntityTypeDelete))
+
+		r.Method(http.MethodGet, "/tags", h(c.HandleTagsList))
+		r.Method(http.MethodPost, "/tags", h(c.HandleTagCreate))
+		r.Method(http.MethodGet, "/tags/{id}", h(c.HandleTagGet))
+		r.Method(http.MethodPut, "/tags/{id}", h(c.HandleTagUpdate))
+		r.Method(http.MethodDelete, "/tags/{id}", h(c.HandleTagDelete))
+
+		r.Method(http.MethodGet, "/templates", h(c.HandleTemplatesList))
+		r.Method(http.MethodPost, "/templates", h(c.HandleTemplateCreate))
+		r.Method(http.MethodGet, "/templates/{id}", h(c.HandleTemplateGet))
+		r.Method(http.MethodPut, "/templates/{id}", h(c.HandleTemplateUpdate))
+		r.Method(http.MethodDelete, "/templates/{id}", h(c.HandleTemplateDelete))
+		r.Method(http.MethodPost, "/templates/{id}/create-item", h(c.HandleTemplateCreateItem))
+
+		r.Method(http.MethodGet, "/maintenance", h(c.HandleMaintenanceList))
+		r.Method(http.MethodPut, "/maintenance/{id}", h(c.HandleMaintenanceUpdate))
+		r.Method(http.MethodDelete, "/maintenance/{id}", h(c.HandleMaintenanceDelete))
+	})
 }

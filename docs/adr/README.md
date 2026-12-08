@@ -18,3 +18,4 @@ Para añadir uno, copia [template.md](template.md) con el siguiente número libr
 | [010](010-repositorios-y-alcance-multi-tenant.md) | Catálogo de 14 repositorios y su alcance multi-tenant | Aceptado | 2026-12-07 |
 | [011](011-decisiones-de-persistencia.md) | Decisiones de implementación de la persistencia | Aceptado | 2026-12-07 |
 | [012](012-autenticacion-y-middleware.md) | Decisiones de autenticación, middleware y guardia SSRF | Aceptado | 2026-12-07 |
+| [013](013-casos-de-uso-busqueda-y-tiempo-real.md) | Casos de uso core, búsqueda y tiempo real | Aceptado | 2026-12-08 |

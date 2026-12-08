@@ -3,7 +3,7 @@
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
-> **Estado:** Fase 3 completada (seguridad, configuración, multi-tenancy y auditoría). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+> **Estado:** Fase 4 completada (casos de uso core, búsqueda dual y tiempo real). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
 
 ---
 
@@ -166,7 +166,7 @@ Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arranca
 | 1 | Dominio y puertos | ✅ Completada |
 | 2 | Persistencia y migraciones duales | ✅ Completada |
 | 3 | Seguridad, configuración, multi-tenancy y auditoría | ✅ Completada |
-| 4 | Casos de uso core, búsqueda dual y tiempo real | ⏳ Pendiente |
+| 4 | Casos de uso core, búsqueda dual y tiempo real | ✅ Completada |
 | 5 | Adjuntos, CSV, backups ZIP y workers | ⏳ Pendiente |
 | 6 | Etiquetas e integraciones externas | ⏳ Pendiente |
 | 7 | OpenAPI y base del frontend | ⏳ Pendiente |

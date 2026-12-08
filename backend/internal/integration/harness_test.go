@@ -21,8 +21,11 @@ import (
 	httpapi "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/mid"
 	v1 "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/v1"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/ws"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence/ent/repo"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/pubsub"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/search"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/security"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/ports/out"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/usecases"
@@ -122,6 +125,8 @@ type harness struct {
 	mail   *mailSpy
 	oidc   *stubOIDC
 	auth   *usecases.AuthUseCase
+	bus    *pubsub.EventBus
+	hub    *ws.Hub
 }
 
 type options struct {
@@ -172,14 +177,40 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 	}
 	authUC.WithDispatcher(func(f func()) { f() })
 	h.auth = authUC
+	h.bus = pubsub.NewEventBus(zerolog.Nop())
+	t.Cleanup(h.bus.Close)
+	deps.Events = h.bus
 	userUC, _ := usecases.NewUserUseCase(deps, opts)
 	sessions, _ := usecases.NewSessionResolver(deps)
+	groupUC, err := usecases.NewGroupUseCase(deps, repos.Statistics, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cdeps := &usecases.CollectionDeps{
+		UoW: repos.UoW, Entities: repos.Entities, EntityTypes: repos.EntityTypes, Tags: repos.Tags,
+		Templates: repos.Templates, Maintenance: repos.Maintenance, Notifiers: repos.Notifiers,
+		Attachments: repos.Attachments, Search: search.NewDatabaseSearch(db.SQL, db.Dialect),
+		Events: h.bus, Audit: h.audit, Clock: h.clock,
+	}
+	copts := usecases.CollectionOptions{AutoIncrementAssetID: true}
+	entityUC, err := usecases.NewEntityUseCase(cdeps, copts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	taxonomyUC, _ := usecases.NewTaxonomyUseCase(cdeps, copts)
+	maintenanceUC, _ := usecases.NewMaintenanceUseCase(cdeps)
+	h.hub = ws.NewHub(h.bus, zerolog.Nop(), 50*time.Millisecond)
+	t.Cleanup(func() { _ = h.hub.Close() })
 	router, _ := httpapi.New(httpapi.Config{
 		Logger: zerolog.Nop(), MaxBody: 1 << 20, MaxImportBody: 2 << 20,
 		AuthLimiter: mid.FailureLimiterConfig{Enabled: true, Window: time.Minute, MaxAttempts: 5, BaseBackoff: 10 * time.Second, MaxBackoff: 5 * time.Minute},
 		Sessions:    sessions,
-		Controller:  &v1.Controller{Auth: authUC, Users: userUC, Status: v1.StatusInfo{Version: "test", AllowRegistration: true}},
-		Now:         h.clock.Now,
+		Controller: &v1.Controller{
+			Auth: authUC, Users: userUC, Groups: groupUC, Entities: entityUC, Taxonomy: taxonomyUC, Maintenance: maintenanceUC,
+			Status: v1.StatusInfo{Version: "test", AllowRegistration: true},
+		},
+		Events: h.hub,
+		Now:    h.clock.Now,
 	})
 	h.srv = httptest.NewServer(router)
 	t.Cleanup(h.srv.Close)

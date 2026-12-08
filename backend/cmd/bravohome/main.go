@@ -34,8 +34,11 @@ import (
 	httpapi "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/mid"
 	v1 "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/v1"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/ws"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence/ent/repo"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/pubsub"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/search"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/security"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/ports/out"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/usecases"
@@ -69,6 +72,17 @@ type app struct {
 	db      *persistence.DB
 	auth    *usecases.AuthUseCase
 	handler http.Handler
+	// closers se ejecutan en orden inverso al apagar (hub, motor de
+	// búsqueda, bus de eventos).
+	closers []func()
+}
+
+// close libera los recursos de la aplicación.
+func (a *app) close() {
+	for i := len(a.closers) - 1; i >= 0; i-- {
+		a.closers[i]()
+	}
+	_ = a.db.Close()
 }
 
 func run() error {
@@ -84,7 +98,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = a.db.Close() }()
+	defer a.close()
 
 	if args := cfg.Args; len(args) > 0 {
 		return runCommand(ctx, a, args)
@@ -119,16 +133,30 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 	}
 	repos := repo.New(db.Client, db.Dialect)
 	auditLog := audit.FromLogger(log)
-
-	hasher, err := security.NewArgon2idHasher(security.DefaultArgon2Params)
-	if err != nil {
+	bus := pubsub.NewEventBus(log)
+	closers := []func(){bus.Close}
+	fail := func(err error) (*app, error) {
+		for i := len(closers) - 1; i >= 0; i-- {
+			closers[i]()
+		}
 		_ = db.Close()
 		return nil, err
 	}
+	engine, err := newSearchEngine(cfg, db, repos, bus, log)
+	if err != nil {
+		return fail(err)
+	}
+	if c, ok := engine.(interface{ Close() }); ok {
+		closers = append(closers, c.Close)
+	}
+
+	hasher, err := security.NewArgon2idHasher(security.DefaultArgon2Params)
+	if err != nil {
+		return fail(err)
+	}
 	secrets, err := security.NewOpaqueTokenService([]byte(cfg.Auth.APIKeyPepper.Reveal()))
 	if err != nil {
-		_ = db.Close()
-		return nil, err
+		return fail(err)
 	}
 	baseURL := strings.TrimRight(cfg.Options.Hostname, "/")
 	oidc := security.NewOIDCAdapter(security.OIDCOptions{
@@ -152,7 +180,7 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 	deps := &usecases.IdentityDeps{
 		UoW: repos.UoW, Users: repos.Users, Tokens: repos.Tokens, APIKeys: repos.APIKeys,
 		Groups: repos.Groups, Invitations: repos.Invitations, Bootstrap: bootstrap,
-		Hasher: hasher, Secrets: secrets, OIDC: oidc, Audit: auditLog, Clock: out.SystemClock{},
+		Hasher: hasher, Secrets: secrets, OIDC: oidc, Audit: auditLog, Clock: out.SystemClock{}, Events: bus,
 	}
 	opts := usecases.IdentityOptions{
 		AllowRegistration: cfg.Options.AllowRegistration,
@@ -163,22 +191,45 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 	}
 	authUC, err := usecases.NewAuthUseCase(deps, opts)
 	if err != nil {
-		_ = db.Close()
-		return nil, err
+		return fail(err)
 	}
 	userUC, err := usecases.NewUserUseCase(deps, opts)
 	if err != nil {
-		_ = db.Close()
-		return nil, err
+		return fail(err)
 	}
 	sessions, err := usecases.NewSessionResolver(deps)
 	if err != nil {
-		_ = db.Close()
-		return nil, err
+		return fail(err)
 	}
+
+	groupUC, err := usecases.NewGroupUseCase(deps, repos.Statistics, opts)
+	if err != nil {
+		return fail(err)
+	}
+	cdeps := &usecases.CollectionDeps{
+		UoW: repos.UoW, Entities: repos.Entities, EntityTypes: repos.EntityTypes, Tags: repos.Tags,
+		Templates: repos.Templates, Maintenance: repos.Maintenance, Notifiers: repos.Notifiers,
+		Attachments: repos.Attachments, Search: engine, Events: bus, Audit: auditLog, Clock: out.SystemClock{},
+	}
+	copts := usecases.CollectionOptions{AutoIncrementAssetID: cfg.Options.AutoIncrementAssetID, SearchLimit: cfg.Search.Meilisearch.MaxHits}
+	entityUC, err := usecases.NewEntityUseCase(cdeps, copts)
+	if err != nil {
+		return fail(err)
+	}
+	taxonomyUC, err := usecases.NewTaxonomyUseCase(cdeps, copts)
+	if err != nil {
+		return fail(err)
+	}
+	maintenanceUC, err := usecases.NewMaintenanceUseCase(cdeps)
+	if err != nil {
+		return fail(err)
+	}
+	hub := ws.NewHub(bus, log, ws.PingInterval)
+	closers = append(closers, func() { _ = hub.Close() })
 
 	controller := &v1.Controller{
 		Auth: authUC, Users: userUC, OIDCStateExpiry: cfg.OIDC.StateExpiry,
+		Groups: groupUC, Entities: entityUC, Taxonomy: taxonomyUC, Maintenance: maintenanceUC,
 		Status: v1.StatusInfo{
 			Version: version, Commit: commit, BuildTime: buildTime, Demo: cfg.Demo,
 			AllowRegistration: cfg.Options.AllowRegistration, LabelPrinting: cfg.LabelMaker.PrintCommand != "",
@@ -194,9 +245,20 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 			Enabled: rl.Enabled, Window: rl.Window, MaxAttempts: rl.MaxAttempts,
 			BaseBackoff: rl.BaseBackoff, MaxBackoff: rl.MaxBackoff,
 		},
-		Sessions: sessions, Controller: controller,
+		Sessions: sessions, Controller: controller, Events: hub,
 	})
-	return &app{cfg: cfg, log: log, db: db, auth: authUC, handler: router}, nil
+	return &app{cfg: cfg, log: log, db: db, auth: authUC, handler: router, closers: closers}, nil
+}
+
+// newSearchEngine elige el motor de BRAVOHOME_SEARCH_DRIVER (ADR-006).
+func newSearchEngine(cfg *config.Config, db *persistence.DB, repos *repo.Repositories, bus out.EventPublisher, log zerolog.Logger) (out.SearchEngine, error) {
+	if cfg.Search.Driver != "meilisearch" {
+		return search.NewDatabaseSearch(db.SQL, db.Dialect), nil
+	}
+	m := cfg.Search.Meilisearch
+	return search.NewMeilisearch(search.MeilisearchOptions{
+		Host: m.Host, APIKey: m.APIKey.Reveal(), Index: m.Index, MaxHits: m.MaxHits,
+	}, repos.Entities, bus, log.With().Str("component", "meilisearch").Logger())
 }
 
 // ensureSQLiteDir crea el directorio del fichero SQLite si no existe.

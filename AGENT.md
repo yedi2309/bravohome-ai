@@ -71,6 +71,7 @@ Todo repositorio nuevo debe comprobar sus referencias dentro de la colección (`
 - Los eventos de seguridad se registran con `out.SecurityAuditLogger`. En `Detail` solo van IDs opacos, IPs y motivos; las claves con nombre sensible se descartan.
 - Los clientes HTTP hacia URLs de terceros se crean con `security.NewGuard(...).HTTPClient(...)`.
 - Los tests de pila completa van en `backend/internal/integration`; decisiones en el ADR-012.
+- Toda mutación de datos de colección publica su tema en `out.EventPublisher` (`entity.mutation`, `tag.mutation`...) después de confirmar la transacción: el hub WebSocket y Meilisearch dependen de ello (ADR-013).
 
 ## Flujo de Trabajo
 

@@ -117,6 +117,9 @@ type EntityRepository interface {
 
 	SetTags(ctx context.Context, tenant vo.TenantID, id vo.ID, tagIDs []vo.ID) error
 	TagIDs(ctx context.Context, tenant vo.TenantID, id vo.ID) ([]vo.ID, error)
+	// TagIDsByEntity devuelve las etiquetas de varias entidades en una sola
+	// consulta (listados). Las entidades sin etiquetas no aparecen en el mapa.
+	TagIDsByEntity(ctx context.Context, tenant vo.TenantID, ids []vo.ID) (map[vo.ID][]vo.ID, error)
 
 	NextAssetID(ctx context.Context, tenant vo.TenantID) (vo.AssetID, error)
 	EntitiesWithoutAssetID(ctx context.Context, tenant vo.TenantID) ([]vo.ID, error)
@@ -210,6 +213,24 @@ type ExportRepository interface {
 	Save(ctx context.Context, tenant vo.TenantID, j transfer.Job) error
 	Delete(ctx context.Context, tenant vo.TenantID, id vo.ID) error
 	Purgeable(ctx context.Context, now time.Time) ([]transfer.Job, error)
+}
+
+// StatisticsRepository calcula agregados de solo lectura de una colección
+// (GET /groups/statistics*). No es uno de los 14 repositorios de escritura:
+// no modifica datos y filtra siempre por la colección.
+type StatisticsRepository interface {
+	// Totals devuelve usuarios, artículos, ubicaciones, etiquetas, valor de
+	// compra (artículos no archivados ni vendidos) y artículos con garantía
+	// vigente en today o de por vida.
+	Totals(ctx context.Context, tenant vo.TenantID, today vo.DateOnly) (dto.GroupStatistics, error)
+	// Purchases devuelve las compras con fecha hasta end (incluida), en orden
+	// cronológico. Value es el precio de compra de cada artículo.
+	Purchases(ctx context.Context, tenant vo.TenantID, end vo.DateOnly) ([]dto.ValuePoint, error)
+	// ValueByLocation suma el precio de compra de los artículos que cuentan
+	// para el valor, agrupados por su ubicación efectiva.
+	ValueByLocation(ctx context.Context, tenant vo.TenantID) ([]dto.OrganizerTotal, error)
+	// ValueByTag suma el precio de compra de los artículos de cada etiqueta.
+	ValueByTag(ctx context.Context, tenant vo.TenantID) ([]dto.OrganizerTotal, error)
 }
 
 // LabelTemplateRepository gestiona plantillas de etiquetas. Las consultas

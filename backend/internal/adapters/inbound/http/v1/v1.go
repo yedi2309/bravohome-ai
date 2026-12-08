@@ -31,8 +31,12 @@ type StatusInfo struct {
 
 // Controller agrupa los controladores v1.
 type Controller struct {
-	Auth  in.AuthUseCase
-	Users in.UserUseCase
+	Auth        in.AuthUseCase
+	Users       in.UserUseCase
+	Groups      in.GroupUseCase
+	Entities    in.EntityUseCase
+	Taxonomy    in.TaxonomyUseCase
+	Maintenance in.MaintenanceUseCase
 
 	Status StatusInfo
 	// OIDCStateExpiry es la vida de las cookies state/nonce/verifier.

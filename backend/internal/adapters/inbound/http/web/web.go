@@ -80,6 +80,8 @@ func Status(err error) (int, ErrorBody) {
 		return http.StatusConflict, ErrorBody{Error: "conflict"}
 	case errors.Is(err, usecases.ErrOIDCUnavailable):
 		return http.StatusServiceUnavailable, ErrorBody{Error: "oidc is not available"}
+	case errors.Is(err, usecases.ErrFeatureUnavailable):
+		return http.StatusServiceUnavailable, ErrorBody{Error: "feature is not available"}
 	case errors.Is(err, context.DeadlineExceeded):
 		return http.StatusServiceUnavailable, ErrorBody{Error: "service unavailable"}
 	}
@@ -130,6 +132,11 @@ func Decode(r *http.Request, dst any) error {
 		}
 		if errors.Is(err, io.EOF) {
 			return domain.NewValidation("body", "is required")
+		}
+		// Value objects (vo.ID, vo.DateOnly, vo.AssetID) validan al decodificar.
+		var ve *domain.ValidationError
+		if errors.As(err, &ve) {
+			return ve
 		}
 		var ute *json.UnmarshalTypeError
 		if errors.As(err, &ute) && ute.Field != "" {

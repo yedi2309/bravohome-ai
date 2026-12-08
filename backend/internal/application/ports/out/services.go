@@ -53,6 +53,12 @@ const (
 	TopicGroupMutation    Topic = "group.mutation"
 )
 
+// AllTopics son todos los temas, en el orden en que se documentan.
+var AllTopics = []Topic{
+	TopicEntityMutation, TopicTagMutation, TopicLocationMutation, TopicUserMutation,
+	TopicExportMutation, TopicImportMutation, TopicGroupMutation,
+}
+
 // Event es un evento de dominio difundido por colección. UserID se rellena en
 // eventos dirigidos a un único usuario (preferencias).
 type Event struct {

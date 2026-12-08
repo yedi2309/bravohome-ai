@@ -23,6 +23,8 @@ type Repositories struct {
 	Notifiers      out.NotifierRepository
 	Exports        out.ExportRepository
 	LabelTemplates out.LabelTemplateRepository
+	// Statistics es de solo lectura (agregados de GET /groups/statistics*).
+	Statistics out.StatisticsRepository
 }
 
 // New crea los repositorios sobre un cliente Ent. dialect es "sqlite3" o
@@ -45,5 +47,6 @@ func New(client *gen.Client, dialect string) *Repositories {
 		Notifiers:      &notifierRepo{b},
 		Exports:        &exportRepo{b},
 		LabelTemplates: &labelTemplateRepo{b},
+		Statistics:     &statisticsRepo{b},
 	}
 }

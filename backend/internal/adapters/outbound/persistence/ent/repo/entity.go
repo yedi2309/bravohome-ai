@@ -584,6 +584,32 @@ func (r *entityRepo) TagIDs(ctx context.Context, t vo.TenantID, id vo.ID) ([]vo.
 	return out, nil
 }
 
+// TagIDsByEntity carga las etiquetas de varias entidades con una consulta
+// de entidades y una de etiquetas (eager loading de Ent).
+func (r *entityRepo) TagIDsByEntity(ctx context.Context, t vo.TenantID, ids []vo.ID) (map[vo.ID][]vo.ID, error) {
+	g, err := gid(t)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[vo.ID][]vo.ID)
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := r.c(ctx).Entity.Query().
+		Where(entity.GroupID(g), entity.IDIn(toUUIDs(unique(ids))...)).
+		WithTags(func(q *gen.TagQuery) { q.Where(tag.GroupID(g)).Order(gen.Asc(tag.FieldName)) }).
+		Select(entity.FieldID).All(ctx)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	for _, e := range rows {
+		for _, tg := range e.Edges.Tags {
+			out[fromUUID(e.ID)] = append(out[fromUUID(e.ID)], fromUUID(tg.ID))
+		}
+	}
+	return out, nil
+}
+
 // --- Asset IDs ------------------------------------------------------------------
 
 // NextAssetID devuelve el siguiente Asset ID libre de la colección. Debe

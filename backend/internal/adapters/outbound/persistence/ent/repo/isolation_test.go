@@ -293,7 +293,10 @@ func TestZeroTenantIsForbidden(t *testing.T) {
 		_, err6 := e.r.LabelTemplates.ListVisible(ctx, zero, vo.NewID())
 		err7 := e.r.Exports.Create(ctx, zero, transfer.Job{})
 		_, err8 := e.r.Entities.WipeInventory(ctx, zero, dto.WipeOptions{WipeLocations: true})
-		for i, err := range []error{err1, err2, err3, err4, err5, err6, err7, err8} {
+		_, err9 := e.r.Statistics.Totals(ctx, zero, vo.DateOnly{})
+		_, err10 := e.r.Statistics.ValueByTag(ctx, zero)
+		_, err11 := e.r.Entities.TagIDsByEntity(ctx, zero, []vo.ID{vo.NewID()})
+		for i, err := range []error{err1, err2, err3, err4, err5, err6, err7, err8, err9, err10, err11} {
 			if !errorsIs(err, domain.ErrForbidden) {
 				t.Errorf("caso %d: se esperaba ErrForbidden, se obtuvo %v", i+1, err)
 			}
@@ -308,4 +311,58 @@ func flatten(nodes []dto.TreeNode) []vo.ID {
 		out = append(out, flatten(n.Children)...)
 	}
 	return out
+}
+
+// TestStatisticsAndBatchReadsAreIsolated: los agregados y las lecturas por
+// lotes solo ven datos de la colección pedida.
+func TestStatisticsAndBatchReadsAreIsolated(t *testing.T) {
+	eachDialect(t, func(t *testing.T, e *env) {
+		ctx := context.Background()
+		a, b := newFixture(t, e), newFixture(t, e)
+		v := seedVictim(t, e, a)
+		if err := e.r.Entities.SetTags(ctx, a.tenant, v.item.ID, []vo.ID{v.tag.ID}); err != nil {
+			t.Fatal(err)
+		}
+
+		tags, err := e.r.Entities.TagIDsByEntity(ctx, b.tenant, []vo.ID{v.item.ID})
+		if err != nil || len(tags) != 0 {
+			t.Fatalf("TagIDsByEntity filtró datos de otra colección: %v %v", tags, err)
+		}
+		own, err := e.r.Entities.TagIDsByEntity(ctx, a.tenant, []vo.ID{v.item.ID})
+		if err != nil || len(own[v.item.ID]) != 1 {
+			t.Fatalf("TagIDsByEntity propio: %v %v", own, err)
+		}
+
+		sa, err := e.r.Statistics.Totals(ctx, a.tenant, vo.NewDateOnly(2026, 1, 1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sb, err := e.r.Statistics.Totals(ctx, b.tenant, vo.NewDateOnly(2026, 1, 1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sa.TotalItems != 1 || sb.TotalItems != 0 || sb.TotalTags != 6 || sa.TotalTags != 7 || sb.TotalUsers != 1 {
+			t.Fatalf("Totals mezcla colecciones: A=%+v B=%+v", sa, sb)
+		}
+		byTag, err := e.r.Statistics.ValueByTag(ctx, b.tenant)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tt := range byTag {
+			if tt.ID == v.tag.ID {
+				t.Fatal("ValueByTag devolvió una etiqueta de otra colección")
+			}
+		}
+		byLoc, err := e.r.Statistics.ValueByLocation(ctx, b.tenant)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(byLoc) != 8 {
+			t.Fatalf("ValueByLocation de B debe tener sus 8 ubicaciones, tiene %d", len(byLoc))
+		}
+		pts, err := e.r.Statistics.Purchases(ctx, b.tenant, vo.NewDateOnly(2100, 1, 1))
+		if err != nil || len(pts) != 0 {
+			t.Fatalf("Purchases de B: %v %v", pts, err)
+		}
+	})
 }
