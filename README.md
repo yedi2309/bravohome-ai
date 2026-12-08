@@ -3,7 +3,7 @@
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
-> **Estado:** Fase 6 completada (etiquetas PNG/PDF, impresión, IA con Gemini y Cloud Vision, códigos de barras e iconos). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+> **Estado:** Fase 7 completada (contrato OpenAPI 3.1, tipos TypeScript generados y base del frontend con Liquid Glass, 31 temas, i18n y PWA). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
 
 ---
 
@@ -31,8 +31,9 @@
 | **Almacenamiento y eventos** | gocloud.dev: blobs locales o en memoria y PubSub en memoria; S3, GCS, Azure y colas externas en la Fase 9 ([ADR-014](docs/adr/014-adjuntos-backups-y-workers.md)) |
 | **Ficheros y notificaciones** | BLAKE3, miniaturas sin CGO (JPEG, PNG, WebP, AVIF, HEIC, JPEG XL), Shoutrrr y SMTP |
 | **Etiquetas** | Render de Fabric.js a PNG y PDF (fpdf), 7 formatos de código (boombuler/barcode), QR con logo e impresión por comando sin shell ([ADR-015](docs/adr/015-etiquetas-e-integraciones-externas.md)) |
-| **Frontend** | Nuxt 4 (SPA), Vue 3.5, Pinia, Tailwind CSS, shadcn-vue / Reka UI, Fabric.js v7 |
-| **Diseño** | Apple Liquid Glass (iOS 26 / macOS Tahoe), temas Light Glass y Dark Glass |
+| **Frontend** | Nuxt 4 (SPA), Vue 3.5, Pinia, Tailwind CSS, shadcn-vue / Reka UI, vue-i18n (ICU), PWA, Fabric.js v7 |
+| **Contrato API** | OpenAPI 3.1 (swag v2) normalizado y tipos TypeScript generados por `typegen`; Swagger UI en `/swagger/` ([ADR-016](docs/adr/016-openapi-y-base-del-frontend.md)) |
+| **Diseño** | Apple Liquid Glass (iOS 26 / macOS Tahoe): Light Glass, Dark Glass y 29 temas HSL, todos con contraste WCAG AA verificado |
 | **IA** | Google Gemini (con Google Search) y Google Cloud Vision |
 | **Sidecar** | Node.js 22 sin dependencias |
 | **Testing y calidad** | `go test` con `-race` y fuzzing, Vitest, Playwright, golangci-lint (gosec), Semgrep |
@@ -90,14 +91,16 @@ task go:test:arch   # regla de dependencias de Clean Architecture
 task db:postgres    # PostgreSQL 16 local sin Docker (en otra terminal)
 task go:test:postgres  # persistencia contra SQLite y PostgreSQL
 task go:fuzz        # fuzzing corto de CSV, ZIP, EXIF, remapeo de backups y otros parsers
-task ui:check       # typecheck, lint y Vitest del frontend
+task generate       # Ent -> OpenAPI (swag v2) -> data-contracts.ts
+task generate:check # falla si el contrato OpenAPI o los tipos TS están desactualizados
+task ui:check       # typecheck, lint (regla de capas) y Vitest del frontend
 task test:ci        # gate completo de CI en local
 task test:e2e       # Playwright end-to-end
 ```
 
 ### Notas para el entorno de desarrollo
 
-- **Carpetas sincronizadas.** Si el repositorio está dentro de Synology Drive, OneDrive o similar, excluye `node_modules`, `.data` y los binarios de la sincronización. Regenerar código en una carpeta sincronizada llegó a dejar ficheros rellenos de bytes NUL; `task db:generate` regenera desde cero y un test lo detecta.
+- **Carpetas sincronizadas.** Si el repositorio está dentro de Synology Drive, OneDrive o similar, excluye `node_modules`, `.data` y los binarios de la sincronización. Regenerar código en una carpeta sincronizada llegó a dejar ficheros rellenos de bytes NUL; `task db:generate` regenera desde cero y un test lo detecta. Por el mismo motivo `frontend/.npmrc` usa `node-linker=hoisted`: con las junctions de pnpm, `vue-tsc` tardaba 7 minutos en lugar de 2 segundos ([ADR-016](docs/adr/016-openapi-y-base-del-frontend.md)).
 - **PostgreSQL sin Docker.** `task db:postgres` arranca un PostgreSQL 16 local con los binarios oficiales. Los tests de persistencia lo usan si `BRAVOHOME_TEST_POSTGRES_DSN` está definida.
 - **Detector de carreras.** `-race` necesita CGO y un compilador C. Sin ellos, `task go:test` lo omite y avisa; en CI siempre se ejecuta.
 
@@ -173,7 +176,7 @@ Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arranca
 | 4 | Casos de uso core, búsqueda dual y tiempo real | ✅ Completada |
 | 5 | Adjuntos, CSV, backups ZIP y workers | ✅ Completada |
 | 6 | Etiquetas e integraciones externas | ✅ Completada |
-| 7 | OpenAPI y base del frontend | ⏳ Pendiente |
+| 7 | OpenAPI y base del frontend | ✅ Completada |
 | 8 | Vistas y módulos especializados | ⏳ Pendiente |
 | 9 | Sidecar, Docker y DevSecOps | ⏳ Pendiente |
 | 10 | Aceptación final y entregables | ⏳ Pendiente |

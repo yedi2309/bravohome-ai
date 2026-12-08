@@ -100,8 +100,8 @@ type EntityUpdateRequest struct {
 // no se toca; parentId y locationId admiten null para quitarlos.
 type EntityPatchRequest struct {
 	Quantity   *float64   `json:"quantity" validate:"omitempty,min=0"`
-	ParentID   OptionalID `json:"parentId" swaggertype:"string"`
-	LocationID OptionalID `json:"locationId" swaggertype:"string"`
+	ParentID   OptionalID `json:"parentId" swaggertype:"string" extensions:"x-nullable"`
+	LocationID OptionalID `json:"locationId" swaggertype:"string" extensions:"x-nullable"`
 	TagIDs     *[]vo.ID   `json:"tagIds" validate:"omitempty,max=100"`
 	Archived   *bool      `json:"archived"`
 }

@@ -44,6 +44,8 @@ type Config struct {
 	Controller *v1.Controller
 	// Events es el hub WebSocket de /api/v1/ws/events; nil no monta la ruta.
 	Events http.Handler
+	// APIDocs sirve OpenAPI y Swagger UI en /swagger/*; nil no monta la ruta.
+	APIDocs http.Handler
 	// SPA sirve la interfaz embebida (Fase 8); nil responde 404 JSON.
 	SPA http.Handler
 	Now func() time.Time
@@ -153,6 +155,10 @@ func New(cfg Config) (chi.Router, Chains) {
 		})
 	})
 
+	if cfg.APIDocs != nil {
+		r.Handle("/swagger", cfg.APIDocs)
+		r.Handle("/swagger/*", cfg.APIDocs)
+	}
 	if cfg.SPA != nil {
 		r.Handle("/*", cfg.SPA)
 	} else {

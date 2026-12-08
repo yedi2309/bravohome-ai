@@ -16,7 +16,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-02** | UC1 | Login local con tokens opacos revocables y cookies `HttpOnly`. | **Must** | 3 | Integración `POST /users/login` → `200` con cookies; token guardado como SHA-256. | ✅ |
 | **RF-03** | UC1 | Login OIDC con PKCE S256, `state`, `nonce` y filtros opcionales `email_verified` y `allowed_groups`. | **Should** | 3 | Integración contra IdP simulado. | ✅ |
 | **RF-04** | UC3 | Recuperación y restablecimiento de contraseña con revocación de todas las sesiones. | **Must** | 3, 5 | `forgot-password` responde siempre `204`; `reset-password` revoca sesiones. | 🟡 |
-| **RF-05** | UC4 | Gestión de API keys `bh_` (mostradas una sola vez), idioma, tema y preferencias sincronizadas. | **Must** | 3, 7 | Integración de API keys; sincronización de preferencias con merge a tres bandas. | 🟡 |
+| **RF-05** | UC4 | Gestión de API keys `bh_` (mostradas una sola vez), idioma, tema y preferencias sincronizadas. | **Must** | 3, 7 | Integración de API keys; sincronización de preferencias con merge a tres bandas (`use-view-preferences-sync.spec.ts`, Fase 7). Faltan las pantallas de `/profile` (Fase 8). | 🟡 |
 | **RF-06** | UC5 | CRUD de entidades unificadas (artículos y ubicaciones) con campos de compra, venta y garantía. | **Must** | 4 | Unitarios de dominio + integración `/entities`. | ✅ |
 | **RF-07** | UC6 | Jerarquía padre/hijo con override de ubicación, sincronización de hijos y prevención de ciclos. | **Must** | 1, 4 | Unitarios de invariantes de ubicación. | ✅ |
 | **RF-08** | UC7 | Etiquetas jerárquicas con profundidad máxima 5 y sin ciclos. | **Must** | 1, 4 | Unitarios de dominio de `Tag`. | ✅ |
@@ -41,7 +41,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-27** | — | Iconos de ubicación desde Iconify o subidos, sanitizados. | **Could** | 6 | Integración de subida e Iconify con saneado SVG; fuzzing del sanitizador; aislamiento por colección. | ✅ |
 | **RF-28** | — | Sidecar `bravohome-ai` que añade IA a una instancia existente. | **Could** | 9 | `node:test` del proxy y de `/__ai/fill`. | ⏳ |
 | **RF-29** | — | Modo demo con datos de ejemplo. | **Should** | 5 | Arranque con `BRAVOHOME_DEMO=true`. | ✅ |
-| **RF-30** | — | Aplicación instalable (PWA) con interfaz en varios idiomas. | **Should** | 7 | Auditoría Lighthouse PWA; tests de i18n. | ⏳ |
+| **RF-30** | — | Aplicación instalable (PWA) con interfaz en varios idiomas. | **Should** | 7 | Auditoría Lighthouse PWA; tests de i18n. Fase 7: manifiesto, service worker y `es`/`en` con ICU (`adapters.spec.ts`); faltan Lighthouse y los 42 locales restantes. | 🟡 |
 
 ### 1.2 Requisitos no funcionales
 
@@ -62,8 +62,8 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RNF-13** | Calidad | Cobertura superior al 85 % en dominio y casos de uso. | **Must** | Informe de `go test -cover`. | 🟡 |
 | **RNF-14** | Supply chain | 0 vulnerabilidades HIGH/CRITICAL en imagen y dependencias; SBOM y firma. | **Must** | Trivy, govulncheck, `pnpm audit`, Syft y Cosign en CI. | ⏳ |
 | **RNF-15** | Despliegue | Contenedor sin root, sistema de ficheros de solo lectura y sin capacidades. | **Must** | Inspección del compose y healthcheck en la imagen hardened. | ⏳ |
-| **RNF-16** | Usabilidad | Diseño Liquid Glass responsivo, temas claro y oscuro sin FOUC, `prefers-reduced-motion`. | **Should** | Revisión visual y E2E en móvil y escritorio. | ⏳ |
-| **RNF-17** | Accesibilidad | Contraste WCAG 2.2 AA y navegación completa por teclado. | **Should** | Auditoría axe en E2E. | ⏳ |
+| **RNF-16** | Usabilidad | Diseño Liquid Glass responsivo, temas claro y oscuro sin FOUC, `prefers-reduced-motion`. | **Should** | Revisión visual y E2E en móvil y escritorio. Fase 7: sistema de diseño, `set-theme.js` y `prefers-reduced-motion`, revisados en móvil y escritorio; faltan las vistas y el E2E (Fase 8). | 🟡 |
+| **RNF-17** | Accesibilidad | Contraste WCAG 2.2 AA y navegación completa por teclado. | **Should** | Auditoría axe en E2E. Fase 7: contraste AA de los 31 temas verificado (`tests/themes.spec.ts`); faltan teclado y axe (Fase 8). | 🟡 |
 
 ---
 

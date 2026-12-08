@@ -16,7 +16,8 @@ Este repositorio contiene el TFM **BravoHome**: inventario doméstico y profesio
 - **Backend:** Go 1.27 (`CGO_ENABLED=0`), Chi v5, Ent v0.14, Goose v3, validator v10, zerolog, OpenTelemetry.
 - **Ficheros y trabajos:** gocloud.dev (blob `file`/`mem`, PubSub `mem`), BLAKE3 (`zeebo/blake3`), `x/image` y `gen2brain` (AVIF, HEIC, JPEG XL sin CGO), Shoutrrr 0.26 y `net/smtp`.
 - **Base de datos:** SQLite3 (`modernc.org/sqlite`, WAL, `bh_fold`) y PostgreSQL (`pgx/v5`), siempre ambas.
-- **Frontend:** Nuxt 4.4 (`ssr: false`), Vue 3.5, Pinia 3, Tailwind 3.4, shadcn-vue 2.2 / Reka UI 2.7, TypeScript 5.9, pnpm 10.28.
+- **Frontend:** Nuxt 4.4 (`ssr: false`), Vue 3.5, Vue Router 5 (el de Nuxt), Pinia 3, Tailwind 3.4, shadcn-vue 2.2 / Reka UI 2.7, vue-i18n 11 + intl-messageformat, @vite-pwa/nuxt, TypeScript 5.9, pnpm 10.28.
+- **Contrato API:** swag v2 (OpenAPI 3.1) + `backend/cmd/tools/typegen`.
 - **Sidecar:** Node 22 Alpine sin dependencias npm.
 - **Tests:** `go test -race` + fuzzing, Vitest 3, Playwright, `node:test`.
 - **Tareas:** `Taskfile.yml` (`task --list`).
@@ -91,6 +92,22 @@ Todo repositorio nuevo debe comprobar sus referencias dentro de la colección (`
 - El comando de impresión se ejecuta con `exec.Command` y argumentos tokenizados (`labelmaker.SplitCommand`); nunca a través de una shell. El fichero se pasa con `{{.FileName}}`.
 - Todo texto de usuario o de terceros que entre en un prompt pasa por `cleanDelimited`/`cleanInline` (`ai/prompt.go`), y toda salida del modelo pasa por `parseProduct`. La IA solo propone: ningún caso de uso guarda su respuesta.
 - Los errores de proveedores externos se devuelven como `out.ErrUpstream` (502 genérico) y "sin coincidencias" como `out.ErrNoMatch` (422). Nunca se reenvía el cuerpo del proveedor. Decisiones en el ADR-015.
+
+## Contrato OpenAPI
+
+- Toda ruta nueva lleva anotaciones swag (`@Summary`, `@Tags`, `@Router`, `@Param`, `@Success`/`@Failure`) y se regenera con `task generate`. `TestOpenAPIMatchesRouter` falla si el router y el contrato no coinciden, y `task generate:check` si `openapi.json` o `data-contracts.ts` están desactualizados.
+- Un tipo propio que se serializa como texto (`MarshalText`) se añade a `backend/.swaggo` con la clave corta `paquete.Tipo`. Un tipo propio que admite `null` sin ser puntero lleva `extensions:"x-nullable"`.
+- swag es la v2 (`v2.0.0-rc5`); la v1 solo genera Swagger 2.0. Decisiones en el ADR-016.
+
+## Frontend
+
+- Capas: `domain/` y `shared/` son TypeScript puro (sin Vue, Nuxt ni Pinia). `application/` solo usa Vue, Pinia y sus puertos (`application/ports.ts`), nunca `adapters/`. `ui/` nunca usa `fetch`, `WebSocket` ni `localStorage`. Lo comprueban ESLint y `frontend/tests/architecture.spec.ts`.
+- No hay auto-imports: se importan explícitamente los componentes `.vue`, `ref`/`computed`, `definePageMeta` (`#imports`) y `NuxtPage` (`#components`).
+- Los adaptadores nuevos se registran en el composition root `adapters/plugins/01.composition.ts`; los stores y composables de aplicación los obtienen con `usePorts()`.
+- Cada método de las clases cliente (`adapters/api/classes`) usa `route('/v1/...', params)` con la ruta literal del contrato; `tests/api-contract.spec.ts` lo cruza con `docs/api/openapi.json`.
+- Un tema nuevo se añade en `domain/themes.ts`, `ui/assets/css/themes.css` y `public/set-theme.js`. `tests/themes.spec.ts` exige que coincidan y que cumpla WCAG AA.
+- Los textos van en `locales/*.json` con sintaxis ICU (`{count, plural, ...}`), con las mismas claves en todos los idiomas.
+- `frontend/.npmrc` usa `node-linker=hoisted` (carpeta sincronizada). No declarar `vue-router`: se usa el de Nuxt.
 
 ## Flujo de Trabajo
 

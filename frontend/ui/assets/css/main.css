@@ -1,0 +1,238 @@
+/*
+ * Sistema de diseño Apple Liquid Glass (sección 5.5): capas translúcidas con
+ * blur(24px) saturate(180%), bordes especulares de 1px arriba/izquierda,
+ * squircles de 24–32px, píldoras de 9999px, sombras ambientales difusas y
+ * micro-interacciones con curva de resorte. Los tokens de color están en
+ * themes.css.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --spring-duration: 280ms;
+    --glass-blur: blur(24px) saturate(180%);
+    --glass-blur-thin: blur(16px) saturate(160%);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply min-h-dvh bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "kern", "liga", "calt";
+  }
+
+  h1, h2, h3, h4 {
+    letter-spacing: -0.025em;
+  }
+
+  h1 {
+    letter-spacing: -0.03em;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+@layer components {
+  /* --- Fondo dinámico mesh-gradient ------------------------------------- */
+  .mesh-gradient {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background: hsl(var(--background));
+  }
+
+  .mesh-gradient::before,
+  .mesh-gradient::after {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    opacity: var(--mesh-opacity);
+    filter: blur(64px) saturate(140%);
+  }
+
+  .mesh-gradient::before {
+    background:
+      radial-gradient(40% 45% at 15% 20%, hsl(var(--primary) / 0.55), transparent 70%),
+      radial-gradient(35% 40% at 85% 15%, hsl(var(--accent) / 0.9), transparent 70%),
+      radial-gradient(45% 45% at 75% 85%, hsl(var(--secondary) / 0.9), transparent 70%);
+    animation: mesh-drift 28s var(--spring) infinite alternate;
+  }
+
+  .mesh-gradient::after {
+    background:
+      radial-gradient(30% 35% at 30% 80%, hsl(var(--accent) / 0.6), transparent 70%),
+      radial-gradient(25% 30% at 55% 45%, hsl(var(--primary) / 0.25), transparent 70%);
+    animation: mesh-drift 36s var(--spring) infinite alternate-reverse;
+  }
+
+  /* --- Superficies de cristal ------------------------------------------- */
+  .liquid-glass-surface,
+  .glass {
+    background: hsl(var(--glass-tint) / var(--glass-alpha));
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border-radius: 28px;
+    border: 1px solid var(--glass-edge);
+    box-shadow:
+      inset 1px 1px 0 var(--glass-highlight),
+      inset -1px -1px 0 var(--glass-edge),
+      var(--glass-shadow);
+  }
+
+  /* Capa de fondo más ligera (paneles grandes, barras). */
+  .glass-thin {
+    background: hsl(var(--glass-tint) / var(--glass-alpha-thin));
+    -webkit-backdrop-filter: var(--glass-blur-thin);
+    backdrop-filter: var(--glass-blur-thin);
+    border: 1px solid var(--glass-edge);
+    box-shadow: inset 1px 1px 0 var(--glass-highlight);
+  }
+
+  /* Cristal teñido con el color primario del tema. */
+  .glass-tint {
+    background:
+      linear-gradient(hsl(var(--primary) / 0.14), hsl(var(--primary) / 0.14)),
+      hsl(var(--glass-tint) / var(--glass-alpha));
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    border: 1px solid hsl(var(--primary) / 0.22);
+    box-shadow: inset 1px 1px 0 var(--glass-highlight), var(--glass-shadow);
+  }
+
+  /* Elemento activo o seleccionado: más opaco y con brillo más intenso
+     (translucidez escalonada). */
+  .glass-selected {
+    background: hsl(var(--glass-tint) / var(--glass-alpha-strong));
+    box-shadow:
+      inset 1px 1px 0 var(--glass-highlight-strong),
+      inset -1px -1px 0 var(--glass-edge),
+      0 8px 24px rgba(0, 0, 0, 0.12);
+  }
+
+  /* Respuesta táctil de botones y tarjetas pulsables. */
+  .glass-press {
+    transition:
+      transform var(--spring-duration) var(--spring),
+      box-shadow var(--spring-duration) var(--spring),
+      background-color var(--spring-duration) var(--spring);
+  }
+
+  .glass-press:hover {
+    transform: scale(1.02);
+    box-shadow:
+      inset 1px 1px 0 var(--glass-highlight-strong),
+      var(--glass-shadow-hover);
+  }
+
+  .glass-press:active {
+    transform: scale(0.98);
+  }
+
+  /* Mosaico de icono con gradiente de dos paradas (iconos de ubicación). */
+  .glass-icon {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 14px;
+    background:
+      linear-gradient(135deg, hsl(var(--primary) / 0.9), hsl(var(--accent) / 0.95));
+    color: hsl(var(--primary-foreground));
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, 0.45),
+      inset -1px -1px 0 rgba(0, 0, 0, 0.08),
+      0 6px 16px rgba(0, 0, 0, 0.12);
+  }
+
+  /* --- Píldoras (dock, cápsula activa, chips, botones) ------------------- */
+  .liquid-glass-pill {
+    border-radius: 9999px;
+    transition:
+      transform var(--spring-duration) var(--spring),
+      box-shadow var(--spring-duration) var(--spring);
+  }
+
+  .liquid-glass-pill:hover {
+    transform: scale(1.02);
+    box-shadow:
+      inset 1px 1px 0 var(--glass-highlight-strong),
+      var(--glass-shadow-hover);
+  }
+
+  .liquid-glass-pill:active {
+    transform: scale(0.98);
+  }
+
+  /* Texto secundario con mezcla de vibrancia sobre el cristal. */
+  .vibrancy {
+    color: hsl(var(--foreground) / 0.62);
+    mix-blend-mode: plus-darker;
+  }
+
+  :root.dark .vibrancy {
+    color: hsl(var(--foreground) / 0.7);
+    mix-blend-mode: plus-lighter;
+  }
+}
+
+@keyframes mesh-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3%, -2%, 0) scale(1.05); }
+  100% { transform: translate3d(-2%, 3%, 0) scale(1.02); }
+}
+
+/* Navegadores sin backdrop-filter: cristal más opaco para conservar contraste. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass-surface,
+  .glass,
+  .glass-tint {
+    background: hsl(var(--glass-tint) / 0.92);
+  }
+
+  .glass-thin {
+    background: hsl(var(--glass-tint) / 0.85);
+  }
+}
+
+/* Movimiento reducido: sin escalados, deriva del fondo ni transiciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .glass-press:hover,
+  .glass-press:active,
+  .liquid-glass-pill:hover,
+  .liquid-glass-pill:active {
+    transform: none;
+  }
+}
+
+/* Más transparencia reducida (macOS/iOS "Reduce transparency"). */
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass-surface,
+  .glass,
+  .glass-thin,
+  .glass-tint {
+    background: hsl(var(--background));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -1,0 +1,7546 @@
+{
+  "components": {
+    "schemas": {
+      "media.AttachmentType": {
+        "enum": [
+          "photo",
+          "manual",
+          "warranty",
+          "attachment",
+          "receipt",
+          "thumbnail"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "TypePhoto",
+          "TypeManual",
+          "TypeWarranty",
+          "TypeAttachment",
+          "TypeReceipt",
+          "TypeThumbnail"
+        ]
+      },
+      "v1.AILookupRequest": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "existingTags": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array",
+            "uniqueItems": false
+          },
+          "language": {
+            "maxLength": 35,
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 8000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "v1.APIKeyCreatedResponse": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "expiresAt",
+          "id",
+          "lastUsedAt",
+          "name",
+          "token"
+        ],
+        "type": "object"
+      },
+      "v1.APIKeyRequest": {
+        "properties": {
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.APIKeyResponse": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "expiresAt",
+          "id",
+          "lastUsedAt",
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.APISummary": {
+        "properties": {
+          "allowRegistration": {
+            "type": "boolean"
+          },
+          "build": {
+            "$ref": "#/components/schemas/v1.BuildInfo"
+          },
+          "demo": {
+            "type": "boolean"
+          },
+          "labelPrinting": {
+            "type": "boolean"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/v1.LatestVersion"
+          },
+          "oidc": {
+            "$ref": "#/components/schemas/v1.OIDCStatus"
+          },
+          "telemetry": {
+            "$ref": "#/components/schemas/v1.Telemetry"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "allowRegistration",
+          "build",
+          "demo",
+          "labelPrinting",
+          "latest",
+          "oidc",
+          "telemetry",
+          "title"
+        ],
+        "type": "object"
+      },
+      "v1.ActionResultResponse": {
+        "properties": {
+          "completed": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "completed"
+        ],
+        "type": "object"
+      },
+      "v1.AttachmentResponse": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "primary": {
+            "type": "boolean"
+          },
+          "thumbnailId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/media.AttachmentType"
+          }
+        },
+        "required": [
+          "id",
+          "mimeType",
+          "primary",
+          "thumbnailId",
+          "title",
+          "type"
+        ],
+        "type": "object"
+      },
+      "v1.AttachmentUpdateRequest": {
+        "properties": {
+          "primary": {
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "v1.BarcodeProductResponse": {
+        "properties": {
+          "barcode": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "imageBase64": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "modelNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "searchEngine": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "barcode",
+          "description",
+          "manufacturer",
+          "modelNumber",
+          "name",
+          "searchEngine"
+        ],
+        "type": "object"
+      },
+      "v1.BuildInfo": {
+        "properties": {
+          "buildTime": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "buildTime",
+          "commit",
+          "version"
+        ],
+        "type": "object"
+      },
+      "v1.ChangePasswordRequest": {
+        "properties": {
+          "current": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "new": {
+            "maxLength": 1024,
+            "type": "string"
+          }
+        },
+        "required": [
+          "current",
+          "new"
+        ],
+        "type": "object"
+      },
+      "v1.CreateFromTemplateRequest": {
+        "properties": {
+          "entityTypeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "v1.Currency": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "decimals": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "decimals",
+          "name",
+          "symbol"
+        ],
+        "type": "object"
+      },
+      "v1.DuplicateRequest": {
+        "properties": {
+          "copyAttachments": {
+            "type": "boolean"
+          },
+          "copyCustomFields": {
+            "type": "boolean"
+          },
+          "copyMaintenance": {
+            "type": "boolean"
+          },
+          "copyPrefix": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.EntityCreateRequest": {
+        "properties": {
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "entityTypeId": {
+            "type": "string"
+          },
+          "icon": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "locationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manufacturer": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "modelNumber": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchaseFrom": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "purchasePrice": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "quantity": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tagIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.EntityListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/v1.EntitySummaryResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "totalPrice": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "totalPrice"
+        ],
+        "type": "object"
+      },
+      "v1.EntityPatchRequest": {
+        "properties": {
+          "archived": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "locationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tagIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": [
+              "array",
+              "null"
+            ],
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
+      "v1.EntityResponse": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "assetId": {
+            "type": "string"
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/v1.AttachmentResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "effectiveLocationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entityTypeId": {
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/v1.FieldResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "imageId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "importRef": {
+            "type": "string"
+          },
+          "insured": {
+            "type": "boolean"
+          },
+          "isLocation": {
+            "type": "boolean"
+          },
+          "lifetimeWarranty": {
+            "type": "boolean"
+          },
+          "locationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "modelNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchaseDate": {
+            "type": "string"
+          },
+          "purchaseFrom": {
+            "type": "string"
+          },
+          "purchasePrice": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "serialNumber": {
+            "type": "string"
+          },
+          "soldDate": {
+            "type": "string"
+          },
+          "soldNotes": {
+            "type": "string"
+          },
+          "soldPrice": {
+            "type": "number"
+          },
+          "soldTo": {
+            "type": "string"
+          },
+          "syncChildEntityLocations": {
+            "type": "boolean"
+          },
+          "tagIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "thumbnailId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "warrantyDetails": {
+            "type": "string"
+          },
+          "warrantyExpires": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "archived",
+          "assetId",
+          "attachments",
+          "createdAt",
+          "description",
+          "effectiveLocationId",
+          "entityTypeId",
+          "fields",
+          "icon",
+          "id",
+          "imageId",
+          "importRef",
+          "insured",
+          "isLocation",
+          "lifetimeWarranty",
+          "locationId",
+          "manufacturer",
+          "modelNumber",
+          "name",
+          "notes",
+          "parentId",
+          "purchaseDate",
+          "purchaseFrom",
+          "purchasePrice",
+          "quantity",
+          "serialNumber",
+          "soldDate",
+          "soldNotes",
+          "soldPrice",
+          "soldTo",
+          "syncChildEntityLocations",
+          "tagIds",
+          "thumbnailId",
+          "updatedAt",
+          "warrantyDetails",
+          "warrantyExpires"
+        ],
+        "type": "object"
+      },
+      "v1.EntitySummaryResponse": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "assetId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "effectiveLocationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "entityTypeId": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "imageId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "insured": {
+            "type": "boolean"
+          },
+          "isLocation": {
+            "type": "boolean"
+          },
+          "locationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchasePrice": {
+            "type": "number"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "tagIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "thumbnailId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "archived",
+          "assetId",
+          "createdAt",
+          "description",
+          "effectiveLocationId",
+          "entityTypeId",
+          "icon",
+          "id",
+          "imageId",
+          "insured",
+          "isLocation",
+          "locationId",
+          "name",
+          "parentId",
+          "purchasePrice",
+          "quantity",
+          "tagIds",
+          "thumbnailId",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "v1.EntityTypeRequest": {
+        "properties": {
+          "defaultTemplateId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "icon": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "isLocation": {
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.EntityTypeResponse": {
+        "properties": {
+          "defaultTemplateId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isLocation": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "defaultTemplateId",
+          "description",
+          "icon",
+          "id",
+          "isLocation",
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.EntityUpdateRequest": {
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "assetId": {
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "entityTypeId": {
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/v1.FieldRequest"
+            },
+            "maxItems": 200,
+            "type": "array",
+            "uniqueItems": false
+          },
+          "icon": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "importRef": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "insured": {
+            "type": "boolean"
+          },
+          "lifetimeWarranty": {
+            "type": "boolean"
+          },
+          "locationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "manufacturer": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "modelNumber": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purchaseDate": {
+            "type": "string"
+          },
+          "purchaseFrom": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "purchasePrice": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "quantity": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "serialNumber": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "soldDate": {
+            "type": "string"
+          },
+          "soldNotes": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "soldPrice": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "soldTo": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "syncChildEntityLocations": {
+            "type": "boolean"
+          },
+          "tagIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array",
+            "uniqueItems": false
+          },
+          "warrantyDetails": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "warrantyExpires": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.ExportResponse": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "progress": {
+            "type": "integer"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "kind",
+          "progress",
+          "sizeBytes",
+          "status",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "v1.ExternalAttachmentRequest": {
+        "properties": {
+          "title": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 1024,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "v1.FieldRequest": {
+        "properties": {
+          "booleanValue": {
+            "type": "boolean"
+          },
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "numberValue": {
+            "type": "integer"
+          },
+          "textValue": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "timeValue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "enum": [
+              "text",
+              "number",
+              "boolean",
+              "time"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "type": "object"
+      },
+      "v1.FieldResponse": {
+        "properties": {
+          "booleanValue": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "numberValue": {
+            "type": "integer"
+          },
+          "textValue": {
+            "type": "string"
+          },
+          "timeValue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "booleanValue",
+          "description",
+          "id",
+          "name",
+          "numberValue",
+          "textValue",
+          "timeValue",
+          "type"
+        ],
+        "type": "object"
+      },
+      "v1.FieldValuesResponse": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "required": [
+          "field",
+          "values"
+        ],
+        "type": "object"
+      },
+      "v1.ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "type": "object"
+      },
+      "v1.GroupRequest": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.GroupResponse": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "currency",
+          "id",
+          "name",
+          "role"
+        ],
+        "type": "object"
+      },
+      "v1.GroupStatisticsResponse": {
+        "properties": {
+          "totalItemPrice": {
+            "type": "number"
+          },
+          "totalItems": {
+            "type": "integer"
+          },
+          "totalLocations": {
+            "type": "integer"
+          },
+          "totalTags": {
+            "type": "integer"
+          },
+          "totalUsers": {
+            "type": "integer"
+          },
+          "totalWithWarranty": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "totalItemPrice",
+          "totalItems",
+          "totalLocations",
+          "totalTags",
+          "totalUsers",
+          "totalWithWarranty"
+        ],
+        "type": "object"
+      },
+      "v1.ImportResultResponse": {
+        "properties": {
+          "created": {
+            "type": "integer"
+          },
+          "updated": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "updated"
+        ],
+        "type": "object"
+      },
+      "v1.InvitationCreatedResponse": {
+        "properties": {
+          "expiresAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "uses": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "id",
+          "token",
+          "uses"
+        ],
+        "type": "object"
+      },
+      "v1.InvitationRequest": {
+        "properties": {
+          "expiresAt": {
+            "type": "string"
+          },
+          "uses": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "v1.InvitationResponse": {
+        "properties": {
+          "expiresAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "uses": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "id",
+          "uses"
+        ],
+        "type": "object"
+      },
+      "v1.LabelPresetResponse": {
+        "properties": {
+          "brand": {
+            "type": "string"
+          },
+          "height": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/v1.SheetLayoutBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "brand",
+          "height",
+          "id",
+          "name",
+          "sheet",
+          "width"
+        ],
+        "type": "object"
+      },
+      "v1.LabelTemplateRequest": {
+        "properties": {
+          "canvasData": {
+            "type": "object"
+          },
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "dpi": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "number"
+          },
+          "isShared": {
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "offsetX": {
+            "type": "number"
+          },
+          "offsetY": {
+            "type": "number"
+          },
+          "outputFormat": {
+            "enum": [
+              "png",
+              "pdf"
+            ],
+            "type": "string"
+          },
+          "preset": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "sheetLayout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/v1.SheetLayoutBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "outputFormat"
+        ],
+        "type": "object"
+      },
+      "v1.LabelTemplateResponse": {
+        "properties": {
+          "canvasData": {
+            "type": "object"
+          },
+          "description": {
+            "type": "string"
+          },
+          "dpi": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isShared": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "offsetX": {
+            "type": "number"
+          },
+          "offsetY": {
+            "type": "number"
+          },
+          "outputFormat": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string"
+          },
+          "preset": {
+            "type": "string"
+          },
+          "sheetLayout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/v1.SheetLayoutBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "canvasData",
+          "description",
+          "dpi",
+          "height",
+          "id",
+          "isShared",
+          "name",
+          "offsetX",
+          "offsetY",
+          "outputFormat",
+          "ownerId",
+          "preset",
+          "sheetLayout",
+          "width"
+        ],
+        "type": "object"
+      },
+      "v1.LatestVersion": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "version"
+        ],
+        "type": "object"
+      },
+      "v1.LocationIconRequest": {
+        "properties": {
+          "data": {
+            "type": "string"
+          },
+          "iconify": {
+            "maxLength": 128,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.LocationIconResponse": {
+        "properties": {
+          "icon": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "icon"
+        ],
+        "type": "object"
+      },
+      "v1.LoginRequest": {
+        "properties": {
+          "password": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "stayLoggedIn": {
+            "type": "boolean"
+          },
+          "username": {
+            "maxLength": 254,
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "username"
+        ],
+        "type": "object"
+      },
+      "v1.MaintenanceRequest": {
+        "properties": {
+          "completedDate": {
+            "type": "string"
+          },
+          "cost": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "scheduledDate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.MaintenanceResponse": {
+        "properties": {
+          "completedDate": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "entityName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scheduledDate": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "completedDate",
+          "cost",
+          "description",
+          "entityId",
+          "entityName",
+          "id",
+          "name",
+          "scheduledDate",
+          "status"
+        ],
+        "type": "object"
+      },
+      "v1.MemberResponse": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "role",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "v1.NotifierRequest": {
+        "properties": {
+          "isActive": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2083,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url"
+        ],
+        "type": "object"
+      },
+      "v1.NotifierResponse": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "isActive",
+          "name",
+          "url"
+        ],
+        "type": "object"
+      },
+      "v1.NotifierTestRequest": {
+        "properties": {
+          "url": {
+            "maxLength": 2083,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "v1.NotifierUpdateRequest": {
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2083,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.OIDCStatus": {
+        "properties": {
+          "allowLocal": {
+            "type": "boolean"
+          },
+          "autoRedirect": {
+            "type": "boolean"
+          },
+          "buttonText": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allowLocal",
+          "autoRedirect",
+          "buttonText",
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "v1.OrganizerTotalResponse": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "total"
+        ],
+        "type": "object"
+      },
+      "v1.PathItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "isLocation": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "isLocation",
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.PictureLookupRequest": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "existingTags": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "type": "array",
+            "uniqueItems": false
+          },
+          "image": {
+            "type": "string"
+          },
+          "language": {
+            "maxLength": 35,
+            "type": "string"
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "type": "object"
+      },
+      "v1.PrintItem": {
+        "properties": {
+          "copies": {
+            "type": "integer"
+          },
+          "entityId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.PrintRequest": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/v1.PrintItem"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "v1.ProductSuggestionResponse": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "imageBase64": {
+            "type": "string"
+          },
+          "imageSource": {
+            "type": "string"
+          },
+          "manufacturer": {
+            "type": "string"
+          },
+          "modelNumber": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "purchaseFrom": {
+            "type": "string"
+          },
+          "purchasePrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "purchaseUrl": {
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "vision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/v1.VisionResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warning": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "manufacturer",
+          "modelNumber",
+          "name",
+          "purchaseFrom",
+          "purchasePrice",
+          "sources",
+          "tags"
+        ],
+        "type": "object"
+      },
+      "v1.RegisterRequest": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "password"
+        ],
+        "type": "object"
+      },
+      "v1.RenderAssetsRequest": {
+        "properties": {
+          "format": {
+            "enum": [
+              "png",
+              "pdf"
+            ],
+            "type": "string"
+          },
+          "from": {
+            "example": "000-001",
+            "type": "string"
+          },
+          "pageSize": {
+            "enum": [
+              "Letter",
+              "A4",
+              "Custom"
+            ],
+            "type": "string"
+          },
+          "showCutGuide": {
+            "type": "boolean"
+          },
+          "skipLabels": {
+            "type": "integer"
+          },
+          "to": {
+            "example": "000-030",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "v1.RenderRequest": {
+        "properties": {
+          "entityIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "format": {
+            "enum": [
+              "png",
+              "pdf"
+            ],
+            "type": "string"
+          },
+          "pageSize": {
+            "enum": [
+              "Letter",
+              "A4",
+              "Custom"
+            ],
+            "type": "string"
+          },
+          "showCutGuide": {
+            "type": "boolean"
+          },
+          "skipLabels": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "v1.ResetPasswordRequest": {
+        "properties": {
+          "password": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 512,
+            "minLength": 20,
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "token"
+        ],
+        "type": "object"
+      },
+      "v1.SheetLayoutBody": {
+        "properties": {
+          "columns": {
+            "type": "integer"
+          },
+          "gutterX": {
+            "type": "number"
+          },
+          "gutterY": {
+            "type": "number"
+          },
+          "marginLeft": {
+            "type": "number"
+          },
+          "marginTop": {
+            "type": "number"
+          },
+          "pageHeight": {
+            "type": "number"
+          },
+          "pageSize": {
+            "enum": [
+              "Letter",
+              "A4",
+              "Custom"
+            ],
+            "type": "string"
+          },
+          "pageWidth": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "integer"
+          },
+          "showCutGuide": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pageSize"
+        ],
+        "type": "object"
+      },
+      "v1.TagRequest": {
+        "properties": {
+          "color": {
+            "maxLength": 7,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "icon": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.TagResponse": {
+        "properties": {
+          "color": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "entityCount": {
+            "type": "integer"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "color",
+          "description",
+          "entityCount",
+          "icon",
+          "id",
+          "name",
+          "parentId"
+        ],
+        "type": "object"
+      },
+      "v1.Telemetry": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "v1.TemplateRequest": {
+        "properties": {
+          "defaultDescription": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "defaultInsured": {
+            "type": "boolean"
+          },
+          "defaultLifetimeWarranty": {
+            "type": "boolean"
+          },
+          "defaultLocationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "defaultManufacturer": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "defaultModelNumber": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "defaultName": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "defaultQuantity": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "defaultTagIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array",
+            "uniqueItems": false
+          },
+          "defaultWarrantyDetails": {
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/v1.FieldRequest"
+            },
+            "maxItems": 200,
+            "type": "array",
+            "uniqueItems": false
+          },
+          "includePurchaseFields": {
+            "type": "boolean"
+          },
+          "includeSoldFields": {
+            "type": "boolean"
+          },
+          "includeWarrantyFields": {
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 10000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.TemplateResponse": {
+        "properties": {
+          "defaultDescription": {
+            "type": "string"
+          },
+          "defaultInsured": {
+            "type": "boolean"
+          },
+          "defaultLifetimeWarranty": {
+            "type": "boolean"
+          },
+          "defaultLocationId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "defaultManufacturer": {
+            "type": "string"
+          },
+          "defaultModelNumber": {
+            "type": "string"
+          },
+          "defaultName": {
+            "type": "string"
+          },
+          "defaultQuantity": {
+            "type": "number"
+          },
+          "defaultTagIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "defaultWarrantyDetails": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/v1.FieldResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "id": {
+            "type": "string"
+          },
+          "includePurchaseFields": {
+            "type": "boolean"
+          },
+          "includeSoldFields": {
+            "type": "boolean"
+          },
+          "includeWarrantyFields": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "defaultDescription",
+          "defaultInsured",
+          "defaultLifetimeWarranty",
+          "defaultLocationId",
+          "defaultManufacturer",
+          "defaultModelNumber",
+          "defaultName",
+          "defaultQuantity",
+          "defaultTagIds",
+          "defaultWarrantyDetails",
+          "description",
+          "fields",
+          "id",
+          "includePurchaseFields",
+          "includeSoldFields",
+          "includeWarrantyFields",
+          "name",
+          "notes"
+        ],
+        "type": "object"
+      },
+      "v1.TokenResponse": {
+        "properties": {
+          "attachmentToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attachmentToken",
+          "expiresAt",
+          "token"
+        ],
+        "type": "object"
+      },
+      "v1.TreeNodeResponse": {
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/v1.TreeNodeResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "icon": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isLocation": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "children",
+          "icon",
+          "id",
+          "isLocation",
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.UpdateUserRequest": {
+        "properties": {
+          "defaultGroupId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "maxLength": 254,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "name"
+        ],
+        "type": "object"
+      },
+      "v1.UserResponse": {
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "defaultGroupId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "groupIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "id": {
+            "type": "string"
+          },
+          "isSuperuser": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "oidc": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "createdAt",
+          "defaultGroupId",
+          "email",
+          "groupIds",
+          "id",
+          "isSuperuser",
+          "name",
+          "oidc"
+        ],
+        "type": "object"
+      },
+      "v1.ValueOverTimeResponse": {
+        "properties": {
+          "end": {
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/v1.ValuePointResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "start": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "end",
+          "entries",
+          "start"
+        ],
+        "type": "object"
+      },
+      "v1.ValuePointResponse": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "v1.VisionResponse": {
+        "properties": {
+          "bestGuess": {
+            "type": "string"
+          },
+          "entities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "pages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "required": [
+          "bestGuess",
+          "entities",
+          "pages"
+        ],
+        "type": "object"
+      },
+      "v1.WipeInventoryRequest": {
+        "properties": {
+          "wipeLocations": {
+            "type": "boolean"
+          },
+          "wipeMaintenance": {
+            "type": "boolean"
+          },
+          "wipeTags": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "web.ErrorBody": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "in": "header",
+        "name": "Authorization",
+        "type": "apiKey"
+      }
+    }
+  },
+  "externalDocs": {
+    "description": "",
+    "url": ""
+  },
+  "info": {
+    "description": "API de inventario doméstico multi-colección.",
+    "title": "BravoHome API",
+    "version": "1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/actions/create-missing-thumbnails": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ActionResultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Encolar las miniaturas que falten",
+        "tags": [
+          "Actions"
+        ]
+      }
+    },
+    "/v1/actions/ensure-asset-ids": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ActionResultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Asignar Asset ID a las entidades que no lo tienen",
+        "tags": [
+          "Actions"
+        ]
+      }
+    },
+    "/v1/actions/ensure-import-refs": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ActionResultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Asignar import_ref a las entidades que no lo tienen",
+        "tags": [
+          "Actions"
+        ]
+      }
+    },
+    "/v1/actions/set-primary-photos": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ActionResultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Marcar la primera foto como principal donde falte",
+        "tags": [
+          "Actions"
+        ]
+      }
+    },
+    "/v1/actions/wipe-inventory": {
+      "post": {
+        "description": "Solo el propietario; bloqueado en modo demo. Auditado como inventory.wiped.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.WipeInventoryRequest"
+              }
+            }
+          },
+          "description": "Opciones"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ActionResultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar todo el inventario",
+        "tags": [
+          "Actions"
+        ]
+      }
+    },
+    "/v1/actions/zero-item-time-fields": {
+      "post": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ActionResultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Normalizar las fechas a medianoche UTC",
+        "tags": [
+          "Actions"
+        ]
+      }
+    },
+    "/v1/assets/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Asset ID (000-001 o 1)",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Resolver un Asset ID",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/currencies": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.Currency"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Monedas ISO 4217",
+        "tags": [
+          "Base"
+        ]
+      }
+    },
+    "/v1/entities": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Texto libre; #123 busca por Asset ID",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Página (desde 1)",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Tamaño de página",
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "IDs de etiqueta",
+            "in": "query",
+            "name": "tags",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "Exigir todas las etiquetas",
+            "in": "query",
+            "name": "matchAllTags",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Excluir las etiquetas",
+            "in": "query",
+            "name": "negateTags",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "IDs de padre o ubicación",
+            "in": "query",
+            "name": "parentIds",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "IDs de tipo",
+            "in": "query",
+            "name": "entityTypeIds",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "Solo ubicaciones o solo artículos",
+            "in": "query",
+            "name": "isLocation",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Ocultar sub-artículos",
+            "in": "query",
+            "name": "filterChildren",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Solo con foto",
+            "in": "query",
+            "name": "onlyWithPhoto",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Solo sin foto",
+            "in": "query",
+            "name": "onlyWithoutPhoto",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Incluir archivadas",
+            "in": "query",
+            "name": "includeArchived",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Campos personalizados clave=valor",
+            "in": "query",
+            "name": "fields",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "name|createdAt|updatedAt|assetId",
+            "in": "query",
+            "name": "orderBy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "asc|desc",
+            "in": "query",
+            "name": "orderDirection",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Buscar y filtrar entidades",
+        "tags": [
+          "Entities"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.EntityCreateRequest"
+              }
+            }
+          },
+          "description": "Entidad",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear un artículo o una ubicación",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/entities/export": {
+      "get": {
+        "description": "Celdas neutralizadas contra CSV formula injection (=, +, -, @, tabulador, retorno de carro).",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Exportar inventario a CSV BH.*",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/entities/fields": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Nombres de campos personalizados",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/entities/fields/values": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Nombre del campo",
+            "in": "query",
+            "name": "field",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.FieldValuesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Valores de un campo personalizado",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/entities/import": {
+      "post": {
+        "description": "Atómico: crea ubicaciones y etiquetas jerárquicas, actualiza por BH.import_ref sin tocar el Asset ID y enlaza BH.parent_import_ref en una segunda pasada.",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ImportResultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Importar inventario desde CSV BH.*",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/entities/tree": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Incluir artículos",
+            "in": "query",
+            "name": "withItems",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.TreeNodeResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Árbol de ubicaciones",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/entities/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar una entidad",
+        "tags": [
+          "Entities"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Obtener una entidad",
+        "tags": [
+          "Entities"
+        ]
+      },
+      "patch": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.EntityPatchRequest"
+              }
+            }
+          },
+          "description": "Campos a cambiar",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Modificar parcialmente una entidad",
+        "tags": [
+          "Entities"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.EntityUpdateRequest"
+              }
+            }
+          },
+          "description": "Entidad",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Sustituir los campos editables de una entidad",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/entities/{id}/attachments": {
+      "post": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "Fichero",
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Título",
+                    "type": "string"
+                  },
+                  "primary": {
+                    "description": "Foto principal",
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "description": "photo|manual|warranty|attachment|receipt",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.AttachmentResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Subir un adjunto",
+        "tags": [
+          "Attachments"
+        ]
+      }
+    },
+    "/v1/entities/{id}/attachments/external": {
+      "post": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.ExternalAttachmentRequest"
+              }
+            }
+          },
+          "description": "Enlace",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.AttachmentResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Añadir un enlace externo como adjunto",
+        "tags": [
+          "Attachments"
+        ]
+      }
+    },
+    "/v1/entities/{id}/attachments/{attachment_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID del adjunto",
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar un adjunto",
+        "tags": [
+          "Attachments"
+        ]
+      },
+      "get": {
+        "description": "Solo las imágenes raster y los PDF se sirven inline; el resto se descarga como application/octet-stream. Siempre con CSP sandbox. Los enlaces externos responden 302.",
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID del adjunto",
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "302": {
+            "description": "Found"
+          },
+          "404": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Descargar un adjunto o miniatura",
+        "tags": [
+          "Attachments"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "ID del adjunto",
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.AttachmentUpdateRequest"
+              }
+            }
+          },
+          "description": "Cambios",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.AttachmentResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Editar un adjunto",
+        "tags": [
+          "Attachments"
+        ]
+      }
+    },
+    "/v1/entities/{id}/duplicate": {
+      "post": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.DuplicateRequest"
+              }
+            }
+          },
+          "description": "Opciones",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Duplicar una entidad",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/entities/{id}/maintenance": {
+      "get": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "scheduled|completed|both",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.MaintenanceResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Mantenimiento de una entidad",
+        "tags": [
+          "Maintenance"
+        ]
+      },
+      "post": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.MaintenanceRequest"
+              }
+            }
+          },
+          "description": "Entrada",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.MaintenanceResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear una entrada de mantenimiento",
+        "tags": [
+          "Maintenance"
+        ]
+      }
+    },
+    "/v1/entities/{id}/path": {
+      "get": {
+        "parameters": [
+          {
+            "description": "ID de la entidad",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.PathItemResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Miga de pan desde la raíz",
+        "tags": [
+          "Entities"
+        ]
+      }
+    },
+    "/v1/entity-types": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.EntityTypeResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Tipos de entidad",
+        "tags": [
+          "EntityTypes"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.EntityTypeRequest"
+              }
+            }
+          },
+          "description": "Tipo",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityTypeResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear un tipo de entidad",
+        "tags": [
+          "EntityTypes"
+        ]
+      }
+    },
+    "/v1/entity-types/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID del tipo",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Tipo en uso"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar un tipo sin entidades",
+        "tags": [
+          "EntityTypes"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "ID del tipo",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.EntityTypeRequest"
+              }
+            }
+          },
+          "description": "Tipo",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityTypeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Editar un tipo de entidad",
+        "tags": [
+          "EntityTypes"
+        ]
+      }
+    },
+    "/v1/group/exports": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.ExportResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Trabajos de backup y restauración",
+        "tags": [
+          "Group"
+        ]
+      },
+      "post": {
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ExportResponse"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Iniciar un backup ZIP de la colección",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/group/exports/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID del trabajo",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar un trabajo terminado y su ZIP",
+        "tags": [
+          "Group"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "ID del trabajo",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ExportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Estado de un trabajo",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/group/exports/{id}/download": {
+      "get": {
+        "parameters": [
+          {
+            "description": "ID del trabajo",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Descargar el ZIP de un backup terminado",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/group/import": {
+      "post": {
+        "description": "Solo el propietario. 409 si la colección ya tiene artículos. La restauración es asíncrona y valida manifest, rutas (anti Zip Slip) y tamaños (anti Zip Bomb).",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ExportResponse"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Restaurar un backup ZIP",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/groups": {
+      "delete": {
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Es la última colección del usuario"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar la colección activa (propietarios)",
+        "tags": [
+          "Group"
+        ]
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.GroupResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Colección activa",
+        "tags": [
+          "Group"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.GroupRequest"
+              }
+            }
+          },
+          "description": "Colección",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.GroupResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear una colección",
+        "tags": [
+          "Group"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.GroupRequest"
+              }
+            }
+          },
+          "description": "Colección",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.GroupResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Editar nombre y moneda (propietarios)",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/groups/all": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.GroupResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Colecciones del usuario",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/groups/invitations": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.InvitationResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Invitaciones vigentes",
+        "tags": [
+          "Group"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.InvitationRequest"
+              }
+            }
+          },
+          "description": "Usos (1..100) y caducidad",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.InvitationCreatedResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear una invitación (propietarios)",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/groups/invitations/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID de la invitación",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Revocar una invitación (propietarios)",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/groups/invitations/{token}": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Token de invitación",
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.GroupResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Token inválido, caducado o agotado"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Ya es miembro"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Aceptar una invitación",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/groups/members": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.MemberResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Miembros de la colección",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/groups/members/{user_id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID del usuario",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Último propietario"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Expulsar a un miembro (propietarios)",
+        "tags": [
+          "Group"
+        ]
+      }
+    },
+    "/v1/groups/statistics": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.GroupStatisticsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Totales de la colección",
+        "tags": [
+          "Statistics"
+        ]
+      }
+    },
+    "/v1/groups/statistics/locations": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.OrganizerTotalResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Valor por ubicación",
+        "tags": [
+          "Statistics"
+        ]
+      }
+    },
+    "/v1/groups/statistics/purchase-price": {
+      "get": {
+        "parameters": [
+          {
+            "description": "YYYY-MM-DD (por defecto, un año antes de end)",
+            "in": "query",
+            "name": "start",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "YYYY-MM-DD (por defecto, hoy)",
+            "in": "query",
+            "name": "end",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ValueOverTimeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Valor de compra acumulado",
+        "tags": [
+          "Statistics"
+        ]
+      }
+    },
+    "/v1/groups/statistics/tags": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.OrganizerTotalResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Valor por etiqueta",
+        "tags": [
+          "Statistics"
+        ]
+      }
+    },
+    "/v1/label-templates": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.LabelTemplateResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Listar plantillas de etiquetas propias y compartidas",
+        "tags": [
+          "Labels"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.LabelTemplateRequest"
+              }
+            }
+          },
+          "description": "Plantilla",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.LabelTemplateResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear una plantilla de etiqueta",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/barcode-formats": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Formatos de código admitidos",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/presets": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.LabelPresetResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Formatos comerciales (Avery, Brother, Dymo, Brady, Zebra)",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar una plantilla de etiqueta propia",
+        "tags": [
+          "Labels"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.LabelTemplateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Obtener una plantilla de etiqueta",
+        "tags": [
+          "Labels"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.LabelTemplateRequest"
+              }
+            }
+          },
+          "description": "Plantilla",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.LabelTemplateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Editar una plantilla de etiqueta propia",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/{id}/duplicate": {
+      "post": {
+        "parameters": [
+          {
+            "description": "ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.LabelTemplateResponse"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Duplicar una plantilla como plantilla privada",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/{id}/preview": {
+      "get": {
+        "description": "Con entityId usa los datos de esa entidad; sin él, datos de ejemplo.",
+        "parameters": [
+          {
+            "description": "ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Entidad de ejemplo",
+            "in": "query",
+            "name": "entityId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Vista previa PNG de una plantilla",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/{id}/print": {
+      "post": {
+        "description": "Ejecuta BRAVOHOME_LABEL_MAKER_PRINT_COMMAND sin shell (60 s por ejecución). 1–100 copias por entidad y 500 en total. 503 si no hay comando.",
+        "parameters": [
+          {
+            "description": "ID de la plantilla",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.PrintRequest"
+              }
+            }
+          },
+          "description": "Entidades y copias",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Imprimir etiquetas con el comando del servidor",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/{id}/print-locations": {
+      "post": {
+        "parameters": [
+          {
+            "description": "ID de la plantilla",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.PrintRequest"
+              }
+            }
+          },
+          "description": "Ubicaciones y copias",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Imprimir etiquetas de ubicaciones",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/{id}/render": {
+      "post": {
+        "parameters": [
+          {
+            "description": "ID de la plantilla",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.RenderRequest"
+              }
+            }
+          },
+          "description": "Entidades y maquetación",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Generar etiquetas (PNG o PDF) para hasta 500 entidades",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/{id}/render-assets": {
+      "post": {
+        "parameters": [
+          {
+            "description": "ID de la plantilla",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.RenderAssetsRequest"
+              }
+            }
+          },
+          "description": "Rango y maquetación",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Generar etiquetas para un rango de Asset IDs (hasta 1000)",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/label-templates/{id}/render-locations": {
+      "post": {
+        "description": "Sin entityIds genera las de todas las ubicaciones (hasta 500).",
+        "parameters": [
+          {
+            "description": "ID de la plantilla",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.RenderRequest"
+              }
+            }
+          },
+          "description": "Ubicaciones y maquetación",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Generar etiquetas de ubicaciones",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/labelmaker/{kind}/{id}": {
+      "get": {
+        "description": "PNG con QR, nombre, Asset ID y ubicación. Admite el token de adjuntos salvo con print=true.",
+        "parameters": [
+          {
+            "description": "entity, item, location o asset",
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "UUID o Asset ID (000-001)",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Enviar a la impresora",
+            "in": "query",
+            "name": "print",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Etiqueta rápida de una entidad o Asset ID",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/location-icons": {
+      "post": {
+        "description": "Desde Iconify (\"prefix:name\", SVG de hasta 256 KiB) o subido como data URL (SVG, PNG, JPEG, WebP o GIF de hasta 1 MiB). Los SVG se sanean.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.LocationIconRequest"
+              }
+            }
+          },
+          "description": "Origen",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.LocationIconResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear un icono de ubicación",
+        "tags": [
+          "Locations"
+        ]
+      }
+    },
+    "/v1/location-icons/{file}": {
+      "get": {
+        "description": "Admite el token de adjuntos. Inmutable (direccionado por hash) y con CSP sandbox.",
+        "parameters": [
+          {
+            "description": "<sha256>.<ext>",
+            "in": "path",
+            "name": "file",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/gif": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "image/gif": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              },
+              "image/svg+xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Descargar un icono de ubicación",
+        "tags": [
+          "Locations"
+        ]
+      }
+    },
+    "/v1/maintenance": {
+      "get": {
+        "parameters": [
+          {
+            "description": "scheduled|completed|both",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.MaintenanceResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Mantenimiento de la colección",
+        "tags": [
+          "Maintenance"
+        ]
+      }
+    },
+    "/v1/maintenance/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID de la entrada",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar una entrada de mantenimiento",
+        "tags": [
+          "Maintenance"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "ID de la entrada",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.MaintenanceRequest"
+              }
+            }
+          },
+          "description": "Entrada",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.MaintenanceResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Editar una entrada (marcar completada con completedDate)",
+        "tags": [
+          "Maintenance"
+        ]
+      }
+    },
+    "/v1/notifiers": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.NotifierResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Notifiers del usuario en la colección",
+        "tags": [
+          "Notifiers"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.NotifierRequest"
+              }
+            }
+          },
+          "description": "Notifier",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.NotifierResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear un notifier Shoutrrr",
+        "tags": [
+          "Notifiers"
+        ]
+      }
+    },
+    "/v1/notifiers/test": {
+      "post": {
+        "description": "Envía \"Test message from BravoHome\". Limitado a 10 peticiones por minuto e IP; los destinos internos se bloquean (SSRF).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.NotifierTestRequest"
+              }
+            }
+          },
+          "description": "URL Shoutrrr",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Enviar un mensaje de prueba",
+        "tags": [
+          "Notifiers"
+        ]
+      }
+    },
+    "/v1/notifiers/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID del notifier",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar un notifier",
+        "tags": [
+          "Notifiers"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "ID del notifier",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.NotifierUpdateRequest"
+              }
+            }
+          },
+          "description": "Notifier",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.NotifierResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Actualizar un notifier",
+        "tags": [
+          "Notifiers"
+        ]
+      }
+    },
+    "/v1/products/ai-lookup": {
+      "post": {
+        "description": "Gemini + Google Search. 503 sin BRAVOHOME_AI_GEMINI_API_KEY; 502 si el proveedor falla. Límite de tasa por usuario.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.AILookupRequest"
+              }
+            }
+          },
+          "description": "Descripción",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ProductSuggestionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Proponer una ficha con IA a partir de texto",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/v1/products/picture-lookup": {
+      "post": {
+        "description": "Cloud Vision (WEB_DETECTION) + Gemini. 422 si Vision no identifica nada; warning si Gemini falla.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.PictureLookupRequest"
+              }
+            }
+          },
+          "description": "Foto",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.ProductSuggestionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Identificar un producto por foto",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/v1/products/search-from-barcode": {
+      "get": {
+        "parameters": [
+          {
+            "description": "GTIN-8, UPC-A, EAN-13 o GTIN-14",
+            "in": "query",
+            "name": "productEAN",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.BarcodeProductResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Buscar un producto por EAN/UPC",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/v1/qrcode": {
+      "get": {
+        "description": "JPEG; data hasta 2048 bytes. Admite el token de adjuntos.",
+        "parameters": [
+          {
+            "description": "Contenido del QR",
+            "in": "query",
+            "name": "data",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "QR con el logo de BravoHome",
+        "tags": [
+          "Labels"
+        ]
+      }
+    },
+    "/v1/reporting/bill-of-materials": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Lista de materiales valorada (CSV)",
+        "tags": [
+          "Reporting"
+        ]
+      }
+    },
+    "/v1/status": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.APISummary"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Estado público de la instancia",
+        "tags": [
+          "Base"
+        ]
+      }
+    },
+    "/v1/tags": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.TagResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Etiquetas",
+        "tags": [
+          "Tags"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.TagRequest"
+              }
+            }
+          },
+          "description": "Etiqueta",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.TagResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear una etiqueta (máx. 5 niveles)",
+        "tags": [
+          "Tags"
+        ]
+      }
+    },
+    "/v1/tags/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID de la etiqueta",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar una etiqueta",
+        "tags": [
+          "Tags"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "ID de la etiqueta",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.TagResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Obtener una etiqueta",
+        "tags": [
+          "Tags"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "ID de la etiqueta",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.TagRequest"
+              }
+            }
+          },
+          "description": "Etiqueta",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.TagResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Ciclo o profundidad > 5"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Editar una etiqueta",
+        "tags": [
+          "Tags"
+        ]
+      }
+    },
+    "/v1/templates": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.TemplateResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Plantillas de artículos",
+        "tags": [
+          "Templates"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.TemplateRequest"
+              }
+            }
+          },
+          "description": "Plantilla",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.TemplateResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear una plantilla",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/v1/templates/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID de la plantilla",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Borrar una plantilla",
+        "tags": [
+          "Templates"
+        ]
+      },
+      "get": {
+        "parameters": [
+          {
+            "description": "ID de la plantilla",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.TemplateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Obtener una plantilla",
+        "tags": [
+          "Templates"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "description": "ID de la plantilla",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.TemplateRequest"
+              }
+            }
+          },
+          "description": "Plantilla",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.TemplateResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Editar una plantilla",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/v1/templates/{id}/create-item": {
+      "post": {
+        "parameters": [
+          {
+            "description": "ID de la plantilla",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.CreateFromTemplateRequest"
+              }
+            }
+          },
+          "description": "Nombre, tipo y padre opcionales",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.EntityResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear un artículo desde una plantilla",
+        "tags": [
+          "Templates"
+        ]
+      }
+    },
+    "/v1/users/forgot-password": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.ForgotPasswordRequest"
+              }
+            }
+          },
+          "description": "Email",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "summary": "Solicitar un enlace de restablecimiento (respuesta siempre 204)",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/users/login": {
+      "post": {
+        "parameters": [
+          {
+            "description": "Solo local",
+            "in": "query",
+            "name": "provider",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.LoginRequest"
+              }
+            }
+          },
+          "description": "Credenciales",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.TokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Iniciar sesión con email y contraseña",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/users/login/oidc": {
+      "get": {
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Iniciar login OIDC (Authorization Code + PKCE S256)",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/users/login/oidc/callback": {
+      "get": {
+        "parameters": [
+          {
+            "description": "Código de autorización",
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "State",
+            "in": "query",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found"
+          }
+        },
+        "summary": "Callback OIDC: verifica state, nonce y PKCE y abre sesión",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/users/logout": {
+      "post": {
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Cerrar la sesión actual",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/users/logout/all": {
+      "post": {
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Cerrar todas las sesiones (conserva API keys)",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/users/refresh": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.TokenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Rotar el token de sesión",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/users/register": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.RegisterRequest"
+              }
+            }
+          },
+          "description": "Datos de registro",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Registrar una cuenta local",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/v1/users/reset-password": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.ResetPasswordRequest"
+              }
+            }
+          },
+          "description": "Token y contraseña nueva",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "summary": "Fijar contraseña con un token y revocar todas las sesiones",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/v1/users/self": {
+      "delete": {
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Eliminar la cuenta",
+        "tags": [
+          "User"
+        ]
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.UserResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Perfil del usuario autenticado",
+        "tags": [
+          "User"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.UpdateUserRequest"
+              }
+            }
+          },
+          "description": "Perfil",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.UserResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Actualizar el perfil",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/v1/users/self/api-keys": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.APIKeyResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Listar API keys",
+        "tags": [
+          "User"
+        ]
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.APIKeyRequest"
+              }
+            }
+          },
+          "description": "Nombre y caducidad",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.APIKeyCreatedResponse"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Crear una API key (el token se muestra una sola vez)",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/v1/users/self/api-keys/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "ID de la API key",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Revocar una API key",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/v1/users/self/change-password": {
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.ChangePasswordRequest"
+              }
+            }
+          },
+          "description": "Contraseñas",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Cambiar la contraseña (revoca las demás sesiones)",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/v1/users/self/settings": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Preferencias sincronizadas",
+        "tags": [
+          "User"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "title": "payload",
+                "type": "object"
+              }
+            }
+          },
+          "description": "Preferencias",
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Guardar preferencias (objeto JSON, máx. 64 KiB)",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/v1/ws/events": {
+      "get": {
+        "description": "Upgrade a WebSocket. Mensajes {\"event\":\"<tema>\"} (entity.mutation, tag.mutation, user.mutation...) y {\"event\":\"ping\"} cada 10 s. Autenticación: cookie de sesión, subprotocolo \"bh-auth, <token>\" o ?access_token.",
+        "parameters": [
+          {
+            "description": "ID de la colección (alternativa a X-Tenant)",
+            "in": "query",
+            "name": "tenant",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Switching Protocols"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Eventos en tiempo real de la colección (WebSocket)",
+        "tags": [
+          "Base"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ]
+}

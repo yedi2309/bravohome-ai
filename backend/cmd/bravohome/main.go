@@ -10,7 +10,7 @@
 //	@title						BravoHome API
 //	@version					1.0
 //	@description				API de inventario doméstico multi-colección.
-//	@BasePath					/api
+//	@servers.url				/api
 //	@securityDefinitions.apikey	Bearer
 //	@in							header
 //	@name						Authorization
@@ -34,6 +34,7 @@ import (
 
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/cli"
 	httpapi "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/apidocs"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/mid"
 	v1 "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/v1"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/worker"
@@ -334,6 +335,7 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 			BaseBackoff: rl.BaseBackoff, MaxBackoff: rl.MaxBackoff,
 		},
 		Sessions: sessions, Controller: controller, Events: hub,
+		APIDocs: apidocs.Handler(),
 	})
 	a := &app{
 		cfg: cfg, log: log, db: db, auth: authUC, handler: router, closers: closers,

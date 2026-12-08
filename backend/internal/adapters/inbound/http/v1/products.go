@@ -263,7 +263,7 @@ func (c *Controller) HandleLocationIconCreate(w http.ResponseWriter, r *http.Req
 //	@Summary		Descargar un icono de ubicación
 //	@Description	Admite el token de adjuntos. Inmutable (direccionado por hash) y con CSP sandbox.
 //	@Tags			Locations
-//	@Produce		image/svg+xml,png,jpeg,webp,gif
+//	@Produce		image/svg+xml,png,jpeg,image/webp,gif
 //	@Param			file	path	string	true	"<sha256>.<ext>"
 //	@Success		200
 //	@Failure		404	{object}	web.ErrorBody

@@ -72,6 +72,15 @@ func NewHub(bus out.EventPublisher, log zerolog.Logger, interval time.Duration) 
 }
 
 // ServeHTTP actualiza la conexión. Debe montarse tras la cadena WS.
+//
+//	@Summary		Eventos en tiempo real de la colección (WebSocket)
+//	@Description	Upgrade a WebSocket. Mensajes {"event":"<tema>"} (entity.mutation, tag.mutation, user.mutation...) y {"event":"ping"} cada 10 s. Autenticación: cookie de sesión, subprotocolo "bh-auth, <token>" o ?access_token.
+//	@Tags			Base
+//	@Security		Bearer
+//	@Param			tenant	query	string	false	"ID de la colección (alternativa a X-Tenant)"
+//	@Success		101
+//	@Failure		401	{object}	web.ErrorBody
+//	@Router			/v1/ws/events [get]
 func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	actor, ok := web.ActorFrom(r.Context())
 	if !ok {

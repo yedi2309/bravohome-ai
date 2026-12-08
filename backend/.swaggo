@@ -1,0 +1,6 @@
+// Overrides globales de swag v2: los value objects que se serializan con
+// MarshalText aparecen en OpenAPI con su forma JSON real (string). swag
+// v2.0.0-rc5 solo aplica la clave corta "paquete.Tipo" en campos de struct.
+replace vo.ID string
+replace vo.AssetID string
+replace vo.DateOnly string
