@@ -150,41 +150,61 @@ type LabelTemplateOut struct {
 	OwnerID vo.ID
 }
 
-// RenderCmd renderiza etiquetas para entidades concretas.
+// RenderCmd renderiza etiquetas para entidades concretas. Con OnlyLocations
+// todas deben ser ubicaciones y, si EntityIDs está vacío, se usan todas las
+// ubicaciones de la colección (hasta 500).
 type RenderCmd struct {
+	TemplateID    vo.ID
+	EntityIDs     []vo.ID
+	OnlyLocations bool
+	Format        labeling.OutputFormat
+	PageSize      labeling.PageSize
+	ShowCutGuide  bool
+	SkipLabels    int
+}
+
+// Validate comprueba los límites de render.
+func (c RenderCmd) Validate() error {
+	var v domain.Validator
+	if !c.OnlyLocations || len(c.EntityIDs) > 0 {
+		v.Merge("", labeling.CheckRenderCount(len(c.EntityIDs)))
+	}
+	checkLayoutOpts(&v, c.Format, c.PageSize, c.SkipLabels)
+	return v.Err()
+}
+
+func checkLayoutOpts(v *domain.Validator, f labeling.OutputFormat, p labeling.PageSize, skip int) {
+	v.Check(f.Valid(), "format", "must be png or pdf")
+	v.Check(p == "" || p == labeling.PageLetter || p == labeling.PageA4 || p == labeling.PageCustom, "pageSize", "must be Letter, A4 or Custom")
+	v.Check(skip >= 0 && skip < 1000, "skipLabels", "is out of range")
+}
+
+// RenderAssetsCmd renderiza un rango de Asset IDs. Los Asset IDs sin
+// entidad se imprimen igualmente (etiquetado previo).
+type RenderAssetsCmd struct {
 	TemplateID   vo.ID
-	EntityIDs    []vo.ID
+	From         vo.AssetID
+	To           vo.AssetID
 	Format       labeling.OutputFormat
 	PageSize     labeling.PageSize
 	ShowCutGuide bool
 	SkipLabels   int
 }
 
-// Validate comprueba los límites de render.
-func (c RenderCmd) Validate() error {
+// Validate comprueba el rango.
+func (c RenderAssetsCmd) Validate() error {
 	var v domain.Validator
-	v.Merge("", labeling.CheckRenderCount(len(c.EntityIDs)))
-	v.Check(c.Format.Valid(), "format", "must be png or pdf")
-	v.Check(c.SkipLabels >= 0 && c.SkipLabels < 1000, "skipLabels", "is out of range")
+	v.Merge("", labeling.CheckAssetRange(c.From, c.To))
+	checkLayoutOpts(&v, c.Format, c.PageSize, c.SkipLabels)
 	return v.Err()
 }
 
-// RenderAssetsCmd renderiza un rango de Asset IDs.
-type RenderAssetsCmd struct {
-	TemplateID vo.ID
-	From       vo.AssetID
-	To         vo.AssetID
-	PageSize   labeling.PageSize
-}
-
-// Validate comprueba el rango.
-func (c RenderAssetsCmd) Validate() error { return labeling.CheckAssetRange(c.From, c.To) }
-
 // PrintCmd imprime etiquetas con el comando configurado.
 type PrintCmd struct {
-	TemplateID vo.ID
-	EntityIDs  []vo.ID
-	Copies     []int
+	TemplateID    vo.ID
+	EntityIDs     []vo.ID
+	Copies        []int
+	OnlyLocations bool
 }
 
 // Validate comprueba ítems y copias.
@@ -194,6 +214,42 @@ func (c PrintCmd) Validate() error {
 	v.Check(len(c.Copies) == len(c.EntityIDs), "copies", "must have one value per entity")
 	v.Merge("", labeling.CheckCopies(c.Copies))
 	return v.Err()
+}
+
+// QuickLabelKind es el tipo de referencia de una etiqueta rápida.
+type QuickLabelKind string
+
+// Tipos de GET /api/v1/labelmaker/{kind}/{id}.
+const (
+	QuickEntity   QuickLabelKind = "entity"
+	QuickItem     QuickLabelKind = "item"
+	QuickLocation QuickLabelKind = "location"
+	QuickAsset    QuickLabelKind = "asset"
+)
+
+// QuickLabelCmd pide la etiqueta rápida de una entidad o Asset ID.
+type QuickLabelCmd struct {
+	Kind  QuickLabelKind
+	ID    vo.ID
+	Asset vo.AssetID
+	Print bool
+}
+
+// Validate comprueba el tipo y la referencia.
+func (c QuickLabelCmd) Validate() error {
+	switch c.Kind {
+	case QuickEntity, QuickItem, QuickLocation:
+		if c.ID.IsZero() {
+			return domain.NewValidation("id", "is required")
+		}
+	case QuickAsset:
+		if c.Asset.IsZero() {
+			return domain.NewValidation("id", "must be an asset ID")
+		}
+	default:
+		return domain.NewValidation("kind", "must be entity, item, location or asset")
+	}
+	return nil
 }
 
 // RenderedLabel es el resultado binario de un render.

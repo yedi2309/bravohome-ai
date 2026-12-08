@@ -84,6 +84,14 @@ Todo repositorio nuevo debe comprobar sus referencias dentro de la colección (`
 - Los trabajos largos se encolan con `out.JobQueue` y los procesa `in.JobRunner` desde `adapters/inbound/worker`. Deben ser idempotentes: un mensaje repetido no puede duplicar efectos. Las colas nuevas se abren en `pubsub.OpenQueue` al arrancar.
 - Los envíos a URLs que configura el usuario (notifiers) pasan por `out.NotificationSender`. El adaptador Shoutrrr inyecta la guardia SSRF y rechaza los servicios que no la admiten.
 
+## Etiquetas e Integraciones Externas
+
+- Las descargas de URLs de terceros (fotos de IA, páginas, imágenes de códigos de barras, Iconify) usan `webfetch.Fetcher` con un cliente de `security.Guard`. No crear `http.Client` propios para esos destinos.
+- El renderizador de etiquetas no hace peticiones de red: las imágenes de una plantilla solo entran como data URL. Un tipo de objeto Fabric.js nuevo se añade en `labelmaker/fabric.go` con sus límites y entra en `FuzzParseCanvas`.
+- El comando de impresión se ejecuta con `exec.Command` y argumentos tokenizados (`labelmaker.SplitCommand`); nunca a través de una shell. El fichero se pasa con `{{.FileName}}`.
+- Todo texto de usuario o de terceros que entre en un prompt pasa por `cleanDelimited`/`cleanInline` (`ai/prompt.go`), y toda salida del modelo pasa por `parseProduct`. La IA solo propone: ningún caso de uso guarda su respuesta.
+- Los errores de proveedores externos se devuelven como `out.ErrUpstream` (502 genérico) y "sin coincidencias" como `out.ErrNoMatch` (422). Nunca se reenvía el cuerpo del proveedor. Decisiones en el ADR-015.
+
 ## Flujo de Trabajo
 
 - Trabajar por fases según `../plan.md`; cada fase cierra con su gate de verificación.

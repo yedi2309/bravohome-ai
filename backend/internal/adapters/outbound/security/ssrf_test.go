@@ -192,3 +192,15 @@ func FuzzPolicyCheckNeverPanics(f *testing.F) {
 		}
 	})
 }
+
+func TestHTTPClientExtendsResponseHeaderTimeout(t *testing.T) {
+	g := NewGuard("test", PublicOnlyPolicy(), nil)
+	short := g.HTTPClient(10 * time.Second).Transport.(*http.Transport)
+	long := g.HTTPClient(180 * time.Second).Transport.(*http.Transport)
+	if short.ResponseHeaderTimeout != 30*time.Second {
+		t.Errorf("short client header timeout = %s, want 30s", short.ResponseHeaderTimeout)
+	}
+	if long.ResponseHeaderTimeout != 180*time.Second {
+		t.Errorf("long client header timeout = %s, want 180s", long.ResponseHeaderTimeout)
+	}
+}

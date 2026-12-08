@@ -36,6 +36,9 @@ type Config struct {
 	RegisterPerMinute int
 	// NotifierTestPerMinute es el límite de notifierTestLimiter (10).
 	NotifierTestPerMinute int
+	// AIPerMinute es el límite de aiLimiter por usuario (10): acota el
+	// coste de Gemini y Vision (OWASP LLM10).
+	AIPerMinute int
 
 	Sessions   in.SessionResolver
 	Controller *v1.Controller
@@ -84,6 +87,9 @@ func New(cfg Config) (chi.Router, Chains) {
 	}
 	if cfg.NotifierTestPerMinute <= 0 {
 		cfg.NotifierTestPerMinute = 10
+	}
+	if cfg.AIPerMinute <= 0 {
+		cfg.AIPerMinute = 10
 	}
 	cfg.AuthLimiter.Now = cfg.Now
 	r := chi.NewRouter()
@@ -137,6 +143,7 @@ func New(cfg Config) (chi.Router, Chains) {
 			}
 			mountCollection(r, chains, c)
 			mountPhase5(r, chains, c, mid.NewRateLimiter(cfg.NotifierTestPerMinute, time.Minute, cfg.Now).Handler)
+			mountPhase6(r, chains, c, mid.NewRateLimiter(cfg.AIPerMinute, time.Minute, cfg.Now).HandlerBy(mid.UserKey))
 		})
 		api.NotFound(func(w http.ResponseWriter, r *http.Request) {
 			web.JSON(w, http.StatusNotFound, web.ErrorBody{Error: "not found"})
@@ -285,4 +292,44 @@ func mountPhase5(r chi.Router, chains Chains, c *v1.Controller, notifierTestLimi
 		r.Method(http.MethodPut, "/{id}", h(c.HandleNotifierUpdate))
 		r.Method(http.MethodDelete, "/{id}", h(c.HandleNotifierDelete))
 	})
+}
+
+// mountPhase6 monta etiquetas, QR, IA, códigos de barras e iconos (secciones
+// 4.3 F y G). Las imágenes que se incrustan con <img src> (etiqueta rápida,
+// QR e iconos) usan assetMW; el resto, userMW.
+func mountPhase6(r chi.Router, chains Chains, c *v1.Controller, aiLimiter func(http.Handler) http.Handler) {
+	h := v1.H
+	if c.Labels != nil {
+		r.Route("/label-templates", func(r chi.Router) {
+			r.Use(chains.User)
+			r.Method(http.MethodGet, "/", h(c.HandleLabelTemplatesList))
+			r.Method(http.MethodPost, "/", h(c.HandleLabelTemplateCreate))
+			r.Method(http.MethodGet, "/presets", h(c.HandleLabelPresets))
+			r.Method(http.MethodGet, "/barcode-formats", h(c.HandleBarcodeFormats))
+			r.Route("/{id}", func(r chi.Router) {
+				r.Method(http.MethodGet, "/", h(c.HandleLabelTemplateGet))
+				r.Method(http.MethodPut, "/", h(c.HandleLabelTemplateUpdate))
+				r.Method(http.MethodDelete, "/", h(c.HandleLabelTemplateDelete))
+				r.Method(http.MethodPost, "/duplicate", h(c.HandleLabelTemplateDuplicate))
+				r.Method(http.MethodGet, "/preview", h(c.HandleLabelPreview))
+				r.Method(http.MethodPost, "/render", h(c.HandleLabelRender))
+				r.Method(http.MethodPost, "/render-locations", h(c.HandleLabelRenderLocations))
+				r.Method(http.MethodPost, "/render-assets", h(c.HandleLabelRenderAssets))
+				r.Method(http.MethodPost, "/print", h(c.HandleLabelPrint))
+				r.Method(http.MethodPost, "/print-locations", h(c.HandleLabelPrintLocations))
+			})
+		})
+		r.With(chains.Asset).Method(http.MethodGet, "/labelmaker/{kind}/{id}", h(c.HandleQuickLabel))
+		r.With(chains.Asset).Method(http.MethodGet, "/qrcode", h(c.HandleQRCode))
+	}
+	if c.Products != nil {
+		r.Route("/products", func(r chi.Router) {
+			r.Use(chains.User)
+			r.Method(http.MethodGet, "/search-from-barcode", h(c.HandleBarcodeSearch))
+			r.With(aiLimiter).Method(http.MethodPost, "/ai-lookup", h(c.HandleAILookup))
+			r.With(aiLimiter).Method(http.MethodPost, "/picture-lookup", h(c.HandlePictureLookup))
+		})
+		r.With(chains.User).Method(http.MethodPost, "/location-icons", h(c.HandleLocationIconCreate))
+		r.With(chains.Asset).Method(http.MethodGet, "/location-icons/{file}", h(c.HandleLocationIconGet))
+	}
 }

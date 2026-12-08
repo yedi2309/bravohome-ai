@@ -23,11 +23,11 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-09** | UC8 | Adjuntos (foto, manual, garantía, recibo, otros) con deduplicación BLAKE3 y miniaturas con orientación EXIF. | **Must** | 5 | Integración de subida + worker de miniaturas. | ✅ |
 | **RF-10** | UC9 | Búsqueda avanzada (texto sin acentos, `#assetId`, etiquetas, tipos, campos personalizados, ordenación y paginación) con motor SQL o Meilisearch. | **Must** | 4 | Tests de contrato compartidos por ambos adaptadores. | ✅ |
 | **RF-11** | UC9 | Búsquedas guardadas y filtros sincronizados en la URL. | **Could** | 8 | E2E de `/search`. | ⏳ |
-| **RF-12** | UC10 | "Get info with AI": propuesta de ficha a partir de texto con Gemini y Google Search. | **Should** | 6 | Integración con Gemini simulado; `503` sin clave. | ⏳ |
-| **RF-13** | UC10 | "Picture to AI": identificación por foto con Cloud Vision y enriquecimiento con Gemini. | **Should** | 6 | Integración con Vision simulado; `422` sin coincidencias. | ⏳ |
-| **RF-14** | UC11 | Escáner de QR y códigos de barras, consulta de producto por EAN y modo de realidad aumentada. | **Should** | 6, 8 | Unitarios de `solveHomography`; integración de búsqueda por EAN. | ⏳ |
+| **RF-12** | UC10 | "Get info with AI": propuesta de ficha a partir de texto con Gemini y Google Search. | **Should** | 6 | Integración `POST /products/ai-lookup` (`503` sin clave, sin persistencia, `429`); adaptador contra Gemini simulado. | ✅ |
+| **RF-13** | UC10 | "Picture to AI": identificación por foto con Cloud Vision y enriquecimiento con Gemini. | **Should** | 6 | Integración `picture-lookup` (`422` sin coincidencias, MIME por contenido); adaptador contra Vision y Gemini simulados. | ✅ |
+| **RF-14** | UC11 | Escáner de QR y códigos de barras, consulta de producto por EAN y modo de realidad aumentada. | **Should** | 6, 8 | Unitarios de `solveHomography`; integración de búsqueda por EAN. | 🟡 |
 | **RF-15** | UC12 | Editor visual de plantillas de etiquetas (Fabric.js) con 17 placeholders, autoajuste y deshacer/rehacer. | **Must** | 8 | E2E del editor. | ⏳ |
-| **RF-16** | UC13 | Impresión de etiquetas en PDF/PNG, por lotes, por rango de Asset IDs y por comando del sistema. | **Must** | 6 | Integración de render y de impresión sin shell. | 🟡 |
+| **RF-16** | UC13 | Impresión de etiquetas en PDF/PNG, por lotes, por rango de Asset IDs y por comando del sistema. | **Must** | 6 | Integración de render PNG/PDF por entidades, ubicaciones y rango; impresión con proceso auxiliar sin shell. | ✅ |
 | **RF-17** | UC13 | Impresión Bluetooth en Supvan T50M Pro. | **Could** | 8 | Unitarios del codificador de tramas y RLE. | ⏳ |
 | **RF-18** | UC14 | Plantillas de artículos con campos y valores por defecto. | **Should** | 4 | Integración `/templates/{id}/create-item`. | ✅ |
 | **RF-19** | UC14 | Mantenimientos programados y completados con notificación diaria a las 08:00. | **Should** | 4, 5 | Unitarios del ciclo de vida + test del scheduler. | 🟡 |
@@ -38,7 +38,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-24** | UC18 | Acciones de mantenimiento y borrado total del inventario (solo propietario, bloqueado en demo). | **Must** | 5 | E2E de wipe + test de autorización. | 🟡 |
 | **RF-25** | — | Sincronización en tiempo real entre pestañas y miembros por WebSocket. | **Should** | 4, 7 | Integración del hub filtrando por colección. | 🟡 |
 | **RF-26** | — | Estadísticas de la colección (totales, valor, evolución de precio, por ubicación y etiqueta). | **Should** | 4 | Integración `/groups/statistics*`. | ✅ |
-| **RF-27** | — | Iconos de ubicación desde Iconify o subidos, sanitizados. | **Could** | 6 | Fuzzing del sanitizador SVG. | 🟡 |
+| **RF-27** | — | Iconos de ubicación desde Iconify o subidos, sanitizados. | **Could** | 6 | Integración de subida e Iconify con saneado SVG; fuzzing del sanitizador; aislamiento por colección. | ✅ |
 | **RF-28** | — | Sidecar `bravohome-ai` que añade IA a una instancia existente. | **Could** | 9 | `node:test` del proxy y de `/__ai/fill`. | ⏳ |
 | **RF-29** | — | Modo demo con datos de ejemplo. | **Should** | 5 | Arranque con `BRAVOHOME_DEMO=true`. | ✅ |
 | **RF-30** | — | Aplicación instalable (PWA) con interfaz en varios idiomas. | **Should** | 7 | Auditoría Lighthouse PWA; tests de i18n. | ⏳ |
@@ -52,8 +52,8 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RNF-03** | Seguridad (ASVS V2) | Contraseñas Argon2id, comparación en tiempo constante e igualación temporal ante usuarios inexistentes. | **Must** | Unitarios del hasher y test de enumeración. | ✅ |
 | **RNF-04** | Seguridad (T1110) | Límite de intentos en login y recuperación: 5 por minuto con backoff de 10 s a 5 min. | **Must** | Test que espera `429` con `Retry-After`. | ✅ |
 | **RNF-05** | Seguridad (API7 SSRF) | Bloqueo de loopback, redes privadas, bogons, metadatos cloud y prefijos DNS64 en toda petición saliente a URLs de terceros. | **Must** | Tests negativos en notifiers, IA y sidecar. | 🟡 |
-| **RNF-06** | Seguridad (A03) | Sanitización SVG, neutralización CSV, anti Zip Slip y Zip Bomb, comandos sin shell. | **Must** | Fuzzing y tests negativos. | 🟡 |
-| **RNF-07** | Seguridad (LLM Top 10) | Prompts delimitados, salida JSON estricta, revisión humana obligatoria y límites de consumo. | **Must** | Tests del parser y del rate limiter de IA. | ⏳ |
+| **RNF-06** | Seguridad (A03) | Sanitización SVG, neutralización CSV, anti Zip Slip y Zip Bomb, comandos sin shell. | **Must** | Fuzzing y tests negativos. | ✅ |
+| **RNF-07** | Seguridad (LLM Top 10) | Prompts delimitados, salida JSON estricta, revisión humana obligatoria y límites de consumo. | **Must** | Fuzzing del parser JSON de IA, test de delimitadores del prompt y del `aiLimiter` por usuario. | ✅ |
 | **RNF-08** | Seguridad (config) | El servidor no arranca si el pepper de API keys tiene menos de 32 bytes; los secretos se redactan. | **Must** | Test de arranque y de serialización. | ✅ |
 | **RNF-09** | Auditoría (NIST CSF Detect) | Eventos de seguridad estructurados sin secretos ni PII. | **Must** | Tests de emisión de eventos. | 🟡 |
 | **RNF-10** | Portabilidad | Binario estático `CGO_ENABLED=0` para amd64, arm64 y arm, con SPA embebida. | **Must** | Build multiplataforma en CI. | ⏳ |

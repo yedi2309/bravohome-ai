@@ -83,6 +83,12 @@ func Status(err error) (int, ErrorBody) {
 		return http.StatusServiceUnavailable, ErrorBody{Error: "oidc is not available"}
 	case errors.Is(err, usecases.ErrDeliveryFailed):
 		return http.StatusBadGateway, ErrorBody{Error: "notification could not be delivered"}
+	case errors.Is(err, out.ErrNoMatch):
+		return http.StatusUnprocessableEntity, ErrorBody{Error: "no match found"}
+	case errors.Is(err, usecases.ErrPrintFailed):
+		return http.StatusBadGateway, ErrorBody{Error: "label could not be printed"}
+	case errors.Is(err, out.ErrUpstream):
+		return http.StatusBadGateway, ErrorBody{Error: "upstream service failed"}
 	case errors.Is(err, usecases.ErrFeatureUnavailable):
 		return http.StatusServiceUnavailable, ErrorBody{Error: "feature is not available"}
 	case errors.Is(err, context.DeadlineExceeded):

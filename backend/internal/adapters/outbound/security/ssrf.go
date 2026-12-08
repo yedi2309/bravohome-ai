@@ -285,9 +285,15 @@ func (g *Guard) CheckRedirect(req *http.Request, via []*http.Request) error {
 
 // HTTPClient devuelve un cliente con el publicOnlyDialer, la RedirectGuard,
 // sin proxy de entorno (un proxy evitaría la comprobación de IP) y timeout.
+// Si timeout supera la espera de cabeceras por defecto (30 s), esta se amplía
+// hasta timeout: un modelo con búsqueda web (Gemini + google_search) puede
+// tardar más de 30 s en empezar a responder.
 func (g *Guard) HTTPClient(timeout time.Duration) *http.Client {
 	c := &http.Client{Timeout: timeout}
 	g.Install(c)
+	if t, ok := c.Transport.(*http.Transport); ok && timeout > t.ResponseHeaderTimeout {
+		t.ResponseHeaderTimeout = timeout
+	}
 	return c
 }
 

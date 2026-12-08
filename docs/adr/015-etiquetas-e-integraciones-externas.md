@@ -1,0 +1,45 @@
+# ADR-015: Etiquetas, IA, códigos de barras e iconos
+
+- **Fecha:** 2026-12-08
+- **Estado:** Aceptado
+- **Decisores:** [@usuario-github]
+
+## Contexto
+
+La Fase 6 añade el render e impresión de etiquetas, la búsqueda de productos por código de barras, la IA nativa (Gemini y Cloud Vision) y los iconos de ubicación personalizados. Son las funciones con más superficie de ataque hacia fuera: llaman a servicios de terceros, descargan URLs que propone un LLM o una base de datos pública, ejecutan un comando del sistema y dibujan documentos JSON que envía el cliente. La especificación fija los endpoints y los límites. Deja abiertos el subconjunto de Fabric.js que dibuja el servidor, cómo se ejecuta el comando de impresión y cómo se reparten las descargas entre adaptadores.
+
+## Decisiones
+
+1. **Subconjunto de Fabric.js en el servidor.** `labelmaker` dibuja los tipos `Textbox`/`Text`/`IText`, `Rect`, `Line`, `Image` y un tipo propio `barcode` (`format`, `data`), con posición, escala, `originX/originY`, rotación arbitraria alrededor del punto de origen (como Fabric) y opacidad. Las coordenadas del lienzo están en píxeles CSS (96 DPI) y se escalan al DPI de la plantilla. Cualquier otro tipo (grupos, trazados, SVG) es un `400` al guardar. Así, el editor de la Fase 8 sabe de antemano qué puede imprimir.
+2. **Sin red en el render.** Las imágenes de una plantilla solo se admiten como data URL PNG, JPEG o GIF, de hasta 512 KB y 4096 px por lado. Una URL remota se rechaza: el renderizador no hace peticiones y no puede servir de proxy SSRF.
+3. **Límites del render.** El documento admite hasta 500 objetos, 4.000 caracteres por texto y coordenadas finitas. Cada etiqueta puede tener hasta 16.384 px por lado y 64 Mpx. Un PNG con varias etiquetas (una tira vertical, pensada para impresoras de rollo) tampoco puede superar 64 Mpx; por encima se pide PDF. El lienzo se valida al guardar la plantilla y otra vez al dibujar.
+4. **Texto.** Se usan las fuentes Go embebidas (`gofont`, licencia BSD) o las indicadas en `BRAVOHOME_LABEL_MAKER_{REGULAR,BOLD}_FONT_PATH`, con `x/image/font/opentype` en lugar de `golang/freetype`: es el sucesor mantenido y ya era una dependencia. El ajuste por palabras corta las palabras que no caben, y el autoajuste (`autoFit`) busca el tamaño por bisección hasta que el texto cabe en la caja.
+5. **Códigos.** Se usa `boombuler/barcode` para los 7 formatos. UPC-A se codifica como EAN-13 con un 0 delante (son equivalentes). El contenido se valida en el dominio (`labeling.CheckBarcodeContent`, con dígito de control GS1). Si un placeholder deja un contenido que no se puede codificar, el código se sustituye por un recuadro gris en lugar de fallar todo el lote. Los módulos se dibujan con un número entero de píxeles siempre que caben, para que las impresoras térmicas los lean bien. El QR de `GET /qrcode` usa corrección H con el logo en el centro; el logo tapa menos del 5 % de los módulos.
+6. **Maquetación PDF.** Con hoja en la plantilla (presets Avery), se usan sus columnas, filas, márgenes y separaciones. Sin hoja y con `pageSize` Letter o A4, se calcula una rejilla con 10 mm de margen. Sin ninguna de las dos, se genera una página por etiqueta del tamaño de la etiqueta, para impresoras de rollo. `skipLabels` deja libres las primeras posiciones de una hoja ya empezada y `offsetX/offsetY` corrigen el desfase de la impresora.
+7. **Placeholders.** La ubicación de `{{location}}` es el override de ubicación o, si no hay, la ubicación ancestro más cercana; `{{location_path}}` es su ruta desde la raíz. `{{item_count}}` cuenta los hijos directos. Las URLs usan `BRAVOHOME_OPTIONS_HOSTNAME` y las rutas de la SPA (`/item/:id`, `/location/:id`, `/a/:asset`). Imprimir un rango de Asset IDs genera también las etiquetas de los Asset IDs sin entidad, para poder etiquetar antes de catalogar.
+8. **Impresión sin shell.** `BRAVOHOME_LABEL_MAKER_PRINT_COMMAND` se tokeniza al arrancar con reglas POSIX, pero sin expansiones: `|`, `>`, `$VAR` y `*` llegan como argumentos literales. La barra invertida solo escapa espacios, comillas y otra barra, para que las rutas de Windows se escriban tal cual. El servidor no arranca si el programa es un intérprete (`sh`, `bash`, `cmd`, `powershell`, `env`, `xargs`, `sudo`...). `{{.FileName}}` se sustituye por un fichero temporal `0600`, que se borra al terminar. Si el comando incluye `{{.Copies}}`, se ejecuta una vez; si no, una vez por copia. Cada ejecución tiene un plazo de 60 s y la salida se descarta. Sin comando, imprimir responde `503` y `/status` informa `labelPrinting: false`.
+9. **Etiqueta rápida.** `GET /labelmaker/{entity|item|location|asset}/{id}` genera una plantilla a partir de `BRAVOHOME_LABEL_MAKER_{WIDTH,HEIGHT,PADDING,MARGIN,FONT_SIZE,ADDITIONAL_INFORMATION}` (en píxeles): QR a la izquierda; nombre, Asset ID, ruta de ubicación e información adicional a la derecha. Las rutas de imagen (`labelmaker`, `qrcode` y la descarga de iconos) usan `assetMW`, de modo que el token de adjuntos sirve para `<img src>`. `print=true` exige un token de usuario.
+10. **Descargas de terceros en un solo paquete.** `adapters/outbound/webfetch` centraliza las descargas de fotos y páginas sugeridas por la IA, de las imágenes de las bases de datos de códigos de barras y de Iconify. Usa siempre un cliente de `security.Guard` (publicOnlyDialer + RedirectGuard, con auditoría `ssrf.blocked`), solo acepta URLs http(s) sin credenciales y de hasta 2.048 caracteres, y aplica los límites de tamaño. El tipo de una foto se decide por su contenido: se aceptan solo imágenes raster de 5 KB a 8 MB, nunca SVG. Las imágenes de los códigos de barras exigen HTTPS. El `og:image` se extrae con el tokenizador de `x/net/html`, sin ejecutar nada.
+11. **IA (completa el ADR-007).** El prompt es la plantilla de la sección 6.1, compartida con el sidecar. El texto del usuario y los datos de Cloud Vision van entre comillas triples y se limpian: sin caracteres de control y sin secuencias de dos o más comillas, de modo que no pueden cerrar el delimitador. La respuesta se parsea con tipos estrictos (solo el importe admite número o texto numérico). Se normaliza campo a campo: longitudes, como mucho 6 etiquetas reutilizando la grafía de las existentes, precio entre 0 y 10⁹ redondeado a 2 decimales, moneda ISO de 3 letras y URLs seguras. Una respuesta sin nombre o mal formada es `502`. La clave viaja en la cabecera `x-goog-api-key`, nunca en la URL. Hay un límite de 10 peticiones por minuto y usuario (`aiLimiter`, compartido por `ai-lookup` y `picture-lookup`). Los errores del proveedor se devuelven como `502` genérico sin su cuerpo, y Vision sin coincidencias es `422`. La ficha nunca se guarda: solo se devuelve al formulario.
+12. **Códigos de barras.** Solo se aceptan GTIN-8, UPC-A, EAN-13 y GTIN-14 con dígito de control válido. Las 5 fuentes se consultan en paralelo con un plazo total de 20 s. barcodespider solo se consulta si hay token, que viaja en cabecera. Las fuentes Open*Facts reciben un User-Agent con el contacto configurado, como piden sus condiciones de uso. Si alguna fuente responde, se devuelven sus resultados; si fallan todas, `502`.
+13. **Iconos de ubicación.** Un SVG, venga de Iconify o subido, se guarda siempre tras pasar por `SVGSanitizer`. El tipo de un raster se detecta por contenido y el declarado en el data URL no se usa para decidir. El nombre del fichero es el SHA-256 del contenido ya saneado, de modo que el mismo icono se guarda una sola vez por colección. La descarga se sirve con `Content-Security-Policy: sandbox`, `Cache-Control: immutable` y la colección del actor en la clave: un icono de otra colección es `404`.
+14. **Fuera de alcance.** `BRAVOHOME_LABEL_MAKER_LABEL_SERVICE_URL` (delegar el render a un servicio externo) y `DYNAMIC_LENGTH` (alargar la etiqueta según el texto) se leen de la configuración, pero no se implementan: la etiqueta rápida usa autoajuste de texto en su lugar. Se retomarán si se necesitan.
+
+## Consecuencias
+
+### Positivas
+
+- El render es determinista, no hace peticiones de red y se puede someter a fuzzing (`FuzzParseCanvas` dibuja cualquier lienzo que valide).
+- Todas las peticiones salientes de la fase pasan por la misma guardia, auditada y probada con un servidor que sugiere `169.254.169.254` (HU-06).
+- El parser de la IA está aislado y sometido a fuzzing (`FuzzParseProduct`).
+
+### Negativas / Inconvenientes
+
+- El servidor dibuja un subconjunto de Fabric.js: lo que el editor permita fuera de él no se podrá imprimir. La Fase 8 debe limitar el editor a estos tipos.
+- La rasterización de formas es por píxel y sin antialiasing en los bordes de rectángulos y líneas. Es suficiente para impresoras térmicas monocromo, pero se nota en pantallas de alta densidad.
+- El binario crece unos 2 MB (fuentes Go, fpdf y barcode) y pesa 76 MB.
+
+## Referencias
+
+- [ADR-007](007-ia-gemini-vision-y-sidecar.md), [ADR-012](012-autenticacion-y-middleware.md), [ADR-014](014-adjuntos-backups-y-workers.md)
+- OWASP Top 10 for LLM Applications 2025 (LLM01, LLM02, LLM05, LLM10), OWASP API Security Top 10 (API4, API7), CWE-78

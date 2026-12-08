@@ -3,7 +3,7 @@
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
-> **Estado:** Fase 5 completada (adjuntos, CSV, backups ZIP, notificaciones y workers). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+> **Estado:** Fase 6 completada (etiquetas PNG/PDF, impresión, IA con Gemini y Cloud Vision, códigos de barras e iconos). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
 
 ---
 
@@ -30,6 +30,7 @@
 | **Búsqueda** | Motor SQL nativo o Meilisearch |
 | **Almacenamiento y eventos** | gocloud.dev: blobs locales o en memoria y PubSub en memoria; S3, GCS, Azure y colas externas en la Fase 9 ([ADR-014](docs/adr/014-adjuntos-backups-y-workers.md)) |
 | **Ficheros y notificaciones** | BLAKE3, miniaturas sin CGO (JPEG, PNG, WebP, AVIF, HEIC, JPEG XL), Shoutrrr y SMTP |
+| **Etiquetas** | Render de Fabric.js a PNG y PDF (fpdf), 7 formatos de código (boombuler/barcode), QR con logo e impresión por comando sin shell ([ADR-015](docs/adr/015-etiquetas-e-integraciones-externas.md)) |
 | **Frontend** | Nuxt 4 (SPA), Vue 3.5, Pinia, Tailwind CSS, shadcn-vue / Reka UI, Fabric.js v7 |
 | **Diseño** | Apple Liquid Glass (iOS 26 / macOS Tahoe), temas Light Glass y Dark Glass |
 | **IA** | Google Gemini (con Google Search) y Google Cloud Vision |
@@ -171,7 +172,7 @@ Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arranca
 | 3 | Seguridad, configuración, multi-tenancy y auditoría | ✅ Completada |
 | 4 | Casos de uso core, búsqueda dual y tiempo real | ✅ Completada |
 | 5 | Adjuntos, CSV, backups ZIP y workers | ✅ Completada |
-| 6 | Etiquetas e integraciones externas | ⏳ Pendiente |
+| 6 | Etiquetas e integraciones externas | ✅ Completada |
 | 7 | OpenAPI y base del frontend | ⏳ Pendiente |
 | 8 | Vistas y módulos especializados | ⏳ Pendiente |
 | 9 | Sidecar, Docker y DevSecOps | ⏳ Pendiente |

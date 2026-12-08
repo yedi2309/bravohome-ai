@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/dto"
+	"github.com/yedi2309/bravohome-ai/backend/internal/domain/labeling"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/maintenance"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/vo"
 )
@@ -177,8 +178,11 @@ type LabelUseCase interface {
 	Render(ctx context.Context, actor dto.Actor, cmd dto.RenderCmd) (dto.RenderedLabel, error)
 	RenderAssets(ctx context.Context, actor dto.Actor, cmd dto.RenderAssetsCmd) (dto.RenderedLabel, error)
 	Print(ctx context.Context, actor dto.Actor, cmd dto.PrintCmd) error
-	QuickLabel(ctx context.Context, actor dto.Actor, entityID vo.ID, print bool) (dto.RenderedLabel, error)
-	QRCode(ctx context.Context, data string) (dto.RenderedLabel, error)
+	// QuickLabel admite tokens de rol attachments salvo con Print.
+	QuickLabel(ctx context.Context, actor dto.Actor, cmd dto.QuickLabelCmd) (dto.RenderedLabel, error)
+	QRCode(ctx context.Context, actor dto.Actor, data string) (dto.RenderedLabel, error)
+	Presets() []labeling.Preset
+	BarcodeFormats() []labeling.BarcodeFormat
 }
 
 // ProductUseCase cubre IA, códigos de barras e iconos (UC10, UC11).

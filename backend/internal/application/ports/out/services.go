@@ -174,6 +174,15 @@ type NotificationSender interface {
 
 // --- IA e integraciones externas ---------------------------------------------
 
+// ErrNoMatch indica que un proveedor externo no identificó nada (Cloud
+// Vision sin coincidencias): HTTP 422.
+var ErrNoMatch = errors.New("no match found")
+
+// ErrUpstream indica que un proveedor externo (Gemini, Vision, Iconify,
+// fuentes de códigos de barras) falló o devolvió una respuesta inválida:
+// HTTP 502 sin detalles del proveedor.
+var ErrUpstream = errors.New("upstream service failed")
+
 // AIEnricher propone fichas de producto (Gemini + Cloud Vision).
 type AIEnricher interface {
 	Enabled() bool
@@ -206,10 +215,16 @@ type LabelData struct {
 
 // LabelRenderer convierte una plantilla Fabric.js y sus datos en PNG o PDF.
 type LabelRenderer interface {
+	// Validate comprueba que el JSON del lienzo es un documento Fabric.js
+	// que el renderizador sabe dibujar (tipos, límites y datos embebidos).
+	Validate(canvas []byte) error
 	Render(ctx context.Context, t labeling.LabelTemplate, data []LabelData, opts RenderOptions) (dto.RenderedLabel, error)
+	// QRCode genera un QR JPEG con el logo de BravoHome en el centro.
+	QRCode(data string) (dto.RenderedLabel, error)
 }
 
-// RenderOptions controla la maquetación del render.
+// RenderOptions controla la maquetación del render. PageSize vacío usa la
+// hoja de la plantilla o, sin hoja, una página por etiqueta.
 type RenderOptions struct {
 	Format       labeling.OutputFormat
 	PageSize     labeling.PageSize

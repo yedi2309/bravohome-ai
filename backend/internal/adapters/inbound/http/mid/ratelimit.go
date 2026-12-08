@@ -172,6 +172,33 @@ func (l *RateLimiter) Handler(next http.Handler) http.Handler {
 	})
 }
 
+// HandlerBy aplica el limitador con la clave que devuelve key (p. ej. el
+// usuario autenticado, para el límite de IA por usuario). Una clave vacía
+// usa la IP.
+func (l *RateLimiter) HandlerBy(key func(*http.Request) string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			k := key(r)
+			if k == "" {
+				k = "ip:" + ClientIP(r)
+			}
+			if wait := l.take(k); wait > 0 {
+				web.Error(w, r, web.TooManyRequests(wait))
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// UserKey es la clave por usuario de HandlerBy (requiere mwTenant antes).
+func UserKey(r *http.Request) string {
+	if a, ok := web.ActorFrom(r.Context()); ok {
+		return "user:" + a.UserID.String()
+	}
+	return ""
+}
+
 func (l *RateLimiter) take(key string) time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()

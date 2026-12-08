@@ -40,6 +40,8 @@ type Controller struct {
 	Attachments in.AttachmentUseCase
 	Transfer    in.TransferUseCase
 	Actions     in.ActionsUseCase
+	Labels      in.LabelUseCase
+	Products    in.ProductUseCase
 
 	// MaxParseMemory es BRAVOHOME_WEB_MAX_PARSE_MEMORY en bytes.
 	MaxParseMemory int64

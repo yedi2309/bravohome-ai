@@ -38,7 +38,11 @@ import (
 	v1 "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/v1"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/worker"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/ws"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/ai"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/barcode"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/iconify"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/imaging"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/labelmaker"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/notify"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence/ent/repo"
@@ -47,6 +51,7 @@ import (
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/search"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/security"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/storage"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/webfetch"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/dto"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/ports/out"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/usecases"
@@ -292,6 +297,16 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 	if err != nil {
 		return fail(err)
 	}
+	labelUC, printer, err := newLabelUseCase(cfg, cdeps, repos, baseURL)
+	if err != nil {
+		return fail(err)
+	}
+	// El dialer de la guardia audita con context.Background(): el bloqueo
+	// ocurre al conectar, fuera del contexto de quien construye el cliente.
+	productUC, err := newProductUseCase(cfg, auditLog, blobs) //nolint:contextcheck // ver comentario
+	if err != nil {
+		return fail(err)
+	}
 	jobs := &jobRunner{attachments: attachmentUC, transfer: transferUC}
 	workerLog := log.With().Str("component", "worker").Logger()
 
@@ -301,10 +316,11 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 	controller := &v1.Controller{
 		Auth: authUC, Users: userUC, OIDCStateExpiry: cfg.OIDC.StateExpiry,
 		Groups: groupUC, Entities: entityUC, Taxonomy: taxonomyUC, Maintenance: maintenanceUC,
-		Attachments: attachmentUC, Transfer: transferUC, Actions: actionsUC, MaxParseMemory: cfg.Web.MaxParseMemory << 20,
+		Attachments: attachmentUC, Transfer: transferUC, Actions: actionsUC,
+		Labels: labelUC, Products: productUC, MaxParseMemory: cfg.Web.MaxParseMemory << 20,
 		Status: v1.StatusInfo{
 			Version: version, Commit: commit, BuildTime: buildTime, Demo: cfg.Demo,
-			AllowRegistration: cfg.Options.AllowRegistration, LabelPrinting: cfg.LabelMaker.PrintCommand != "",
+			AllowRegistration: cfg.Options.AllowRegistration, LabelPrinting: printer.Enabled(),
 			OIDCEnabled: cfg.OIDC.Enabled, OIDCButtonText: cfg.OIDC.ButtonText, OIDCAutoRedirect: cfg.OIDC.AutoRedirect,
 			AllowLocalLogin: cfg.Options.AllowLocalLogin, Telemetry: cfg.Otel.Enabled && cfg.Otel.ProxyEnabled,
 		},
@@ -347,6 +363,55 @@ func (j *jobRunner) RunExport(ctx context.Context, job dto.TransferJob) error {
 
 func (j *jobRunner) RunImport(ctx context.Context, job dto.TransferJob) error {
 	return j.transfer.RunImport(ctx, job)
+}
+
+// newLabelUseCase cablea el renderizador y la impresora de etiquetas
+// (BRAVOHOME_LABEL_MAKER_*).
+func newLabelUseCase(cfg *config.Config, cdeps *usecases.CollectionDeps, repos *repo.Repositories, baseURL string) (*usecases.LabelUseCase, *labelmaker.CommandPrinter, error) {
+	lm := cfg.LabelMaker
+	renderer, err := labelmaker.NewRenderer(labelmaker.Options{RegularFontPath: lm.RegularFontPath, BoldFontPath: lm.BoldFontPath})
+	if err != nil {
+		return nil, nil, err
+	}
+	printer, err := labelmaker.NewCommandPrinter(lm.PrintCommand, labelmaker.DefaultPrintTimeout)
+	if err != nil {
+		return nil, nil, fmt.Errorf("LABEL_MAKER_PRINT_COMMAND: %w", err)
+	}
+	uc, err := usecases.NewLabelUseCase(cdeps,
+		usecases.LabelDeps{Templates: repos.LabelTemplates, Renderer: renderer, Printer: printer},
+		usecases.LabelOptions{BaseURL: baseURL, Quick: usecases.QuickLabelOptions{
+			Width: lm.Width, Height: lm.Height, Padding: lm.Padding, Margin: lm.Margin,
+			FontSize: lm.FontSize, AdditionalInformation: lm.AdditionalInformation,
+		}})
+	return uc, printer, err
+}
+
+// externalTimeout es el plazo de cada descarga de un tercero (fotos,
+// páginas, códigos de barras e Iconify).
+const externalTimeout = 10 * time.Second
+
+// newProductUseCase cablea IA, códigos de barras e Iconify. Todos los
+// clientes salientes usan la guardia SSRF publicOnly y auditan los bloqueos.
+func newProductUseCase(cfg *config.Config, auditLog out.SecurityAuditLogger, blobs out.BlobStore) (*usecases.ProductUseCase, error) {
+	guarded := func(component string, timeout time.Duration) *http.Client {
+		return security.NewGuard(component, security.PublicOnlyPolicy(), auditLog).HTTPClient(timeout)
+	}
+	enricher := ai.NewEnricher(ai.Options{
+		GeminiKey: cfg.AI.GeminiAPIKey.Reveal(), VisionKey: cfg.AI.VisionAPIKey.Reveal(), Model: cfg.AI.GeminiModel,
+		Country: cfg.AI.Country, Currency: cfg.AI.Currency, PreferredShop: cfg.AI.PreferredShop,
+		API: guarded("ai", cfg.AI.Timeout), Web: &webfetch.Fetcher{Client: guarded("ai", externalTimeout)},
+	})
+	barcodeClient := guarded("barcode", externalTimeout)
+	barcodes := barcode.New(barcode.Options{
+		SpiderToken: cfg.Barcode.TokenBarcodespider.Reveal(), OpenFactsContact: cfg.Barcode.OpenFoodFactsContact,
+		API:    &webfetch.Fetcher{Client: barcodeClient},
+		Images: &webfetch.Fetcher{Client: barcodeClient, HTTPSOnly: true},
+	})
+	icons := &iconify.Fetcher{Web: &webfetch.Fetcher{Client: guarded("iconify", externalTimeout)}}
+	return usecases.NewProductUseCase(usecases.ProductDeps{
+		AI: enricher, Barcodes: barcodes, Icons: icons, SVG: security.SVGSanitizer{},
+		Blobs: blobs, Spooler: storage.TempSpooler{},
+	})
 }
 
 // notifierPolicy traduce BRAVOHOME_NOTIFIER_* a la política SSRF.

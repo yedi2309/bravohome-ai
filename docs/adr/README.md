@@ -20,3 +20,4 @@ Para añadir uno, copia [template.md](template.md) con el siguiente número libr
 | [012](012-autenticacion-y-middleware.md) | Decisiones de autenticación, middleware y guardia SSRF | Aceptado | 2026-12-07 |
 | [013](013-casos-de-uso-busqueda-y-tiempo-real.md) | Casos de uso core, búsqueda y tiempo real | Aceptado | 2026-12-08 |
 | [014](014-adjuntos-backups-y-workers.md) | Adjuntos, CSV, backups ZIP y trabajos en segundo plano | Aceptado | 2026-12-08 |
+| [015](015-etiquetas-e-integraciones-externas.md) | Etiquetas, IA, códigos de barras e iconos | Aceptado | 2026-12-08 |

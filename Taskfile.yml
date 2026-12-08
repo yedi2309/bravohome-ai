@@ -154,6 +154,8 @@ tasks:
       - go test -run=^$ -fuzz=FuzzBackupOpen -fuzztime=30s ./internal/adapters/outbound/reporting/
       - go test -run=^$ -fuzz=FuzzRemap -fuzztime=30s ./internal/domain/transfer/
       - go test -run=^$ -fuzz=FuzzJPEGOrientation -fuzztime=30s ./internal/adapters/outbound/imaging/
+      - go test -run=^$ -fuzz=FuzzParseCanvas -fuzztime=30s ./internal/adapters/outbound/labelmaker/
+      - go test -run=^$ -fuzz=FuzzParseProduct -fuzztime=30s ./internal/adapters/outbound/ai/
 
   # --- Frontend -----------------------------------------------------------
   ui:install:

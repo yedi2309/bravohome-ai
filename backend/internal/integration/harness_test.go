@@ -24,6 +24,7 @@ import (
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/worker"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/ws"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/imaging"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/labelmaker"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/notify"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence/ent/repo"
@@ -137,6 +138,11 @@ type harness struct {
 	// transfer y cdeps permiten construir casos de uso de arranque/scheduler.
 	transfer *usecases.TransferUseCase
 	cdeps    *usecases.CollectionDeps
+	// Fase 6: dobles de impresora, IA, códigos de barras e Iconify.
+	printer  *printerSpy
+	ai       *aiStub
+	barcodes *barcodeStub
+	icons    *iconStub
 }
 
 type options struct {
@@ -245,16 +251,37 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 	workersDone := make(chan struct{})
 	go func() { consumers.Run(workerCtx); close(workersDone) }()
 	t.Cleanup(func() { stopWorkers(); <-workersDone; queue.Close() })
+	// Fase 6: renderizador real; impresora, IA, códigos e Iconify simulados.
+	renderer, err := labelmaker.NewRenderer(labelmaker.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.printer, h.ai, h.barcodes, h.icons = &printerSpy{enabled: true}, &aiStub{}, &barcodeStub{}, &iconStub{}
+	labelUC, err := usecases.NewLabelUseCase(cdeps,
+		usecases.LabelDeps{Templates: repos.LabelTemplates, Renderer: renderer, Printer: h.printer},
+		usecases.LabelOptions{BaseURL: "https://bravohome.example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	productUC, err := usecases.NewProductUseCase(usecases.ProductDeps{
+		AI: h.ai, Barcodes: h.barcodes, Icons: h.icons, SVG: security.SVGSanitizer{},
+		Blobs: h.blobs, Spooler: storage.TempSpooler{Dir: t.TempDir()},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	h.hub = ws.NewHub(h.bus, zerolog.Nop(), 50*time.Millisecond)
 	t.Cleanup(func() { _ = h.hub.Close() })
 	router, _ := httpapi.New(httpapi.Config{
 		Logger: zerolog.Nop(), MaxBody: 1 << 20, MaxImportBody: 2 << 20,
 		NotifierTestPerMinute: 3,
+		AIPerMinute:           3,
 		AuthLimiter:           mid.FailureLimiterConfig{Enabled: true, Window: time.Minute, MaxAttempts: 5, BaseBackoff: 10 * time.Second, MaxBackoff: 5 * time.Minute},
 		Sessions:              sessions,
 		Controller: &v1.Controller{
 			Auth: authUC, Users: userUC, Groups: groupUC, Entities: entityUC, Taxonomy: taxonomyUC, Maintenance: maintenanceUC,
 			Attachments: attachmentUC, Transfer: transferUC, Actions: actionsUC,
+			Labels: labelUC, Products: productUC,
 			Status: v1.StatusInfo{Version: "test", AllowRegistration: true},
 		},
 		Events: h.hub,
