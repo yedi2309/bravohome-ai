@@ -37,6 +37,12 @@ type Controller struct {
 	Entities    in.EntityUseCase
 	Taxonomy    in.TaxonomyUseCase
 	Maintenance in.MaintenanceUseCase
+	Attachments in.AttachmentUseCase
+	Transfer    in.TransferUseCase
+	Actions     in.ActionsUseCase
+
+	// MaxParseMemory es BRAVOHOME_WEB_MAX_PARSE_MEMORY en bytes.
+	MaxParseMemory int64
 
 	Status StatusInfo
 	// OIDCStateExpiry es la vida de las cookies state/nonce/verifier.

@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -227,7 +228,13 @@ func (uc *MaintenanceUseCase) TestNotifier(ctx context.Context, actor dto.Actor,
 	if err := n.Validate(); err != nil {
 		return err
 	}
-	return uc.d.Notify.Send(ctx, n.URL, maintenance.TestMessage)
+	if err := uc.d.Notify.Send(ctx, n.URL, maintenance.TestMessage); err != nil {
+		if errors.Is(err, domain.ErrValidation) {
+			return err
+		}
+		return fmt.Errorf("%w: %w", ErrDeliveryFailed, err)
+	}
+	return nil
 }
 
 // SendDueNotifications avisa, a las 08:00 de la hora local de now, de los

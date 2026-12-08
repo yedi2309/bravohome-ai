@@ -25,6 +25,8 @@ type Repositories struct {
 	LabelTemplates out.LabelTemplateRepository
 	// Statistics es de solo lectura (agregados de GET /groups/statistics*).
 	Statistics out.StatisticsRepository
+	// Snapshots lee y restaura la colección entera (backups ZIP).
+	Snapshots out.SnapshotRepository
 }
 
 // New crea los repositorios sobre un cliente Ent. dialect es "sqlite3" o
@@ -48,5 +50,6 @@ func New(client *gen.Client, dialect string) *Repositories {
 		Exports:        &exportRepo{b},
 		LabelTemplates: &labelTemplateRepo{b},
 		Statistics:     &statisticsRepo{b},
+		Snapshots:      &snapshotRepo{b},
 	}
 }

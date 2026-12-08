@@ -70,3 +70,32 @@ func IsAcceptableFetchedImage(mime string, size int64) bool {
 	}
 	return size >= MinFetchedImageBytes && size <= MaxFetchedImageBytes
 }
+
+// dangerousMime son tipos que un navegador podría ejecutar.
+var dangerousMime = []string{"html", "xml", "javascript", "ecmascript", "svg"}
+
+// ResolveMime decide el tipo MIME que se guarda para un fichero subido. Manda
+// el tipo detectado por contenido (sniffed); el declarado por el cliente solo
+// se usa si la detección no fue concluyente y no es un tipo ejecutable en el
+// navegador. Así un HTML que dice ser image/png se guarda como text/html y
+// nunca se sirve inline.
+func ResolveMime(sniffed, declared string) string {
+	s, d := baseMime(sniffed), baseMime(declared)
+	if s == "" {
+		s = "application/octet-stream"
+	}
+	if s != "application/octet-stream" || d == "" || !strings.Contains(d, "/") || len(d) > 127 {
+		return s
+	}
+	for _, bad := range dangerousMime {
+		if strings.Contains(d, bad) {
+			return s
+		}
+	}
+	if IsInlineSafe(d) {
+		// Una imagen o PDF real se habría detectado: no se confía en la
+		// declaración para servirlo inline.
+		return s
+	}
+	return d
+}

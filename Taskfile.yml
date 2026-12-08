@@ -149,6 +149,11 @@ tasks:
       - go test -run=^$ -fuzz=FuzzParseAssetID -fuzztime=30s ./internal/domain/vo/
       - go test -run=^$ -fuzz=FuzzRenderText -fuzztime=30s ./internal/domain/labeling/
       - go test -run=^$ -fuzz=FuzzFold -fuzztime=30s ./internal/infrastructure/sqlite/
+      - go test -run=^$ -fuzz=FuzzSanitizeSVG -fuzztime=30s ./internal/adapters/outbound/security/
+      - go test -run=^$ -fuzz=FuzzCSVRead -fuzztime=30s ./internal/adapters/outbound/reporting/
+      - go test -run=^$ -fuzz=FuzzBackupOpen -fuzztime=30s ./internal/adapters/outbound/reporting/
+      - go test -run=^$ -fuzz=FuzzRemap -fuzztime=30s ./internal/domain/transfer/
+      - go test -run=^$ -fuzz=FuzzJPEGOrientation -fuzztime=30s ./internal/adapters/outbound/imaging/
 
   # --- Frontend -----------------------------------------------------------
   ui:install:

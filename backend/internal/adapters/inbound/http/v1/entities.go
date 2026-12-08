@@ -274,7 +274,7 @@ func fieldResponses(fs []entity.Field) []FieldResponse {
 func entityResponse(e dto.EntityOut) EntityResponse {
 	atts := make([]AttachmentResponse, len(e.Attachments))
 	for i, a := range e.Attachments {
-		atts[i] = AttachmentResponse{ID: a.ID, Type: a.Type, Primary: a.Primary, Title: a.Title, MimeType: a.MimeType, ThumbnailID: a.ThumbnailID}
+		atts[i] = attachmentResponse(a)
 	}
 	return EntityResponse{
 		EntitySummaryResponse: summaryResponse(e.EntitySummary), ImportRef: e.ImportRef, Notes: e.Notes,

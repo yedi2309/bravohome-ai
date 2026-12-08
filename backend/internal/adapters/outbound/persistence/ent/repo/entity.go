@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -156,36 +157,7 @@ func (r *entityRepo) Create(ctx context.Context, t vo.TenantID, e dent.Entity) (
 		if err := checkRefs(ctx, c, g, e); err != nil {
 			return err
 		}
-		err := c.Entity.Create().
-			SetID(id).
-			SetGroupID(g).
-			SetEntityTypeID(toUUID(e.TypeID)).
-			SetNillableParentID(toUUIDPtr(e.ParentID)).
-			SetNillableLocationID(toUUIDPtr(e.LocationID)).
-			SetName(e.Name).
-			SetDescription(e.Description).
-			SetIcon(e.Icon.String()).
-			SetImportRef(e.ImportRef).
-			SetNotes(e.Notes).
-			SetQuantity(e.Quantity).
-			SetInsured(e.Insured).
-			SetArchived(e.Archived).
-			SetAssetID(e.AssetID.Int64()).
-			SetSyncChildEntityLocations(e.SyncChildEntityLocations).
-			SetSerialNumber(e.SerialNumber).
-			SetModelNumber(e.ModelNumber).
-			SetManufacturer(e.Manufacturer).
-			SetLifetimeWarranty(e.Warranty.Lifetime).
-			SetNillableWarrantyExpires(dateToPtr(e.Warranty.Expires)).
-			SetWarrantyDetails(e.Warranty.Details).
-			SetNillablePurchaseDate(dateToPtr(e.Purchase.Date)).
-			SetPurchaseFrom(e.Purchase.From).
-			SetPurchasePrice(e.Purchase.Price).
-			SetNillableSoldDate(dateToPtr(e.Sale.Date)).
-			SetSoldTo(e.Sale.To).
-			SetSoldPrice(e.Sale.Price).
-			SetSoldNotes(e.Sale.Notes).
-			Exec(ctx)
+		err := entityCreate(c, g, id, e).Exec(ctx)
 		if err != nil {
 			return mapErr(err)
 		}
@@ -197,13 +169,41 @@ func (r *entityRepo) Create(ctx context.Context, t vo.TenantID, e dent.Entity) (
 	return r.FindByID(ctx, t, fromUUID(id))
 }
 
-func replaceFields(ctx context.Context, c *gen.Client, entityID uuid.UUID, fields []dent.Field) error {
-	if _, err := c.EntityField.Delete().Where(entityfield.EntityID(entityID)).Exec(ctx); err != nil {
-		return mapErr(err)
-	}
-	if len(fields) == 0 {
-		return nil
-	}
+// entityCreate prepara el INSERT de una entidad (sin campos personalizados).
+func entityCreate(c *gen.Client, g, id uuid.UUID, e dent.Entity) *gen.EntityCreate {
+	return c.Entity.Create().
+		SetID(id).
+		SetGroupID(g).
+		SetEntityTypeID(toUUID(e.TypeID)).
+		SetNillableParentID(toUUIDPtr(e.ParentID)).
+		SetNillableLocationID(toUUIDPtr(e.LocationID)).
+		SetName(e.Name).
+		SetDescription(e.Description).
+		SetIcon(e.Icon.String()).
+		SetImportRef(e.ImportRef).
+		SetNotes(e.Notes).
+		SetQuantity(e.Quantity).
+		SetInsured(e.Insured).
+		SetArchived(e.Archived).
+		SetAssetID(e.AssetID.Int64()).
+		SetSyncChildEntityLocations(e.SyncChildEntityLocations).
+		SetSerialNumber(e.SerialNumber).
+		SetModelNumber(e.ModelNumber).
+		SetManufacturer(e.Manufacturer).
+		SetLifetimeWarranty(e.Warranty.Lifetime).
+		SetNillableWarrantyExpires(dateToPtr(e.Warranty.Expires)).
+		SetWarrantyDetails(e.Warranty.Details).
+		SetNillablePurchaseDate(dateToPtr(e.Purchase.Date)).
+		SetPurchaseFrom(e.Purchase.From).
+		SetPurchasePrice(e.Purchase.Price).
+		SetNillableSoldDate(dateToPtr(e.Sale.Date)).
+		SetSoldTo(e.Sale.To).
+		SetSoldPrice(e.Sale.Price).
+		SetSoldNotes(e.Sale.Notes)
+}
+
+// fieldCreates prepara los INSERT de los campos personalizados de una entidad.
+func fieldCreates(c *gen.Client, entityID uuid.UUID, fields []dent.Field) []*gen.EntityFieldCreate {
 	builders := make([]*gen.EntityFieldCreate, len(fields))
 	for i, f := range fields {
 		builders[i] = c.EntityField.Create().
@@ -217,7 +217,17 @@ func replaceFields(ctx context.Context, c *gen.Client, entityID uuid.UUID, field
 			SetBooleanValue(f.BooleanValue).
 			SetNillableTimeValue(timePtr(f.TimeValue))
 	}
-	return mapErr(c.EntityField.CreateBulk(builders...).Exec(ctx))
+	return builders
+}
+
+func replaceFields(ctx context.Context, c *gen.Client, entityID uuid.UUID, fields []dent.Field) error {
+	if _, err := c.EntityField.Delete().Where(entityfield.EntityID(entityID)).Exec(ctx); err != nil {
+		return mapErr(err)
+	}
+	if len(fields) == 0 {
+		return nil
+	}
+	return mapErr(c.EntityField.CreateBulk(fieldCreates(c, entityID, fields)...).Exec(ctx))
 }
 
 func (r *entityRepo) Update(ctx context.Context, t vo.TenantID, e dent.Entity) (dent.Entity, error) {
@@ -293,7 +303,21 @@ func (r *entityRepo) Delete(ctx context.Context, t vo.TenantID, id vo.ID) error 
 	if err != nil {
 		return err
 	}
-	return affected(r.c(ctx).Entity.Delete().Where(entity.ID(toUUID(id)), entity.GroupID(g)).Exec(ctx))
+	return r.inTx(ctx, func(ctx context.Context, c *gen.Client) error {
+		if err := affected(c.Entity.Delete().Where(entity.ID(toUUID(id)), entity.GroupID(g)).Exec(ctx)); err != nil {
+			return err
+		}
+		return purgeOrphanThumbnails(ctx, c)
+	})
+}
+
+// purgeOrphanThumbnails borra las miniaturas cuyo original ya no existe (al
+// borrar una entidad sus adjuntos caen en cascada, pero las miniaturas no
+// tienen entidad).
+func purgeOrphanThumbnails(ctx context.Context, c *gen.Client) error {
+	_, err := c.Attachment.Delete().
+		Where(attachment.TypeEQ(attachment.TypeThumbnail), attachment.Not(attachment.HasOriginal())).Exec(ctx)
+	return mapErr(err)
 }
 
 // --- Búsqueda y listados --------------------------------------------------------
@@ -684,6 +708,66 @@ func (r *entityRepo) FieldValues(ctx context.Context, t vo.TenantID, field strin
 	return slices.Compact(values), nil
 }
 
+// TenantsWithoutAssetID devuelve las colecciones con entidades sin Asset ID.
+func (r *entityRepo) TenantsWithoutAssetID(ctx context.Context) ([]vo.TenantID, error) {
+	ids, err := r.c(ctx).Entity.Query().Where(entity.AssetID(0)).Unique(true).
+		Select(entity.FieldGroupID).Strings(ctx)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	out := make([]vo.TenantID, 0, len(ids))
+	for _, s := range ids {
+		u, err := uuid.Parse(s)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, tenantOf(u))
+	}
+	return out, nil
+}
+
+// NormalizeDates trunca a medianoche UTC las fechas con hora.
+func (r *entityRepo) NormalizeDates(ctx context.Context, t vo.TenantID) (int, error) {
+	g, err := gid(t)
+	if err != nil {
+		return 0, err
+	}
+	fixed := 0
+	err = r.inTx(ctx, func(ctx context.Context, c *gen.Client) error {
+		rows, err := c.Entity.Query().Where(entity.GroupID(g), entity.Or(
+			entity.PurchaseDateNotNil(), entity.SoldDateNotNil(), entity.WarrantyExpiresNotNil())).
+			Select(entity.FieldID, entity.FieldPurchaseDate, entity.FieldSoldDate, entity.FieldWarrantyExpires).All(ctx)
+		if err != nil {
+			return mapErr(err)
+		}
+		for _, e := range rows {
+			upd := c.Entity.UpdateOneID(e.ID)
+			changed := false
+			fix := func(p *time.Time, set func(time.Time) *gen.EntityUpdateOne) {
+				if p == nil {
+					return
+				}
+				if d := dateToPtr(vo.DateOf(p.UTC())); d != nil && !d.Equal(*p) {
+					set(*d)
+					changed = true
+				}
+			}
+			fix(e.PurchaseDate, upd.SetPurchaseDate)
+			fix(e.SoldDate, upd.SetSoldDate)
+			fix(e.WarrantyExpires, upd.SetWarrantyExpires)
+			if !changed {
+				continue
+			}
+			if err := upd.Exec(ctx); err != nil {
+				return mapErr(err)
+			}
+			fixed++
+		}
+		return nil
+	})
+	return fixed, err
+}
+
 // --- Borrado total --------------------------------------------------------------
 
 // WipeInventory borra los artículos de la colección y, según las opciones,
@@ -716,7 +800,7 @@ func (r *entityRepo) WipeInventory(ctx context.Context, t vo.TenantID, opts dto.
 				return mapErr(err)
 			}
 		}
-		return nil
+		return purgeOrphanThumbnails(ctx, c)
 	})
 	return deleted, err
 }

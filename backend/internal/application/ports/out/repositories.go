@@ -124,6 +124,13 @@ type EntityRepository interface {
 	NextAssetID(ctx context.Context, tenant vo.TenantID) (vo.AssetID, error)
 	EntitiesWithoutAssetID(ctx context.Context, tenant vo.TenantID) ([]vo.ID, error)
 	SetAssetID(ctx context.Context, tenant vo.TenantID, id vo.ID, asset vo.AssetID) error
+	// TenantsWithoutAssetID recorre todas las colecciones (ensureAssetIDs al
+	// arrancar) y devuelve las que tienen entidades con asset_id == 0.
+	TenantsWithoutAssetID(ctx context.Context) ([]vo.TenantID, error)
+	// NormalizeDates pone a medianoche UTC las fechas de compra, venta y
+	// garantía que tengan hora (datos importados de versiones antiguas) y
+	// devuelve las entidades corregidas.
+	NormalizeDates(ctx context.Context, tenant vo.TenantID) (int, error)
 
 	FieldNames(ctx context.Context, tenant vo.TenantID) ([]string, error)
 	FieldValues(ctx context.Context, tenant vo.TenantID, field string) ([]string, error)
@@ -173,6 +180,9 @@ type AttachmentRepository interface {
 	LinkThumbnail(ctx context.Context, tenant vo.TenantID, attachmentID vo.ID, thumb media.Attachment) error
 	MissingThumbnails(ctx context.Context, tenant vo.TenantID) ([]media.Attachment, error)
 	CountByPath(ctx context.Context, path string) (int, error)
+	// Paths devuelve las rutas de blob de todos los adjuntos y miniaturas de
+	// la colección (para borrar los blobs que queden sin referencia).
+	Paths(ctx context.Context, tenant vo.TenantID) ([]string, error)
 }
 
 // MaintenanceRepository gestiona entradas de mantenimiento.
@@ -213,6 +223,19 @@ type ExportRepository interface {
 	Save(ctx context.Context, tenant vo.TenantID, j transfer.Job) error
 	Delete(ctx context.Context, tenant vo.TenantID, id vo.ID) error
 	Purgeable(ctx context.Context, now time.Time) ([]transfer.Job, error)
+}
+
+// SnapshotRepository lee y escribe de una vez las 10 tablas de una colección
+// (backups ZIP). No es uno de los 14 repositorios: opera sobre la colección
+// entera y solo lo usan los trabajos de exportación e importación.
+type SnapshotRepository interface {
+	// Dump devuelve todos los datos de la colección con rutas absolutas.
+	Dump(ctx context.Context, tenant vo.TenantID) (transfer.Snapshot, error)
+	// Restore sustituye los datos de la colección por s, que ya debe estar
+	// remapeada a tenant (transfer.Snapshot.Remap). Falla con
+	// domain.ErrConflict si la colección tiene artículos. Debe llamarse
+	// dentro de UnitOfWork.WithinTx.
+	Restore(ctx context.Context, tenant vo.TenantID, s transfer.Snapshot) error
 }
 
 // StatisticsRepository calcula agregados de solo lectura de una colección

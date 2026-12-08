@@ -135,14 +135,21 @@ func (c UploadAttachmentCmd) Validate() error {
 	return v.Err()
 }
 
+// UpdateAttachmentCmd cambia los metadatos de un adjunto.
+type UpdateAttachmentCmd struct {
+	EntityID vo.ID
+	ID       vo.ID
+	Title    string
+	Type     media.AttachmentType
+	Primary  bool
+}
+
 // AttachmentContent es un adjunto listo para servir.
 type AttachmentContent struct {
 	MimeType    string
 	Title       string
 	Inline      bool
 	ExternalURL string
-	BlobKey     string
-	Size        int64
 }
 
 // ExportOut describe un trabajo de exportación o importación.
@@ -167,4 +174,10 @@ type WipeOptions struct {
 // ActionResult es el resultado de una acción de mantenimiento.
 type ActionResult struct {
 	Completed int
+}
+
+// ExportDownload es el ZIP de una exportación terminada.
+type ExportDownload struct {
+	FileName string
+	Size     int64
 }

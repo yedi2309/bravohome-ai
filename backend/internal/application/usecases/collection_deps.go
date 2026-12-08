@@ -19,8 +19,8 @@ import (
 const DefaultSearchLimit = 1000
 
 // CollectionDeps agrupa los puertos de los casos de uso sobre los datos de
-// una colección (entidades, taxonomía y mantenimiento). Attachments, Events,
-// Notify y Audit pueden ser nil.
+// una colección (entidades, taxonomía y mantenimiento). Attachments, Blobs,
+// Events, Notify y Audit pueden ser nil.
 type CollectionDeps struct {
 	UoW         out.UnitOfWork
 	Entities    out.EntityRepository
@@ -31,6 +31,9 @@ type CollectionDeps struct {
 	Notifiers   out.NotifierRepository
 	Attachments out.AttachmentRepository
 	Search      out.SearchEngine
+	// Blobs permite borrar los ficheros que quedan sin referencia al borrar
+	// entidades.
+	Blobs out.BlobStore
 
 	Events out.EventPublisher
 	Notify out.NotificationSender

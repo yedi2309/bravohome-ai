@@ -21,12 +21,18 @@ import (
 	httpapi "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/mid"
 	v1 "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/v1"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/worker"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/ws"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/imaging"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/notify"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence/ent/repo"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/pubsub"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/reporting"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/search"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/security"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/storage"
+	"github.com/yedi2309/bravohome-ai/backend/internal/application/dto"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/ports/out"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/usecases"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/vo"
@@ -127,6 +133,10 @@ type harness struct {
 	auth   *usecases.AuthUseCase
 	bus    *pubsub.EventBus
 	hub    *ws.Hub
+	blobs  *storage.GoCloudBlobAdapter
+	// transfer y cdeps permiten construir casos de uso de arranque/scheduler.
+	transfer *usecases.TransferUseCase
+	cdeps    *usecases.CollectionDeps
 }
 
 type options struct {
@@ -199,14 +209,52 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 	}
 	taxonomyUC, _ := usecases.NewTaxonomyUseCase(cdeps, copts)
 	maintenanceUC, _ := usecases.NewMaintenanceUseCase(cdeps)
+
+	// Fase 5: adjuntos, CSV, backups y workers con los adaptadores reales
+	// (blobs y cola en memoria).
+	h.blobs = storage.NewMemory(ctx)
+	cdeps.Blobs = h.blobs
+	cdeps.Notify = notify.NewShoutrrrSender(security.PublicOnlyPolicy(), h.audit, 5*time.Second)
+	queue, err := pubsub.OpenQueue(ctx, "mem://"+vo.NewID().String()+"-{{ .Topic }}",
+		out.QueueThumbnails, out.QueueCollectionExport, out.QueueCollectionImport)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mdeps := &usecases.MediaDeps{
+		Blobs: h.blobs, Hasher: storage.Blake3Hasher{}, Spooler: storage.TempSpooler{Dir: t.TempDir()},
+		Images: imaging.Processor{}, Queue: queue, CSV: reporting.CSVCodec{},
+		Archive:   &reporting.ZipArchive{Limits: reporting.DefaultBackupLimits(2 << 20), TempDir: t.TempDir()},
+		Snapshots: repos.Snapshots, Exports: repos.Exports, Groups: repos.Groups,
+	}
+	mopts := usecases.MediaOptions{MaxUploadBytes: 1 << 20, Thumbnails: true, ThumbnailWidth: 64, ThumbnailHeight: 64, Demo: o.demo, AppVersion: "test"}
+	attachmentUC, err := usecases.NewAttachmentUseCase(cdeps, mdeps, mopts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	transferUC, err := usecases.NewTransferUseCase(cdeps, mdeps, copts, mopts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.transfer, h.cdeps = transferUC, cdeps
+	actionsUC, err := usecases.NewActionsUseCase(cdeps, mdeps, copts, mopts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	workerCtx, stopWorkers := context.WithCancel(context.Background())
+	consumers := worker.NewConsumers(queue, jobRunner{attachmentUC, transferUC}, zerolog.Nop())
+	workersDone := make(chan struct{})
+	go func() { consumers.Run(workerCtx); close(workersDone) }()
+	t.Cleanup(func() { stopWorkers(); <-workersDone; queue.Close() })
 	h.hub = ws.NewHub(h.bus, zerolog.Nop(), 50*time.Millisecond)
 	t.Cleanup(func() { _ = h.hub.Close() })
 	router, _ := httpapi.New(httpapi.Config{
 		Logger: zerolog.Nop(), MaxBody: 1 << 20, MaxImportBody: 2 << 20,
-		AuthLimiter: mid.FailureLimiterConfig{Enabled: true, Window: time.Minute, MaxAttempts: 5, BaseBackoff: 10 * time.Second, MaxBackoff: 5 * time.Minute},
-		Sessions:    sessions,
+		NotifierTestPerMinute: 3,
+		AuthLimiter:           mid.FailureLimiterConfig{Enabled: true, Window: time.Minute, MaxAttempts: 5, BaseBackoff: 10 * time.Second, MaxBackoff: 5 * time.Minute},
+		Sessions:              sessions,
 		Controller: &v1.Controller{
 			Auth: authUC, Users: userUC, Groups: groupUC, Entities: entityUC, Taxonomy: taxonomyUC, Maintenance: maintenanceUC,
+			Attachments: attachmentUC, Transfer: transferUC, Actions: actionsUC,
 			Status: v1.StatusInfo{Version: "test", AllowRegistration: true},
 		},
 		Events: h.hub,
@@ -215,6 +263,24 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 	h.srv = httptest.NewServer(router)
 	t.Cleanup(h.srv.Close)
 	return h
+}
+
+// jobRunner une los casos de uso de los workers (como en cmd/bravohome).
+type jobRunner struct {
+	attachments *usecases.AttachmentUseCase
+	transfer    *usecases.TransferUseCase
+}
+
+func (j jobRunner) GenerateThumbnail(ctx context.Context, job dto.ThumbnailJob) error {
+	return j.attachments.GenerateThumbnail(ctx, job)
+}
+
+func (j jobRunner) RunExport(ctx context.Context, job dto.TransferJob) error {
+	return j.transfer.RunExport(ctx, job)
+}
+
+func (j jobRunner) RunImport(ctx context.Context, job dto.TransferJob) error {
+	return j.transfer.RunImport(ctx, job)
 }
 
 // req describe una petición de test.

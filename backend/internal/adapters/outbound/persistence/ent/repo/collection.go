@@ -207,6 +207,20 @@ func (r *attachmentRepo) MissingThumbnails(ctx context.Context, t vo.TenantID) (
 	return out, nil
 }
 
+// Paths devuelve las rutas de los adjuntos de la colección y de sus
+// miniaturas, sin repetir.
+func (r *attachmentRepo) Paths(ctx context.Context, t vo.TenantID) ([]string, error) {
+	g, err := gid(t)
+	if err != nil {
+		return nil, err
+	}
+	inGroup := attachment.HasEntityWith(entity.GroupID(g))
+	paths, err := r.c(ctx).Attachment.Query().
+		Where(attachment.Or(inGroup, attachment.HasOriginalWith(inGroup)), attachment.MimeTypeNEQ(media.ExternalLinkMime)).
+		Unique(true).Select(attachment.FieldPath).Strings(ctx)
+	return paths, mapErr(err)
+}
+
 func (r *attachmentRepo) CountByPath(ctx context.Context, path string) (int, error) {
 	n, err := r.c(ctx).Attachment.Query().Where(attachment.Path(path)).Count(ctx)
 	return n, mapErr(err)

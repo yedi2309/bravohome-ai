@@ -23,6 +23,7 @@ import (
 
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/dto"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/ports/in"
+	"github.com/yedi2309/bravohome-ai/backend/internal/application/ports/out"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/usecases"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain"
 )
@@ -64,7 +65,7 @@ func Status(err error) (int, ErrorBody) {
 	switch {
 	case errors.As(err, &se):
 		return se.Status, ErrorBody{Error: se.Message}
-	case errors.As(err, &mb):
+	case errors.As(err, &mb), errors.Is(err, out.ErrTooLarge):
 		return http.StatusRequestEntityTooLarge, ErrorBody{Error: "request body too large"}
 	case errors.As(err, &ve):
 		return http.StatusBadRequest, ErrorBody{Error: "validation failed", Fields: ve.Fields}
@@ -80,6 +81,8 @@ func Status(err error) (int, ErrorBody) {
 		return http.StatusConflict, ErrorBody{Error: "conflict"}
 	case errors.Is(err, usecases.ErrOIDCUnavailable):
 		return http.StatusServiceUnavailable, ErrorBody{Error: "oidc is not available"}
+	case errors.Is(err, usecases.ErrDeliveryFailed):
+		return http.StatusBadGateway, ErrorBody{Error: "notification could not be delivered"}
 	case errors.Is(err, usecases.ErrFeatureUnavailable):
 		return http.StatusServiceUnavailable, ErrorBody{Error: "feature is not available"}
 	case errors.Is(err, context.DeadlineExceeded):

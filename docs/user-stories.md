@@ -20,7 +20,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-06** | UC5 | CRUD de entidades unificadas (artículos y ubicaciones) con campos de compra, venta y garantía. | **Must** | 4 | Unitarios de dominio + integración `/entities`. | ✅ |
 | **RF-07** | UC6 | Jerarquía padre/hijo con override de ubicación, sincronización de hijos y prevención de ciclos. | **Must** | 1, 4 | Unitarios de invariantes de ubicación. | ✅ |
 | **RF-08** | UC7 | Etiquetas jerárquicas con profundidad máxima 5 y sin ciclos. | **Must** | 1, 4 | Unitarios de dominio de `Tag`. | ✅ |
-| **RF-09** | UC8 | Adjuntos (foto, manual, garantía, recibo, otros) con deduplicación BLAKE3 y miniaturas con orientación EXIF. | **Must** | 5 | Integración de subida + worker de miniaturas. | ⏳ |
+| **RF-09** | UC8 | Adjuntos (foto, manual, garantía, recibo, otros) con deduplicación BLAKE3 y miniaturas con orientación EXIF. | **Must** | 5 | Integración de subida + worker de miniaturas. | ✅ |
 | **RF-10** | UC9 | Búsqueda avanzada (texto sin acentos, `#assetId`, etiquetas, tipos, campos personalizados, ordenación y paginación) con motor SQL o Meilisearch. | **Must** | 4 | Tests de contrato compartidos por ambos adaptadores. | ✅ |
 | **RF-11** | UC9 | Búsquedas guardadas y filtros sincronizados en la URL. | **Could** | 8 | E2E de `/search`. | ⏳ |
 | **RF-12** | UC10 | "Get info with AI": propuesta de ficha a partir de texto con Gemini y Google Search. | **Should** | 6 | Integración con Gemini simulado; `503` sin clave. | ⏳ |
@@ -32,15 +32,15 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-18** | UC14 | Plantillas de artículos con campos y valores por defecto. | **Should** | 4 | Integración `/templates/{id}/create-item`. | ✅ |
 | **RF-19** | UC14 | Mantenimientos programados y completados con notificación diaria a las 08:00. | **Should** | 4, 5 | Unitarios del ciclo de vida + test del scheduler. | 🟡 |
 | **RF-20** | UC15 | Gestión de miembros, invitaciones (1–100 usos) y tipos de entidad. | **Must** | 4 | Integración `/groups/*` con `ownerMW`. | ✅ |
-| **RF-21** | UC16 | Notifiers (Shoutrrr) con botón de prueba y moneda de la colección. | **Should** | 5 | Integración con guardia SSRF. | ⏳ |
-| **RF-22** | UC17 | Importación y exportación CSV a prueba de *formula injection*. | **Must** | 5 | Fuzzing del importador + test de neutralización. | ⏳ |
-| **RF-23** | UC17 | Backup y restauración ZIP de la colección con progreso en tiempo real. | **Must** | 5 | Test de ida y vuelta + test anti Zip Slip. | 🟡 |
+| **RF-21** | UC16 | Notifiers (Shoutrrr) con botón de prueba y moneda de la colección. | **Should** | 5 | Integración con guardia SSRF. | ✅ |
+| **RF-22** | UC17 | Importación y exportación CSV a prueba de *formula injection*. | **Must** | 5 | Fuzzing del importador + test de neutralización. | ✅ |
+| **RF-23** | UC17 | Backup y restauración ZIP de la colección con progreso en tiempo real. | **Must** | 5 | Test de ida y vuelta + test anti Zip Slip. | ✅ |
 | **RF-24** | UC18 | Acciones de mantenimiento y borrado total del inventario (solo propietario, bloqueado en demo). | **Must** | 5 | E2E de wipe + test de autorización. | 🟡 |
 | **RF-25** | — | Sincronización en tiempo real entre pestañas y miembros por WebSocket. | **Should** | 4, 7 | Integración del hub filtrando por colección. | 🟡 |
 | **RF-26** | — | Estadísticas de la colección (totales, valor, evolución de precio, por ubicación y etiqueta). | **Should** | 4 | Integración `/groups/statistics*`. | ✅ |
 | **RF-27** | — | Iconos de ubicación desde Iconify o subidos, sanitizados. | **Could** | 6 | Fuzzing del sanitizador SVG. | 🟡 |
 | **RF-28** | — | Sidecar `bravohome-ai` que añade IA a una instancia existente. | **Could** | 9 | `node:test` del proxy y de `/__ai/fill`. | ⏳ |
-| **RF-29** | — | Modo demo con datos de ejemplo. | **Should** | 5 | Arranque con `BRAVOHOME_DEMO=true`. | ⏳ |
+| **RF-29** | — | Modo demo con datos de ejemplo. | **Should** | 5 | Arranque con `BRAVOHOME_DEMO=true`. | ✅ |
 | **RF-30** | — | Aplicación instalable (PWA) con interfaz en varios idiomas. | **Should** | 7 | Auditoría Lighthouse PWA; tests de i18n. | ⏳ |
 
 ### 1.2 Requisitos no funcionales

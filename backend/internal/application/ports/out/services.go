@@ -2,11 +2,13 @@ package out
 
 import (
 	"context"
+	"errors"
 	"io"
 	"time"
 
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/dto"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/labeling"
+	"github.com/yedi2309/bravohome-ai/backend/internal/domain/transfer"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/vo"
 )
 
@@ -35,6 +37,68 @@ type BlobStore interface {
 // ContentHasher calcula el hash de contenido para deduplicar (BLAKE3).
 type ContentHasher interface {
 	Hash(r io.Reader) (hexDigest string, size int64, err error)
+}
+
+// ErrTooLarge indica que un fichero o flujo supera su límite de tamaño
+// (HTTP 413).
+var ErrTooLarge = errors.New("payload too large")
+
+// SpooledFile es un fichero temporal ya leído: se puede releer desde el
+// principio tantas veces como haga falta (hash y almacenamiento).
+type SpooledFile interface {
+	io.Reader
+	io.Seeker
+	Size() int64
+	// Sniff devuelve el tipo MIME detectado por contenido.
+	Sniff() string
+	Close() error
+}
+
+// Spooler copia un flujo entrante a almacenamiento temporal, con un límite
+// de tamaño (ErrTooLarge si se supera).
+type Spooler interface {
+	Spool(r io.Reader, limit int64) (SpooledFile, error)
+}
+
+// ImageProcessor genera miniaturas.
+type ImageProcessor interface {
+	// Thumbnail decodifica la imagen, corrige la orientación EXIF y la reduce
+	// para que quepa en maxW x maxH. Rechaza imágenes de más de
+	// media.MaxImageDimension píxeles por lado sin decodificarlas.
+	Thumbnail(r io.Reader, mime string, maxW, maxH int) (data []byte, outMime string, err error)
+}
+
+// --- Reportes y backups ------------------------------------------------------
+
+// InventoryCSV lee y escribe el CSV de inventario BH.* y la lista de
+// materiales. La escritura neutraliza la inyección de fórmulas
+// (=, +, -, @, tabulador y retorno de carro al inicio de una celda).
+type InventoryCSV interface {
+	Read(r io.Reader) ([]dto.InventoryRow, error)
+	Write(w io.Writer, rows []dto.InventoryRow) error
+	WriteBillOfMaterials(w io.Writer, rows []dto.BOMRow) error
+}
+
+// BlobOpener abre un blob por su ruta relativa dentro de la colección.
+type BlobOpener func(ctx context.Context, key string) (io.ReadCloser, error)
+
+// BackupArchive empaqueta y desempaqueta backups ZIP de una colección.
+type BackupArchive interface {
+	// Write escribe manifest.json, las tablas y los blobs de m.Blobs.
+	// progress (puede ser nil) recibe los blobs escritos y el total.
+	Write(ctx context.Context, w io.Writer, m transfer.Manifest, s transfer.Snapshot, open BlobOpener, progress func(done, total int)) error
+	// Open lee un backup aplicando las defensas anti Zip Slip y Zip Bomb y
+	// comprueba el manifest. El Backup devuelto debe cerrarse.
+	Open(ctx context.Context, r io.Reader) (Backup, error)
+}
+
+// Backup es un backup abierto y validado.
+type Backup interface {
+	Manifest() transfer.Manifest
+	Snapshot() transfer.Snapshot
+	// OpenBlob abre un blob listado en el manifest.
+	OpenBlob(key string) (io.ReadCloser, error)
+	Close() error
 }
 
 // --- Eventos y trabajos -----------------------------------------------------

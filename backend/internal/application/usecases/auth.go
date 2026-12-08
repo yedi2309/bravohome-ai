@@ -438,3 +438,54 @@ func truncateRunes(s string, n int) string {
 	}
 	return string(r)
 }
+
+// DemoAccount crea, si no existe, la cuenta del modo demo con su colección
+// personal y devuelve el actor propietario de esa colección. created indica
+// si se acaba de crear (la contraseña la fija el operador con
+// BRAVOHOME_DEMO_PASSWORD y no pasa por la política de registro).
+func (a *AuthUseCase) DemoAccount(ctx context.Context, email, password string) (actor dto.Actor, created bool, err error) {
+	addr, err := vo.ParseEmail(email)
+	if err != nil {
+		return dto.Actor{}, false, err
+	}
+	if len(password) < identity.MinDemoPasswordLength {
+		return dto.Actor{}, false, domain.NewValidation("demoPassword", "is too short")
+	}
+	u, err := a.d.Users.FindByEmail(ctx, addr)
+	if err == nil {
+		if u.DefaultGroupID == nil {
+			return dto.Actor{}, false, domain.ErrConflict
+		}
+		tenant, err := vo.NewTenantID(*u.DefaultGroupID)
+		if err != nil {
+			return dto.Actor{}, false, err
+		}
+		return dto.Actor{UserID: u.ID, Tenant: tenant, Role: vo.RoleOwner, TokenRole: vo.AuthRoleUser}, false, nil
+	}
+	if !isNotFound(err) {
+		return dto.Actor{}, false, err
+	}
+	hash, err := a.d.Hasher.Hash(password)
+	if err != nil {
+		return dto.Actor{}, false, err
+	}
+	now := a.d.now()
+	err = a.d.UoW.WithinTx(ctx, func(ctx context.Context) error {
+		nu := identity.User{ID: vo.NewID(), Name: "Demo", Email: addr, PasswordHash: hash, ActivatedOn: &now}
+		if err := nu.Validate(); err != nil {
+			return err
+		}
+		if u, err = a.d.Users.Create(ctx, nu); err != nil {
+			return err
+		}
+		return a.d.createPersonalGroup(ctx, &u, a.opts)
+	})
+	if err != nil {
+		return dto.Actor{}, false, err
+	}
+	tenant, err := vo.NewTenantID(*u.DefaultGroupID)
+	if err != nil {
+		return dto.Actor{}, false, err
+	}
+	return dto.Actor{UserID: u.ID, Tenant: tenant, Role: vo.RoleOwner, TokenRole: vo.AuthRoleUser}, true, nil
+}

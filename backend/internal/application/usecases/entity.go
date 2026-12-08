@@ -352,15 +352,17 @@ func (uc *EntityUseCase) Delete(ctx context.Context, actor dto.Actor, id vo.ID) 
 		return err
 	}
 	var isLocation bool
-	err := uc.d.UoW.WithinTx(ctx, func(ctx context.Context) error {
-		cur, err := uc.d.Entities.FindByID(ctx, actor.Tenant, id)
-		if err != nil {
-			return err
-		}
-		if t, err := uc.d.EntityTypes.FindByID(ctx, actor.Tenant, cur.TypeID); err == nil {
-			isLocation = t.IsLocation
-		}
-		return uc.d.Entities.Delete(ctx, actor.Tenant, id)
+	err := collectGarbage(ctx, uc.d.Blobs, uc.d.Attachments, actor.Tenant, func() error {
+		return uc.d.UoW.WithinTx(ctx, func(ctx context.Context) error {
+			cur, err := uc.d.Entities.FindByID(ctx, actor.Tenant, id)
+			if err != nil {
+				return err
+			}
+			if t, err := uc.d.EntityTypes.FindByID(ctx, actor.Tenant, cur.TypeID); err == nil {
+				isLocation = t.IsLocation
+			}
+			return uc.d.Entities.Delete(ctx, actor.Tenant, id)
+		})
 	})
 	if err != nil {
 		return err

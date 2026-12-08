@@ -16,6 +16,10 @@ import (
 const (
 	MinPasswordLength = 12
 	MaxPasswordLength = 128
+	// MinDemoPasswordLength es el mínimo de NIST SP 800-63B (8) para la
+	// contraseña de la cuenta demo, que fija el operador y es pública por
+	// diseño (BRAVOHOME_DEMO_PASSWORD, "demodemo" por defecto).
+	MinDemoPasswordLength = 8
 )
 
 // ValidatePassword aplica la política a una contraseña nueva. email y name

@@ -211,6 +211,16 @@ func TestCrossTenantListsAreFiltered(t *testing.T) {
 		invs, _ := e.r.Invitations.List(ctx, B)
 		members, _ := e.r.Groups.Members(ctx, B)
 		missing, _ := e.r.Attachments.MissingThumbnails(ctx, B)
+		paths, _ := e.r.Attachments.Paths(ctx, B)
+		dump, err := e.r.Snapshots.Dump(ctx, B)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(paths) != 0 || len(dump.Attachments) != 0 || len(dump.Maintenance) != 0 || len(dump.LabelTemplates) != 0 ||
+			len(dump.Templates) != 0 || slices.ContainsFunc(dump.Entities, func(x entity.Entity) bool { return x.ID == v.item.ID }) ||
+			slices.ContainsFunc(dump.Tags, func(x taxonomy.Tag) bool { return x.ID == v.tag.ID }) {
+			t.Fatal("el volcado o las rutas de B incluyen datos de A")
+		}
 		fieldNames, _ := e.r.Entities.FieldNames(ctx, B)
 		if slices.ContainsFunc(allTags, func(x taxonomy.Tag) bool { return x.ID == v.tag.ID }) ||
 			len(templates) != 0 || len(atts) != 0 || len(entries) != 0 || len(byEntity) != 0 ||
@@ -296,7 +306,11 @@ func TestZeroTenantIsForbidden(t *testing.T) {
 		_, err9 := e.r.Statistics.Totals(ctx, zero, vo.DateOnly{})
 		_, err10 := e.r.Statistics.ValueByTag(ctx, zero)
 		_, err11 := e.r.Entities.TagIDsByEntity(ctx, zero, []vo.ID{vo.NewID()})
-		for i, err := range []error{err1, err2, err3, err4, err5, err6, err7, err8, err9, err10, err11} {
+		_, err12 := e.r.Snapshots.Dump(ctx, zero)
+		err13 := e.r.Snapshots.Restore(ctx, zero, transfer.Snapshot{})
+		_, err14 := e.r.Attachments.Paths(ctx, zero)
+		_, err15 := e.r.Entities.NormalizeDates(ctx, zero)
+		for i, err := range []error{err1, err2, err3, err4, err5, err6, err7, err8, err9, err10, err11, err12, err13, err14, err15} {
 			if !errorsIs(err, domain.ErrForbidden) {
 				t.Errorf("caso %d: se esperaba ErrForbidden, se obtuvo %v", i+1, err)
 			}

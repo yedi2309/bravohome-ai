@@ -4,8 +4,8 @@
 //
 // Subcomandos:
 //
-//	bravohome                       arranca el servidor
-//	bravohome reset-password EMAIL  imprime un enlace de restablecimiento
+//	bravohome                               arranca el servidor
+//	bravohome reset-password --email=EMAIL  imprime un enlace de restablecimiento
 //
 //	@title						BravoHome API
 //	@version					1.0
@@ -26,20 +26,28 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/rs/zerolog"
 
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/cli"
 	httpapi "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/mid"
 	v1 "github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/http/v1"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/worker"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/inbound/ws"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/imaging"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/notify"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/persistence/ent/repo"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/pubsub"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/reporting"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/search"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/security"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/storage"
+	"github.com/yedi2309/bravohome-ai/backend/internal/application/dto"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/ports/out"
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/usecases"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/vo"
@@ -72,6 +80,11 @@ type app struct {
 	db      *persistence.DB
 	auth    *usecases.AuthUseCase
 	handler http.Handler
+	// Trabajos en segundo plano (Fase 5).
+	consumers    *worker.Consumers
+	scheduler    *worker.Scheduler
+	housekeeping *usecases.HousekeepingUseCase
+	seeder       *usecases.DemoSeedUseCase
 	// closers se ejecutan en orden inverso al apagar (hub, motor de
 	// búsqueda, bus de eventos).
 	closers []func()
@@ -150,6 +163,29 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 		closers = append(closers, c.Close)
 	}
 
+	blobs, err := storage.Open(ctx, cfg.Storage.ConnString, cfg.Storage.PrefixPath)
+	if err != nil {
+		return fail(err)
+	}
+	closers = append(closers, func() { _ = blobs.Close() })
+	queue, err := pubsub.OpenQueue(ctx, cfg.Database.PubSubConnString,
+		out.QueueThumbnails, out.QueueCollectionExport, out.QueueCollectionImport)
+	if err != nil {
+		return fail(err)
+	}
+	closers = append(closers, queue.Close)
+	notifierPolicy, err := notifierPolicy(cfg)
+	if err != nil {
+		return fail(err)
+	}
+	mailer, err := notify.NewSMTPMailer(notify.SMTPConfig{
+		Host: cfg.Mailer.Host, Port: cfg.Mailer.Port, Username: cfg.Mailer.Username,
+		Password: cfg.Mailer.Password.Reveal(), From: cfg.Mailer.From,
+	})
+	if err != nil {
+		return fail(err)
+	}
+
 	hasher, err := security.NewArgon2idHasher(security.DefaultArgon2Params)
 	if err != nil {
 		return fail(err)
@@ -182,6 +218,9 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 		Groups: repos.Groups, Invitations: repos.Invitations, Bootstrap: bootstrap,
 		Hasher: hasher, Secrets: secrets, OIDC: oidc, Audit: auditLog, Clock: out.SystemClock{}, Events: bus,
 	}
+	if mailer.Enabled() {
+		deps.Mailer = mailer
+	}
 	opts := usecases.IdentityOptions{
 		AllowRegistration: cfg.Options.AllowRegistration,
 		AllowLocalLogin:   cfg.Options.AllowLocalLogin,
@@ -210,6 +249,7 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 		UoW: repos.UoW, Entities: repos.Entities, EntityTypes: repos.EntityTypes, Tags: repos.Tags,
 		Templates: repos.Templates, Maintenance: repos.Maintenance, Notifiers: repos.Notifiers,
 		Attachments: repos.Attachments, Search: engine, Events: bus, Audit: auditLog, Clock: out.SystemClock{},
+		Notify: notify.NewShoutrrrSender(notifierPolicy, auditLog, 0), Blobs: blobs,
 	}
 	copts := usecases.CollectionOptions{AutoIncrementAssetID: cfg.Options.AutoIncrementAssetID, SearchLimit: cfg.Search.Meilisearch.MaxHits}
 	entityUC, err := usecases.NewEntityUseCase(cdeps, copts)
@@ -224,12 +264,44 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 	if err != nil {
 		return fail(err)
 	}
+	mdeps := &usecases.MediaDeps{
+		Blobs: blobs, Hasher: storage.Blake3Hasher{}, Spooler: storage.TempSpooler{}, Queue: queue,
+		CSV: reporting.CSVCodec{}, Archive: &reporting.ZipArchive{Limits: reporting.DefaultBackupLimits(cfg.Web.MaxImportSize << 20)},
+		Snapshots: repos.Snapshots, Exports: repos.Exports, Groups: repos.Groups,
+	}
+	if cfg.Thumbnail.Enabled {
+		mdeps.Images = imaging.Processor{}
+	}
+	mopts := usecases.MediaOptions{
+		MaxUploadBytes: cfg.Web.MaxUploadSize << 20, Thumbnails: cfg.Thumbnail.Enabled,
+		ThumbnailWidth: cfg.Thumbnail.Width, ThumbnailHeight: cfg.Thumbnail.Height, Demo: cfg.Demo, AppVersion: version,
+	}
+	attachmentUC, err := usecases.NewAttachmentUseCase(cdeps, mdeps, mopts)
+	if err != nil {
+		return fail(err)
+	}
+	transferUC, err := usecases.NewTransferUseCase(cdeps, mdeps, copts, mopts)
+	if err != nil {
+		return fail(err)
+	}
+	actionsUC, err := usecases.NewActionsUseCase(cdeps, mdeps, copts, mopts)
+	if err != nil {
+		return fail(err)
+	}
+	housekeeping, err := usecases.NewHousekeepingUseCase(repos.Tokens, repos.Invitations, cdeps, transferUC, copts)
+	if err != nil {
+		return fail(err)
+	}
+	jobs := &jobRunner{attachments: attachmentUC, transfer: transferUC}
+	workerLog := log.With().Str("component", "worker").Logger()
+
 	hub := ws.NewHub(bus, log, ws.PingInterval)
 	closers = append(closers, func() { _ = hub.Close() })
 
 	controller := &v1.Controller{
 		Auth: authUC, Users: userUC, OIDCStateExpiry: cfg.OIDC.StateExpiry,
 		Groups: groupUC, Entities: entityUC, Taxonomy: taxonomyUC, Maintenance: maintenanceUC,
+		Attachments: attachmentUC, Transfer: transferUC, Actions: actionsUC, MaxParseMemory: cfg.Web.MaxParseMemory << 20,
 		Status: v1.StatusInfo{
 			Version: version, Commit: commit, BuildTime: buildTime, Demo: cfg.Demo,
 			AllowRegistration: cfg.Options.AllowRegistration, LabelPrinting: cfg.LabelMaker.PrintCommand != "",
@@ -247,7 +319,55 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 		},
 		Sessions: sessions, Controller: controller, Events: hub,
 	})
-	return &app{cfg: cfg, log: log, db: db, auth: authUC, handler: router, closers: closers}, nil
+	a := &app{
+		cfg: cfg, log: log, db: db, auth: authUC, handler: router, closers: closers,
+		consumers:    worker.NewConsumers(queue, jobs, workerLog),
+		scheduler:    worker.NewScheduler(workerLog, time.Now, worker.DefaultTasks(housekeeping, maintenanceUC)...),
+		housekeeping: housekeeping,
+	}
+	if cfg.Demo {
+		a.seeder = usecases.NewDemoSeedUseCase(authUC, transferUC, cfg.DemoPassword.Reveal())
+	}
+	return a, nil
+}
+
+// jobRunner une los casos de uso que procesan las colas (in.JobRunner).
+type jobRunner struct {
+	attachments *usecases.AttachmentUseCase
+	transfer    *usecases.TransferUseCase
+}
+
+func (j *jobRunner) GenerateThumbnail(ctx context.Context, job dto.ThumbnailJob) error {
+	return j.attachments.GenerateThumbnail(ctx, job)
+}
+
+func (j *jobRunner) RunExport(ctx context.Context, job dto.TransferJob) error {
+	return j.transfer.RunExport(ctx, job)
+}
+
+func (j *jobRunner) RunImport(ctx context.Context, job dto.TransferJob) error {
+	return j.transfer.RunImport(ctx, job)
+}
+
+// notifierPolicy traduce BRAVOHOME_NOTIFIER_* a la política SSRF.
+func notifierPolicy(cfg *config.Config) (security.NetPolicy, error) {
+	n := cfg.Notifier
+	allow, err := security.ParsePrefixes(n.AllowNets)
+	if err != nil {
+		return security.NetPolicy{}, fmt.Errorf("NOTIFIER_ALLOW_NETS: %w", err)
+	}
+	block, err := security.ParsePrefixes(n.BlockNets)
+	if err != nil {
+		return security.NetPolicy{}, fmt.Errorf("NOTIFIER_BLOCK_NETS: %w", err)
+	}
+	dns64, err := security.ParsePrefixes(n.DNS64Nets)
+	if err != nil {
+		return security.NetPolicy{}, fmt.Errorf("NOTIFIER_DNS64_NETS: %w", err)
+	}
+	return security.NetPolicy{
+		BlockLocalhost: n.BlockLocalhost, BlockLocalNets: n.BlockLocalNets, BlockBogonNets: n.BlockBogonNets,
+		BlockCloudMetadata: n.BlockCloudMetadata, AllowNets: allow, BlockNets: block, DNS64Nets: dns64,
+	}, nil
 }
 
 // newSearchEngine elige el motor de BRAVOHOME_SEARCH_DRIVER (ADR-006).
@@ -275,20 +395,26 @@ func ensureSQLiteDir(dsn string) error {
 }
 
 func runCommand(ctx context.Context, a *app, args []string) error {
-	switch args[0] {
-	case "reset-password":
-		if len(args) != 2 {
-			return errors.New("usage: bravohome reset-password EMAIL")
-		}
-		link, err := a.auth.IssueResetLink(ctx, args[1])
-		if err != nil {
-			return err
-		}
-		_, _ = fmt.Fprintln(os.Stdout, link)
-		return nil
-	default:
-		return fmt.Errorf("unknown command %q", args[0])
+	return cli.Run(ctx, args, a.auth, os.Stdout)
+}
+
+// startBackground ejecuta las tareas de arranque (Asset IDs, semilla demo) y
+// lanza workers y scheduler. La función devuelta espera a que terminen.
+func startBackground(ctx context.Context, a *app) (wait func()) {
+	if n, err := a.housekeeping.EnsureAllAssetIDs(ctx); err != nil {
+		a.log.Error().Err(err).Msg("ensure asset ids failed")
+	} else if n > 0 {
+		a.log.Info().Int("assigned", n).Msg("asset ids assigned")
 	}
+	if a.seeder != nil {
+		if err := a.seeder.SeedDemo(ctx); err != nil {
+			a.log.Error().Err(err).Msg("demo seed failed")
+		}
+	}
+	var wg sync.WaitGroup
+	wg.Go(func() { a.consumers.Run(ctx) })
+	wg.Go(func() { a.scheduler.Run(ctx) })
+	return wg.Wait
 }
 
 func serve(ctx context.Context, a *app) error {
@@ -302,6 +428,9 @@ func serve(ctx context.Context, a *app) error {
 		IdleTimeout:       cfg.Web.IdleTimeout,
 		MaxHeaderBytes:    1 << 20,
 	}
+	bgCtx, stopBackground := context.WithCancel(ctx)
+	waitBackground := startBackground(bgCtx, a)
+	defer func() { stopBackground(); waitBackground() }()
 	errc := make(chan error, 2)
 	go func() {
 		a.log.Info().Str("addr", srv.Addr).Str("version", version).Str("mode", cfg.Mode).

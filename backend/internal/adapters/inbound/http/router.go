@@ -34,6 +34,8 @@ type Config struct {
 	AuthLimiter mid.FailureLimiterConfig
 	// RegisterPerMinute es el límite de registerLimiter (5).
 	RegisterPerMinute int
+	// NotifierTestPerMinute es el límite de notifierTestLimiter (10).
+	NotifierTestPerMinute int
 
 	Sessions   in.SessionResolver
 	Controller *v1.Controller
@@ -79,6 +81,9 @@ func NewChains(sessions in.SessionResolver) Chains {
 func New(cfg Config) (chi.Router, Chains) {
 	if cfg.RegisterPerMinute <= 0 {
 		cfg.RegisterPerMinute = 5
+	}
+	if cfg.NotifierTestPerMinute <= 0 {
+		cfg.NotifierTestPerMinute = 10
 	}
 	cfg.AuthLimiter.Now = cfg.Now
 	r := chi.NewRouter()
@@ -131,6 +136,7 @@ func New(cfg Config) (chi.Router, Chains) {
 				r.With(chains.WS).Method(http.MethodGet, "/ws/events", cfg.Events)
 			}
 			mountCollection(r, chains, c)
+			mountPhase5(r, chains, c, mid.NewRateLimiter(cfg.NotifierTestPerMinute, time.Minute, cfg.Now).Handler)
 		})
 		api.NotFound(func(w http.ResponseWriter, r *http.Request) {
 			web.JSON(w, http.StatusNotFound, web.ErrorBody{Error: "not found"})
@@ -178,14 +184,18 @@ func mountCollection(r chi.Router, chains Chains, c *v1.Controller) {
 		})
 	})
 
-	r.Group(func(r chi.Router) {
-		r.Use(chains.User)
-		r.Route("/entities", func(r chi.Router) {
+	r.Route("/entities", func(r chi.Router) {
+		r.Group(func(r chi.Router) {
+			r.Use(chains.User)
 			r.Method(http.MethodGet, "/", h(c.HandleEntitiesList))
 			r.Method(http.MethodPost, "/", h(c.HandleEntityCreate))
 			r.Method(http.MethodGet, "/tree", h(c.HandleEntityTree))
 			r.Method(http.MethodGet, "/fields", h(c.HandleEntityFields))
 			r.Method(http.MethodGet, "/fields/values", h(c.HandleEntityFieldValues))
+			if c.Transfer != nil {
+				r.Method(http.MethodPost, "/import", h(c.HandleEntitiesImport))
+				r.Method(http.MethodGet, "/export", h(c.HandleEntitiesExport))
+			}
 			r.Route("/{id}", func(r chi.Router) {
 				r.Method(http.MethodGet, "/", h(c.HandleEntityGet))
 				r.Method(http.MethodPut, "/", h(c.HandleEntityUpdate))
@@ -195,8 +205,22 @@ func mountCollection(r chi.Router, chains Chains, c *v1.Controller) {
 				r.Method(http.MethodGet, "/path", h(c.HandleEntityPath))
 				r.Method(http.MethodGet, "/maintenance", h(c.HandleEntityMaintenanceList))
 				r.Method(http.MethodPost, "/maintenance", h(c.HandleEntityMaintenanceCreate))
+				if c.Attachments != nil {
+					r.Method(http.MethodPost, "/attachments", h(c.HandleAttachmentUpload))
+					r.Method(http.MethodPost, "/attachments/external", h(c.HandleAttachmentExternal))
+					r.Method(http.MethodPut, "/attachments/{attachment_id}", h(c.HandleAttachmentUpdate))
+					r.Method(http.MethodDelete, "/attachments/{attachment_id}", h(c.HandleAttachmentDelete))
+				}
 			})
 		})
+		if c.Attachments != nil {
+			// assetMW: admite también el token de rol attachments (<img src>).
+			r.With(chains.Asset).Method(http.MethodGet, "/{id}/attachments/{attachment_id}", h(c.HandleAttachmentGet))
+		}
+	})
+
+	r.Group(func(r chi.Router) {
+		r.Use(chains.User)
 		r.Method(http.MethodGet, "/assets/{id}", h(c.HandleAsset))
 
 		r.Method(http.MethodGet, "/entity-types", h(c.HandleEntityTypesList))
@@ -220,5 +244,45 @@ func mountCollection(r chi.Router, chains Chains, c *v1.Controller) {
 		r.Method(http.MethodGet, "/maintenance", h(c.HandleMaintenanceList))
 		r.Method(http.MethodPut, "/maintenance/{id}", h(c.HandleMaintenanceUpdate))
 		r.Method(http.MethodDelete, "/maintenance/{id}", h(c.HandleMaintenanceDelete))
+	})
+}
+
+// mountPhase5 monta backups, reportes, acciones y notifiers (secciones 4.3 C
+// y G). Las rutas solo se montan si el controlador tiene su caso de uso.
+func mountPhase5(r chi.Router, chains Chains, c *v1.Controller, notifierTestLimiter func(http.Handler) http.Handler) {
+	h := v1.H
+	if c.Transfer != nil {
+		r.Route("/group", func(r chi.Router) {
+			r.Use(chains.User)
+			r.Method(http.MethodPost, "/exports", h(c.HandleExportCreate))
+			r.Method(http.MethodGet, "/exports", h(c.HandleExportsList))
+			r.Method(http.MethodGet, "/exports/{id}", h(c.HandleExportGet))
+			r.Method(http.MethodGet, "/exports/{id}/download", h(c.HandleExportDownload))
+			r.Method(http.MethodDelete, "/exports/{id}", h(c.HandleExportDelete))
+			// Propietario comprobado en el handler y en el caso de uso.
+			r.Method(http.MethodPost, "/import", h(c.HandleGroupImport))
+		})
+		r.With(chains.User).Method(http.MethodGet, "/reporting/bill-of-materials", h(c.HandleBillOfMaterials))
+	}
+	if c.Actions != nil {
+		r.Route("/actions", func(r chi.Router) {
+			r.Group(func(r chi.Router) {
+				r.Use(chains.User)
+				r.Method(http.MethodPost, "/ensure-asset-ids", h(c.HandleActionEnsureAssetIDs))
+				r.Method(http.MethodPost, "/zero-item-time-fields", h(c.HandleActionZeroTimeFields))
+				r.Method(http.MethodPost, "/ensure-import-refs", h(c.HandleActionEnsureImportRefs))
+				r.Method(http.MethodPost, "/set-primary-photos", h(c.HandleActionSetPrimaryPhotos))
+				r.Method(http.MethodPost, "/create-missing-thumbnails", h(c.HandleActionCreateMissingThumbnails))
+			})
+			r.With(chains.Owner).Method(http.MethodPost, "/wipe-inventory", h(c.HandleActionWipeInventory))
+		})
+	}
+	r.Route("/notifiers", func(r chi.Router) {
+		r.Use(chains.User)
+		r.Method(http.MethodGet, "/", h(c.HandleNotifiersList))
+		r.Method(http.MethodPost, "/", h(c.HandleNotifierCreate))
+		r.With(notifierTestLimiter).Method(http.MethodPost, "/test", h(c.HandleNotifierTest))
+		r.Method(http.MethodPut, "/{id}", h(c.HandleNotifierUpdate))
+		r.Method(http.MethodDelete, "/{id}", h(c.HandleNotifierDelete))
 	})
 }

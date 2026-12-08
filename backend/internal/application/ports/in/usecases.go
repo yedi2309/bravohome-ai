@@ -112,15 +112,15 @@ type EntityUseCase interface {
 
 // TransferUseCase cubre CSV, backups ZIP y reportes (UC17).
 type TransferUseCase interface {
-	ImportCSV(ctx context.Context, actor dto.Actor, r io.Reader) (dto.ActionResult, error)
+	ImportCSV(ctx context.Context, actor dto.Actor, r io.Reader) (dto.ImportResult, error)
 	ExportCSV(ctx context.Context, actor dto.Actor, w io.Writer) error
 	BillOfMaterials(ctx context.Context, actor dto.Actor, w io.Writer) error
 
 	StartExport(ctx context.Context, actor dto.Actor) (dto.ExportOut, error)
-	StartImport(ctx context.Context, actor dto.Actor, zip io.Reader, size int64) (dto.ExportOut, error)
+	StartImport(ctx context.Context, actor dto.Actor, zip io.Reader) (dto.ExportOut, error)
 	ListJobs(ctx context.Context, actor dto.Actor) ([]dto.ExportOut, error)
 	GetJob(ctx context.Context, actor dto.Actor, id vo.ID) (dto.ExportOut, error)
-	DownloadExport(ctx context.Context, actor dto.Actor, id vo.ID) (io.ReadCloser, error)
+	DownloadExport(ctx context.Context, actor dto.Actor, id vo.ID) (dto.ExportDownload, io.ReadCloser, error)
 	DeleteJob(ctx context.Context, actor dto.Actor, id vo.ID) error
 }
 
@@ -129,7 +129,7 @@ type AttachmentUseCase interface {
 	Upload(ctx context.Context, actor dto.Actor, cmd dto.UploadAttachmentCmd, r io.Reader) (dto.AttachmentOut, error)
 	AddExternalLink(ctx context.Context, actor dto.Actor, entityID vo.ID, title, url string) (dto.AttachmentOut, error)
 	Open(ctx context.Context, actor dto.Actor, entityID, id vo.ID) (dto.AttachmentContent, io.ReadCloser, error)
-	Update(ctx context.Context, actor dto.Actor, entityID vo.ID, out dto.AttachmentOut) (dto.AttachmentOut, error)
+	Update(ctx context.Context, actor dto.Actor, cmd dto.UpdateAttachmentCmd) (dto.AttachmentOut, error)
 	Delete(ctx context.Context, actor dto.Actor, entityID, id vo.ID) error
 }
 
@@ -200,8 +200,26 @@ type ActionsUseCase interface {
 	WipeInventory(ctx context.Context, actor dto.Actor, opts dto.WipeOptions) (dto.ActionResult, error)
 }
 
+// JobRunner procesa los mensajes de las colas de trabajos asíncronos
+// (workers PubSub). Un error se registra; el mensaje no se reintenta porque
+// el estado del trabajo ya refleja el fallo.
+type JobRunner interface {
+	GenerateThumbnail(ctx context.Context, job dto.ThumbnailJob) error
+	RunExport(ctx context.Context, job dto.TransferJob) error
+	RunImport(ctx context.Context, job dto.TransferJob) error
+}
+
+// DemoSeeder crea la cuenta y los datos de ejemplo del modo demo.
+type DemoSeeder interface {
+	// SeedDemo es idempotente: si la cuenta demo ya existe no hace nada.
+	SeedDemo(ctx context.Context) error
+}
+
 // HousekeepingUseCase agrupa las tareas recurrentes del scheduler.
 type HousekeepingUseCase interface {
+	// EnsureAllAssetIDs asigna Asset ID a las entidades que no lo tienen en
+	// todas las colecciones (al arrancar).
+	EnsureAllAssetIDs(ctx context.Context) (int, error)
 	PurgeExpiredTokens(ctx context.Context, now time.Time) (int, error)
 	PurgeExpiredResets(ctx context.Context, now time.Time) (int, error)
 	PurgeExpiredInvitations(ctx context.Context, now time.Time) (int, error)

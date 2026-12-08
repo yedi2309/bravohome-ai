@@ -347,14 +347,7 @@ func replaceTemplateFields(ctx context.Context, c *gen.Client, templateID uuid.U
 	if len(fields) == 0 {
 		return nil
 	}
-	builders := make([]*gen.TemplateFieldCreate, len(fields))
-	for i, f := range fields {
-		builders[i] = c.TemplateField.Create().
-			SetID(newID(f.ID)).SetEntityTemplateID(templateID).SetName(f.Name).SetDescription(f.Description).
-			SetType(templatefield.Type(f.Type)).SetTextValue(f.TextValue).SetNumberValue(f.NumberValue).
-			SetBooleanValue(f.BooleanValue).SetNillableTimeValue(timePtr(f.TimeValue))
-	}
-	return mapErr(c.TemplateField.CreateBulk(builders...).Exec(ctx))
+	return mapErr(c.TemplateField.CreateBulk(templateFieldCreates(c, templateID, fields)...).Exec(ctx))
 }
 
 func (r *templateRepo) Create(ctx context.Context, t vo.TenantID, in taxonomy.EntityTemplate) (taxonomy.EntityTemplate, error) {
@@ -367,15 +360,7 @@ func (r *templateRepo) Create(ctx context.Context, t vo.TenantID, in taxonomy.En
 		if err := checkTemplateRefs(ctx, c, g, in); err != nil {
 			return err
 		}
-		err := c.EntityTemplate.Create().
-			SetID(id).SetGroupID(g).SetName(in.Name).SetDescription(in.Description).SetNotes(in.Notes).
-			SetDefaultQuantity(in.DefaultQuantity).SetDefaultInsured(in.DefaultInsured).
-			SetDefaultName(in.DefaultName).SetDefaultDescription(in.DefaultDescription).
-			SetDefaultManufacturer(in.DefaultManufacturer).SetDefaultModelNumber(in.DefaultModelNumber).
-			SetDefaultLifetimeWarranty(in.DefaultLifetimeWarranty).SetDefaultWarrantyDetails(in.DefaultWarrantyDetails).
-			SetIncludeWarrantyFields(in.IncludeWarrantyFields).SetIncludePurchaseFields(in.IncludePurchaseFields).
-			SetIncludeSoldFields(in.IncludeSoldFields).SetDefaultTagIds(toUUIDs(unique(in.DefaultTagIDs))).
-			SetNillableLocationID(toUUIDPtr(in.DefaultLocationID)).Exec(ctx)
+		err := templateCreate(c, g, id, in).Exec(ctx)
 		if err != nil {
 			return mapErr(err)
 		}

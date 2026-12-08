@@ -69,15 +69,15 @@ flowchart LR
 | T-05 | OIDC | **S** | CSRF de login, reproducción de código | PKCE S256, `state`, `nonce` en cookies `HttpOnly`, verificación de firma | T1078 | Integración con IdP simulado |
 | T-06 | Recursos por colección | **T** Manipulación / **I** Divulgación | BOLA: acceso a otra colección cambiando IDs o `X-Tenant` | `tenantID` obligatorio en cada puerto, `mwTenant`, `404` en recursos ajenos | T1190 | RNF-02 |
 | T-07 | DTOs de entrada | **T** | Asignación masiva (`is_superuser`, `group_id`) | DTOs explícitos, `DisallowUnknownFields`, validator v10 | T1190 | Tests de handlers |
-| T-08 | Importación ZIP | **T** | Zip Slip y Zip Bomb | `filepath.Clean`, rechazo de `..` y symlinks, límite de ratio y tamaño | T1190 | Fuzzing + HU-08 |
-| T-09 | Importación y exportación CSV | **T** | Inyección de fórmulas | Prefijo `'` en celdas que empiezan por `= + - @ \t \r` | T1190 | HU-10 |
+| T-08 | Importación ZIP | **T** | Zip Slip y Zip Bomb | Lista blanca anclada de nombres de entrada (sin `..`, rutas absolutas ni barras invertidas), rechazo de symlinks y duplicados, límites de tamaño, de entradas y de ratio 200:1, rutas de blob validadas en el remapeo y en el adaptador, BLAKE3 verificado (ADR-014) | T1190 | `FuzzBackupOpen`, `FuzzRemap`, `TestBackupRejectsMaliciousArchives`, HU-08 |
+| T-09 | Importación y exportación CSV | **T** | Inyección de fórmulas | Prefijo `'` en celdas que empiezan por `= + - @ \t \r` | T1190 | `TestCSVRoundTrip`, `FuzzCSVRead`, HU-10 |
 | T-10 | Subida de SVG e iconos | **T** | XSS almacenado vía SVG | Sanitizador SVG, CSP `sandbox`, `Content-Disposition` seguro | T1190 | Fuzzing del sanitizador |
 | T-11 | Comando de impresión | **E** Elevación | Inyección de comandos en `PRINT_COMMAND` | `exec.Command(bin, args...)` sin shell, argumentos tokenizados, timeout 60 s | T1059 | Test con metacaracteres |
-| T-12 | Notifiers, imágenes de IA, Meilisearch | **I** / **E** | SSRF hacia redes internas o metadatos cloud | `publicOnlyDialer` y RedirectGuard, DNS64/NAT64, TLS obligatorio a Meilisearch | T1190 | RNF-05 |
+| T-12 | Notifiers, imágenes de IA, Meilisearch | **I** / **E** | SSRF hacia redes internas o metadatos cloud | `publicOnlyDialer` y RedirectGuard, DNS64/NAT64, TLS obligatorio a Meilisearch; Shoutrrr recibe el cliente y el dialer guardados y rechaza los servicios sin inyección | T1190 | RNF-05, `TestNotifiersAndSSRF` |
 | T-13 | IA (Gemini, Vision, sidecar) | **T** | Inyección de prompt que altera datos | Texto delimitado, JSON estricto, revisión humana obligatoria | — (LLM01) | RNF-07 |
 | T-14 | IA | **I** | Fuga de datos de otras colecciones o secretos al proveedor | Solo descripción y etiquetas de la colección activa | — (LLM02) | Revisión de código + test |
 | T-15 | IA y endpoints costosos | **D** Denegación | Consumo ilimitado y coste | Rate limit por usuario, prompt ≤ 2.000 caracteres, timeouts | — (LLM10) | Test del limitador |
-| T-16 | Subidas y render | **D** | Ficheros enormes, imágenes de 100 megapíxeles | `MaxBodySizeByPath`, límite de 10.000 px, 500 ítems por render | T1499 | Tests de límites |
+| T-16 | Subidas y render | **D** | Ficheros enormes, imágenes de 100 megapíxeles | `MaxBodySizeByPath`, límite de 10.000 px por lado y 64 Mpx comprobado antes de decodificar, 500 ítems por render | T1499 | `TestThumbnailRejectsHugeDimensionsWithoutDecoding`, `413` en subidas |
 | T-17 | Base de datos, logs, entorno | **I** | Exposición de secretos | Hash de tokens, HMAC con pepper, `_FILE`, redacción `[REDACTED]`, gitleaks | T1552 | RNF-08 |
 | T-18 | Wipe inventory, borrar colección | **T** / **D** | Destrucción de datos por miembro malicioso o sesión robada | `ownerMW` + comprobación en caso de uso, confirmación, bloqueo en demo, backups | T1485 | HU-09 |
 | T-19 | Auditoría | **R** Repudio | Acciones críticas sin rastro | `SecurityAuditLogger` con actor, colección y resultado, sin PII | — | RNF-09 |
@@ -85,6 +85,7 @@ flowchart LR
 | T-21 | Contenedor | **E** | Ejecución de shell tras un compromiso | Distroless sin shell, usuario 65532, rootfs de solo lectura, `cap_drop: ALL` | T1059 | RNF-15 |
 | T-22 | Sidecar proxy | **T** / **I** | Abuso del proxy para alcanzar otros hosts | Destino fijo `BRAVOHOME_URL`, sin proxy abierto, gate de sesión en `/__ai/fill` | T1090 | `node:test` |
 | T-23 | WebSocket | **I** | Recibir eventos de otra colección | Difusión filtrada por GID de la sesión | T1190 | Test del hub |
+| T-24 | Adjuntos servidos | **T** | XSS almacenado con un HTML o SVG que dice ser una imagen | Tipo MIME por contenido (`media.ResolveMime`), `inline` solo para imágenes raster y PDF, CSP `sandbox` en toda descarga | T1190 | `TestAttachmentsUploadThumbnailAndSafeServing` |
 
 ## 4. Riesgos residuales aceptados
 

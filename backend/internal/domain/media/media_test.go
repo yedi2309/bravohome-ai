@@ -119,3 +119,22 @@ func TestIconAndFetchedImageRules(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveMime(t *testing.T) {
+	cases := []struct{ sniffed, declared, want string }{
+		{"image/jpeg", "text/html", "image/jpeg"},                                 // manda el contenido
+		{"text/html; charset=utf-8", "image/png", "text/html"},                    // HTML disfrazado de imagen
+		{"application/octet-stream", "image/heic", "image/heic"},                  // formato no detectable
+		{"application/octet-stream", "image/svg+xml", "application/octet-stream"}, // ejecutable
+		{"application/octet-stream", "text/html", "application/octet-stream"},
+		{"application/octet-stream", "image/png", "application/octet-stream"}, // una imagen real se detectaría
+		{"application/octet-stream", "application/zip", "application/zip"},
+		{"application/octet-stream", "", "application/octet-stream"},
+		{"", "garbage", "application/octet-stream"},
+	}
+	for _, c := range cases {
+		if got := media.ResolveMime(c.sniffed, c.declared); got != c.want {
+			t.Errorf("ResolveMime(%q, %q) = %q, want %q", c.sniffed, c.declared, got, c.want)
+		}
+	}
+}

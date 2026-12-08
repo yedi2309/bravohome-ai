@@ -14,6 +14,7 @@ Este repositorio contiene el TFM **BravoHome**: inventario doméstico y profesio
 ## Stack Tecnológico y Versiones
 
 - **Backend:** Go 1.27 (`CGO_ENABLED=0`), Chi v5, Ent v0.14, Goose v3, validator v10, zerolog, OpenTelemetry.
+- **Ficheros y trabajos:** gocloud.dev (blob `file`/`mem`, PubSub `mem`), BLAKE3 (`zeebo/blake3`), `x/image` y `gen2brain` (AVIF, HEIC, JPEG XL sin CGO), Shoutrrr 0.26 y `net/smtp`.
 - **Base de datos:** SQLite3 (`modernc.org/sqlite`, WAL, `bh_fold`) y PostgreSQL (`pgx/v5`), siempre ambas.
 - **Frontend:** Nuxt 4.4 (`ssr: false`), Vue 3.5, Pinia 3, Tailwind 3.4, shadcn-vue 2.2 / Reka UI 2.7, TypeScript 5.9, pnpm 10.28.
 - **Sidecar:** Node 22 Alpine sin dependencias npm.
@@ -72,6 +73,16 @@ Todo repositorio nuevo debe comprobar sus referencias dentro de la colección (`
 - Los clientes HTTP hacia URLs de terceros se crean con `security.NewGuard(...).HTTPClient(...)`.
 - Los tests de pila completa van en `backend/internal/integration`; decisiones en el ADR-012.
 - Toda mutación de datos de colección publica su tema en `out.EventPublisher` (`entity.mutation`, `tag.mutation`...) después de confirmar la transacción: el hub WebSocket y Meilisearch dependen de ello (ADR-013).
+- Las subidas multipart usan `formFile`/`cleanupForm` de `v1/attachments.go`; el tamaño lo acota `mid.MaxBodySize`. Las rutas que mueven ficheros grandes amplían sus plazos con `extendDeadlines`, nunca el servidor entero.
+
+## Ficheros, Backups y Trabajos Asíncronos
+
+- Las claves de blob se construyen solo con `transfer.DocumentKey`, `IconKey`, `ExportKey` e `ImportKey` (`<gid>/...`). Nunca a partir de nombres o rutas del cliente.
+- El tipo MIME de un fichero subido lo decide `media.ResolveMime` (contenido antes que cabecera). Los adjuntos se sirven con `Content-Security-Policy: sandbox`, e `inline` solo si `media.IsInlineSafe`.
+- Quien borre adjuntos o entidades libera los blobs huérfanos con `collectGarbage` o `gcBlobs`, que comprueban `CountByPath` antes de borrar.
+- Cambiar el formato del backup (`reporting/wire.go`, las tablas de `transfer.Tables`) exige subir `transfer.SchemaVersion` y mantener los tests de ida y vuelta y anti Zip Slip.
+- Los trabajos largos se encolan con `out.JobQueue` y los procesa `in.JobRunner` desde `adapters/inbound/worker`. Deben ser idempotentes: un mensaje repetido no puede duplicar efectos. Las colas nuevas se abren en `pubsub.OpenQueue` al arrancar.
+- Los envíos a URLs que configura el usuario (notifiers) pasan por `out.NotificationSender`. El adaptador Shoutrrr inyecta la guardia SSRF y rechaza los servicios que no la admiten.
 
 ## Flujo de Trabajo
 

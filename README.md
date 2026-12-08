@@ -3,7 +3,7 @@
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
-> **Estado:** Fase 4 completada (casos de uso core, búsqueda dual y tiempo real). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+> **Estado:** Fase 5 completada (adjuntos, CSV, backups ZIP, notificaciones y workers). Ver [plan de fases](#8-estado-del-proyecto-por-fases).
 
 ---
 
@@ -28,7 +28,8 @@
 | **Backend** | Go 1.27, Chi v5, Ent ORM, Goose, OpenTelemetry, zerolog |
 | **Persistencia** | SQLite3 (modernc, WAL, sin CGO) o PostgreSQL 16+ (pgx v5) |
 | **Búsqueda** | Motor SQL nativo o Meilisearch |
-| **Almacenamiento y eventos** | gocloud.dev (local, S3, GCS, Azure) y PubSub (memoria, NATS, Kafka, SQS…) |
+| **Almacenamiento y eventos** | gocloud.dev: blobs locales o en memoria y PubSub en memoria; S3, GCS, Azure y colas externas en la Fase 9 ([ADR-014](docs/adr/014-adjuntos-backups-y-workers.md)) |
+| **Ficheros y notificaciones** | BLAKE3, miniaturas sin CGO (JPEG, PNG, WebP, AVIF, HEIC, JPEG XL), Shoutrrr y SMTP |
 | **Frontend** | Nuxt 4 (SPA), Vue 3.5, Pinia, Tailwind CSS, shadcn-vue / Reka UI, Fabric.js v7 |
 | **Diseño** | Apple Liquid Glass (iOS 26 / macOS Tahoe), temas Light Glass y Dark Glass |
 | **IA** | Google Gemini (con Google Search) y Google Cloud Vision |
@@ -87,6 +88,7 @@ task go:test        # unitarias e integración del backend (-race si hay CGO) co
 task go:test:arch   # regla de dependencias de Clean Architecture
 task db:postgres    # PostgreSQL 16 local sin Docker (en otra terminal)
 task go:test:postgres  # persistencia contra SQLite y PostgreSQL
+task go:fuzz        # fuzzing corto de CSV, ZIP, EXIF, remapeo de backups y otros parsers
 task ui:check       # typecheck, lint y Vitest del frontend
 task test:ci        # gate completo de CI en local
 task test:e2e       # Playwright end-to-end
@@ -132,8 +134,9 @@ El diseño completo, con diagramas UML, está en [docs/design-doc.md](docs/desig
 - **Catalogación con IA.** "Get info with AI" busca el producto con Gemini y Google Search. "Picture to AI" lo identifica a partir de una foto con Cloud Vision. Siempre hay revisión humana antes de guardar.
 - **Etiquetado.** Editor visual Fabric.js a escala física, 17 placeholders, 7 formatos de código de barras, impresión PDF/PNG, por comando y por Bluetooth.
 - **Colaboración en tiempo real.** Las colecciones se comparten con roles `owner` y `user`, y los cambios se propagan por WebSocket.
-- **Datos portables.** Importación y exportación CSV y backups ZIP restaurables.
-- **Mantenimiento.** Tareas programadas con notificaciones diarias vía Shoutrrr o SMTP.
+- **Adjuntos.** Fotos, manuales, garantías y recibos deduplicados por contenido (BLAKE3), con miniaturas que respetan la orientación EXIF. Solo las imágenes y los PDF se muestran en el navegador; el resto se descarga.
+- **Datos portables.** Importación y exportación CSV `BH.*` protegida contra *formula injection*, lista de materiales valorada y backups ZIP restaurables en otra colección, con defensas contra Zip Slip y Zip Bomb.
+- **Mantenimiento.** Tareas programadas con notificaciones diarias a las 08:00 vía Shoutrrr (con protección SSRF) y acciones de mantenimiento de la colección, incluido el borrado total (solo el propietario).
 
 Los requisitos detallados están en [docs/user-stories.md](docs/user-stories.md).
 
@@ -167,7 +170,7 @@ Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arranca
 | 2 | Persistencia y migraciones duales | ✅ Completada |
 | 3 | Seguridad, configuración, multi-tenancy y auditoría | ✅ Completada |
 | 4 | Casos de uso core, búsqueda dual y tiempo real | ✅ Completada |
-| 5 | Adjuntos, CSV, backups ZIP y workers | ⏳ Pendiente |
+| 5 | Adjuntos, CSV, backups ZIP y workers | ✅ Completada |
 | 6 | Etiquetas e integraciones externas | ⏳ Pendiente |
 | 7 | OpenAPI y base del frontend | ⏳ Pendiente |
 | 8 | Vistas y módulos especializados | ⏳ Pendiente |

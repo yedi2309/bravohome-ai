@@ -13,6 +13,10 @@ var errTenantRequired = domain.ErrForbidden
 // configurado (p. ej. el envío de notificaciones). HTTP lo traduce a 503.
 var ErrFeatureUnavailable = errors.New("feature is not available")
 
+// ErrDeliveryFailed indica que un servicio externo (notifier) no aceptó el
+// mensaje. HTTP lo traduce a 502 sin detalles del destino.
+var ErrDeliveryFailed = errors.New("notification could not be delivered")
+
 // memberOf exige un actor completo con token de rol user (no attachments).
 func memberOf(actor interface {
 	Validate() error
