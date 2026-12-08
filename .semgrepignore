@@ -1,0 +1,10 @@
+# Código generado y dependencias (no se edita a mano).
+backend/internal/adapters/outbound/persistence/ent/gen/
+backend/internal/adapters/inbound/http/apidocs/openapi.json
+backend/internal/adapters/inbound/http/static/public/
+frontend/adapters/api/types/data-contracts.ts
+docs/api/
+**/node_modules/
+**/.nuxt/
+**/.output/
+**/testdata/

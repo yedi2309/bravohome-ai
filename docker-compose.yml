@@ -1,0 +1,130 @@
+# BravoHome — pila completa endurecida (secciones 2.7, 7.3 y 8.5, ADR-018).
+#
+#   cp .env.example .env     # y rellenar BRAVOHOME_AUTH_API_KEY_PEPPER (>= 32 bytes)
+#   docker compose up -d --build                          # BravoHome + sidecar IA
+#   docker compose --profile postgres up -d               # + PostgreSQL 16
+#   docker compose --profile meilisearch up -d            # + Meilisearch
+#
+# Puertos:
+#   - 7746: bravohome-ai, la entrada para los navegadores (proxy + IA).
+#   - 7745: BravoHome directo, publicado solo en 127.0.0.1 (salud, scripts
+#     locales). Con BRAVOHOME_OPTIONS_TRUST_PROXY=true el backend confía en
+#     X-Forwarded-*, así que no debe quedar expuesto a la red sin el proxy.
+#     Sin el sidecar: quitar el servicio bravohome-ai, publicar "7745:7745" y
+#     poner TRUST_PROXY=false.
+name: bravohome
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+services:
+  bravohome:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.hardened
+      args:
+        VERSION: ${BRAVOHOME_VERSION:-dev}
+    image: bravohome:local
+    user: "65532:65532"
+    ports:
+      - "127.0.0.1:7745:7745"
+    environment:
+      BRAVOHOME_MODE: production
+      BRAVOHOME_AUTH_API_KEY_PEPPER: ${BRAVOHOME_AUTH_API_KEY_PEPPER:?define BRAVOHOME_AUTH_API_KEY_PEPPER en .env (openssl rand -base64 48)}
+      BRAVOHOME_OPTIONS_TRUST_PROXY: "true"
+      BRAVOHOME_OPTIONS_ALLOW_REGISTRATION: ${BRAVOHOME_OPTIONS_ALLOW_REGISTRATION:-true}
+      BRAVOHOME_DEMO: ${BRAVOHOME_DEMO:-false}
+      BRAVOHOME_LOG_LEVEL: ${BRAVOHOME_LOG_LEVEL:-info}
+      BRAVOHOME_DATABASE_DRIVER: ${BRAVOHOME_DATABASE_DRIVER:-sqlite3}
+      BRAVOHOME_DATABASE_HOST: ${BRAVOHOME_DATABASE_HOST:-postgres}
+      BRAVOHOME_DATABASE_USERNAME: ${BRAVOHOME_DATABASE_USERNAME:-bravohome}
+      BRAVOHOME_DATABASE_PASSWORD: ${BRAVOHOME_DATABASE_PASSWORD:-}
+      BRAVOHOME_DATABASE_DATABASE: ${BRAVOHOME_DATABASE_DATABASE:-bravohome}
+      BRAVOHOME_DATABASE_SSL_MODE: ${BRAVOHOME_DATABASE_SSL_MODE:-disable}
+      BRAVOHOME_SEARCH_DRIVER: ${BRAVOHOME_SEARCH_DRIVER:-database}
+      BRAVOHOME_SEARCH_MEILISEARCH_HOST: ${BRAVOHOME_SEARCH_MEILISEARCH_HOST:-http://meilisearch:7700}
+      BRAVOHOME_SEARCH_MEILISEARCH_API_KEY: ${MEILI_MASTER_KEY:-}
+    volumes:
+      - bravohome-data:/data
+    tmpfs:
+      - /tmp:size=256m,mode=1777,uid=65532,gid=65532
+    pids_limit: 256
+    mem_limit: 1g
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "/app/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  bravohome-ai:
+    <<: *hardening
+    build: ./bravohome-ai
+    image: bravohome-ai:local
+    user: "1000:1000"
+    ports:
+      - "7746:8080"
+    environment:
+      BRAVOHOME_URL: http://bravohome:7745
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      AI_COUNTRY: ${AI_COUNTRY:-Spain}
+      AI_CURRENCY: ${AI_CURRENCY:-EUR}
+      AI_PREFERRED_SHOP: ${AI_PREFERRED_SHOP:-amazon.es}
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      bravohome:
+        condition: service_healthy
+
+  postgres:
+    <<: *hardening
+    profiles: [postgres]
+    image: postgres:16-alpine@sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf
+    environment:
+      POSTGRES_USER: ${BRAVOHOME_DATABASE_USERNAME:-bravohome}
+      POSTGRES_PASSWORD: ${BRAVOHOME_DATABASE_PASSWORD:-}  # obligatoria con el perfil postgres
+      POSTGRES_DB: ${BRAVOHOME_DATABASE_DATABASE:-bravohome}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+    # postgres necesita cambiar de usuario y ajustar permisos al arrancar.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    pids_limit: 256
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  meilisearch:
+    <<: *hardening
+    profiles: [meilisearch]
+    image: getmeili/meilisearch:v1.22@sha256:14ef9f50add5243fb8dfd13b60df82a76f3c653f0f03b8fee7b5464ab2f0f303
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-}  # obligatoria (>= 16 bytes) con el perfil meilisearch
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meili-data:/meili_data
+    tmpfs:
+      - /tmp
+    pids_limit: 256
+    mem_limit: 1g
+
+volumes:
+  bravohome-data:
+  postgres-data:
+  meili-data:

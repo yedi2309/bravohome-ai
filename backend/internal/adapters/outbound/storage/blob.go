@@ -14,8 +14,11 @@ import (
 	"strings"
 
 	"gocloud.dev/blob"
+	_ "gocloud.dev/blob/azureblob" // registra azblob:// (Fase 9, ADR-018)
 	"gocloud.dev/blob/fileblob"
+	_ "gocloud.dev/blob/gcsblob" // registra gs://
 	_ "gocloud.dev/blob/memblob" // registra mem://
+	_ "gocloud.dev/blob/s3blob"  // registra s3:// (AWS, MinIO, R2...)
 	"gocloud.dev/gcerrors"
 
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/ports/out"
@@ -36,8 +39,9 @@ var _ out.BlobStore = (*GoCloudBlobAdapter)(nil)
 //
 // Con file:// el prefijo es un directorio relativo a la ruta del bucket
 // ("file:///./" + ".data" = ./.data), que se crea si no existe. Con otros
-// esquemas (mem://) es un prefijo de clave. Los drivers cloud (s3, gs,
-// azblob) se registran en la Fase 9 junto con sus pruebas (ADR-014).
+// esquemas (mem://, s3://, gs://, azblob://) es un prefijo de clave. Las
+// credenciales de los drivers cloud vienen de su cadena estándar (variables
+// AWS_*, GOOGLE_APPLICATION_CREDENTIALS, AZURE_*), nunca de la URL (ADR-018).
 func Open(ctx context.Context, connString, prefix string) (*GoCloudBlobAdapter, error) {
 	u, err := url.Parse(connString)
 	if err != nil {

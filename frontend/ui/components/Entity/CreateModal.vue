@@ -267,7 +267,7 @@ async function submit(another: boolean) {
       </p>
       <div class="sm:col-span-2">
         <span class="mb-1.5 block px-1 text-sm font-medium">{{ t('photos.title') }}</span>
-        <PhotoUploader v-model="photos" />
+        <PhotoUploader v-model="photos" input-id="photo-uploader" />
       </div>
     </form>
 

@@ -3,7 +3,7 @@
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
-> **Estado:** Fase 8 completada: las vistas de la SPA, el editor de etiquetas, los escáneres, el driver BLE y la SPA embebida en el binario, con E2E de Playwright. Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+> **Estado:** Fase 9 completada: el sidecar `bravohome-ai`, las tres imágenes Docker, el `docker-compose.yml` endurecido y el pipeline DevSecOps completo. Ver [plan de fases](#8-estado-del-proyecto-por-fases).
 
 ---
 
@@ -28,14 +28,14 @@
 | **Backend** | Go 1.27, Chi v5, Ent ORM, Goose, OpenTelemetry, zerolog |
 | **Persistencia** | SQLite3 (modernc, WAL, sin CGO) o PostgreSQL 16+ (pgx v5) |
 | **Búsqueda** | Motor SQL nativo o Meilisearch |
-| **Almacenamiento y eventos** | gocloud.dev: blobs locales o en memoria y PubSub en memoria; S3, GCS, Azure y colas externas en la Fase 9 ([ADR-014](docs/adr/014-adjuntos-backups-y-workers.md)) |
+| **Almacenamiento y eventos** | gocloud.dev: blobs en disco, memoria, S3 (o compatible), GCS y Azure Blob; colas en memoria, NATS y SQS ([ADR-014](docs/adr/014-adjuntos-backups-y-workers.md), [ADR-018](docs/adr/018-sidecar-docker-y-devsecops.md)) |
 | **Ficheros y notificaciones** | BLAKE3, miniaturas sin CGO (JPEG, PNG, WebP, AVIF, HEIC, JPEG XL), Shoutrrr y SMTP |
 | **Etiquetas** | Render de Fabric.js a PNG y PDF (fpdf), 7 formatos de código (boombuler/barcode), QR con logo e impresión por comando sin shell ([ADR-015](docs/adr/015-etiquetas-e-integraciones-externas.md)) |
 | **Frontend** | Nuxt 4 (SPA), Vue 3.5, Pinia, Tailwind CSS, shadcn-vue / Reka UI, vue-i18n (ICU), PWA, Fabric.js v7 |
 | **Contrato API** | OpenAPI 3.1 (swag v2) normalizado y tipos TypeScript generados por `typegen`; Swagger UI en `/swagger/` ([ADR-016](docs/adr/016-openapi-y-base-del-frontend.md)) |
 | **Diseño** | Apple Liquid Glass (iOS 26 / macOS Tahoe): Light Glass, Dark Glass y 29 temas HSL, todos con contraste WCAG AA verificado |
 | **IA** | Google Gemini (con Google Search) y Google Cloud Vision |
-| **Sidecar** | Node.js 22 sin dependencias |
+| **Sidecar** | Node.js 22 sin dependencias: proxy HTTP/WS con inyección de `inject.js` y guardia SSRF propia |
 | **Testing y calidad** | `go test` con `-race` y fuzzing, Vitest, Playwright, golangci-lint (gosec), Semgrep |
 | **DevSecOps** | Docker multi-stage (distroless), GitHub Actions, gitleaks, govulncheck, Syft, Trivy, Cosign, OWASP ZAP |
 
@@ -78,10 +78,12 @@ Las decisiones de stack están justificadas en [docs/adr/](docs/adr/README.md).
    task go:run
    task ui:dev
    ```
-6. **Levantar la pila completa con Docker.**
+6. **Levantar la pila completa con Docker.** BravoHome queda en `127.0.0.1:7745` y el sidecar de IA, que es la entrada para los navegadores, en `:7746`. Añade `GEMINI_API_KEY` al `.env` para activar el botón de IA del sidecar.
    ```bash
-   task docker:up
+   task docker:up      # docker compose up -d --build (imagen hardened distroless)
+   docker compose --profile postgres --profile meilisearch up -d   # opcional
    ```
+   Sin el sidecar, publica `7745:7745` y pon `BRAVOHOME_OPTIONS_TRUST_PROXY=false`: con `true` el backend confía en `X-Forwarded-*` y no debe quedar expuesto sin proxy ([ADR-018](docs/adr/018-sidecar-docker-y-devsecops.md)).
 
 ### Ejecución de pruebas
 
@@ -97,7 +99,14 @@ task ui:check       # typecheck, lint (regla de capas) y Vitest del frontend
 task test:ci        # gate completo de CI en local
 task build          # SPA (nuxt generate) + binario único con la SPA embebida
 task test:e2e       # Playwright E2E (BRAVOHOME_E2E_URL o BRAVOHOME_E2E_BINARY; instancia sin modo demo)
+task ai:test        # node:test del sidecar bravohome-ai
+task go:test:cloud  # drivers S3 y NATS (BRAVOHOME_TEST_S3_URL, NATS_SERVER_URL)
+task docker:check   # las etapas de build de los 3 Dockerfiles son idénticas
+task docker:build   # imagen local (VARIANT=hardened|rootless|standard)
+task docker:scan    # Trivy HIGH/CRITICAL + SBOM Syft de la imagen hardened
 ```
+
+El pipeline de CI (`.github/workflows/ci.yml`) añade Semgrep, fuzzing de 60 s por objetivo, `pnpm audit`, Trivy de las 4 imágenes, build amd64/arm64/arm/v7, OWASP ZAP (baseline y API) y, en `main`, la publicación en GHCR con firma Cosign, SBOM y provenance SLSA.
 
 ### Notas para el entorno de desarrollo
 
@@ -179,7 +188,7 @@ Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arranca
 | 6 | Etiquetas e integraciones externas | ✅ Completada |
 | 7 | OpenAPI y base del frontend | ✅ Completada |
 | 8 | Vistas y módulos especializados | ✅ Completada |
-| 9 | Sidecar, Docker y DevSecOps | ⏳ Pendiente |
+| 9 | Sidecar, Docker y DevSecOps | ✅ Completada |
 | 10 | Aceptación final y entregables | ⏳ Pendiente |
 
 Seguridad: ver [SECURITY.md](SECURITY.md) y [docs/threat-model.md](docs/threat-model.md).

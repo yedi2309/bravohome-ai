@@ -39,7 +39,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-25** | — | Sincronización en tiempo real entre pestañas y miembros por WebSocket. | **Should** | 4, 7 | Integración del hub filtrando por colección. | 🟡 |
 | **RF-26** | — | Estadísticas de la colección (totales, valor, evolución de precio, por ubicación y etiqueta). | **Should** | 4 | Integración `/groups/statistics*`. | ✅ |
 | **RF-27** | — | Iconos de ubicación desde Iconify o subidos, sanitizados. | **Could** | 6 | Integración de subida e Iconify con saneado SVG; fuzzing del sanitizador; aislamiento por colección. | ✅ |
-| **RF-28** | — | Sidecar `bravohome-ai` que añade IA a una instancia existente. | **Could** | 9 | `node:test` del proxy y de `/__ai/fill`. | ⏳ |
+| **RF-28** | — | Sidecar `bravohome-ai` que añade IA a una instancia existente. | **Could** | 9 | 43 tests `node:test` (proxy HTTP/WS, inyección, `/__ai/fill`, guardia SSRF, prompt y salida del modelo) y E2E `sidecar.spec.ts` que rellena el modal real a través del proxy. | ✅ |
 | **RF-29** | — | Modo demo con datos de ejemplo. | **Should** | 5 | Arranque con `BRAVOHOME_DEMO=true`. | ✅ |
 | **RF-30** | — | Aplicación instalable (PWA) con interfaz en varios idiomas. | **Should** | 7 | Auditoría Lighthouse PWA; tests de i18n. Fase 7: manifiesto, service worker y `es`/`en` con ICU (`adapters.spec.ts`); faltan Lighthouse y los 42 locales restantes. | 🟡 |
 
@@ -51,17 +51,17 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RNF-02** | Seguridad (API1 BOLA) | Ningún usuario accede a datos de una colección a la que no pertenece. | **Must** | Tests negativos cross-tenant en todos los recursos. | 🟡 |
 | **RNF-03** | Seguridad (ASVS V2) | Contraseñas Argon2id, comparación en tiempo constante e igualación temporal ante usuarios inexistentes. | **Must** | Unitarios del hasher y test de enumeración. | ✅ |
 | **RNF-04** | Seguridad (T1110) | Límite de intentos en login y recuperación: 5 por minuto con backoff de 10 s a 5 min. | **Must** | Test que espera `429` con `Retry-After`. | ✅ |
-| **RNF-05** | Seguridad (API7 SSRF) | Bloqueo de loopback, redes privadas, bogons, metadatos cloud y prefijos DNS64 en toda petición saliente a URLs de terceros. | **Must** | Tests negativos en notifiers, IA y sidecar. | 🟡 |
+| **RNF-05** | Seguridad (API7 SSRF) | Bloqueo de loopback, redes privadas, bogons, metadatos cloud y prefijos DNS64 en toda petición saliente a URLs de terceros. | **Must** | Tests negativos en notifiers, IA y sidecar (`bravohome-ai/test/ssrf.test.js`: DNS64, metadatos, IPv4 mapeada, resolución y redirecciones). | ✅ |
 | **RNF-06** | Seguridad (A03) | Sanitización SVG, neutralización CSV, anti Zip Slip y Zip Bomb, comandos sin shell. | **Must** | Fuzzing y tests negativos. | ✅ |
 | **RNF-07** | Seguridad (LLM Top 10) | Prompts delimitados, salida JSON estricta, revisión humana obligatoria y límites de consumo. | **Must** | Fuzzing del parser JSON de IA, test de delimitadores del prompt y del `aiLimiter` por usuario. | ✅ |
 | **RNF-08** | Seguridad (config) | El servidor no arranca si el pepper de API keys tiene menos de 32 bytes; los secretos se redactan. | **Must** | Test de arranque y de serialización. | ✅ |
 | **RNF-09** | Auditoría (NIST CSF Detect) | Eventos de seguridad estructurados sin secretos ni PII. | **Must** | Tests de emisión de eventos. | 🟡 |
-| **RNF-10** | Portabilidad | Binario estático `CGO_ENABLED=0` para amd64, arm64 y arm, con SPA embebida. | **Must** | Build multiplataforma en CI. Fase 8: SPA embebida con `//go:embed` y servida con CSP por hash (`static_test.go`); falta el build multiplataforma (Fase 9). | 🟡 |
+| **RNF-10** | Portabilidad | Binario estático `CGO_ENABLED=0` para amd64, arm64 y arm, con SPA embebida. | **Must** | SPA embebida con `//go:embed` y CSP por hash (`static_test.go`); build `-tags nodynamic` para linux/amd64, arm64 y arm verificado en local; job `multiarch` de CI con buildx. | ✅ |
 | **RNF-11** | Persistencia | Funcionalidad idéntica con SQLite3 y PostgreSQL. | **Must** | Suite de integración contra ambos motores. | ✅ |
 | **RNF-12** | Rendimiento | API con respuesta inferior a 200 ms en el percentil 95 para listados de hasta 10.000 entidades. | **Should** | Prueba de carga y métricas OpenTelemetry. | ⏳ |
 | **RNF-13** | Calidad | Cobertura superior al 85 % en dominio y casos de uso. | **Must** | Informe de `go test -cover`. | 🟡 |
-| **RNF-14** | Supply chain | 0 vulnerabilidades HIGH/CRITICAL en imagen y dependencias; SBOM y firma. | **Must** | Trivy, govulncheck, `pnpm audit`, Syft y Cosign en CI. | ⏳ |
-| **RNF-15** | Despliegue | Contenedor sin root, sistema de ficheros de solo lectura y sin capacidades. | **Must** | Inspección del compose y healthcheck en la imagen hardened. | ⏳ |
+| **RNF-14** | Supply chain | 0 vulnerabilidades HIGH/CRITICAL en imagen y dependencias; SBOM y firma. | **Must** | Jobs de CI: Trivy de las 4 imágenes, govulncheck, `pnpm audit`, Syft (CycloneDX + SPDX) y Cosign keyless con verificación; imágenes base por digest. Pendiente la primera ejecución en GitHub. | 🟡 |
+| **RNF-15** | Despliegue | Contenedor sin root, sistema de ficheros de solo lectura y sin capacidades. | **Must** | `docker-compose.yml` (`read_only`, `cap_drop: ALL`, `no-new-privileges`, límites); `cmd/healthcheck` con tests; smoke test de CI: healthy, usuario 65532 y sin shell en la hardened. Pendiente la primera ejecución en GitHub. | 🟡 |
 | **RNF-16** | Usabilidad | Diseño Liquid Glass responsivo, temas claro y oscuro sin FOUC, `prefers-reduced-motion`. | **Should** | E2E `visual.spec.ts`: 7 vistas en Light y Dark Glass, en escritorio y en Pixel 7, sin desbordamiento horizontal ni errores de consola o CSP. | ✅ |
 | **RNF-17** | Accesibilidad | Contraste WCAG 2.2 AA y navegación completa por teclado. | **Should** | Contraste AA de los 31 temas (`tests/themes.spec.ts`); roles ARIA, foco visible y atajos de teclado en la Command Palette, los diálogos y el árbol. Falta la auditoría axe (Fase 10). | 🟡 |
 

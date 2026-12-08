@@ -1,7 +1,6 @@
 version: "3"
 
-# Taskfile de BravoHome. Las tareas marcadas como "(Fase N)" fallan con un
-# mensaje claro hasta que esa fase del plan esté implementada.
+# Taskfile de BravoHome (sección 7.3). `task --list` muestra todas las tareas.
 
 vars:
   BACKEND: backend
@@ -102,12 +101,18 @@ tasks:
       - go run ./cmd/bravohome
 
   go:build:
-    desc: Compila el binario único estático
+    desc: Compila el binario único estático y el healthcheck
     dir: "{{.BACKEND}}"
     env:
       CGO_ENABLED: "0"
+    vars:
+      COMMIT:
+        sh: git rev-parse --short HEAD 2>/dev/null || echo none
+      BUILD_TIME:
+        sh: date -u +%Y-%m-%dT%H:%M:%SZ
     cmds:
-      - go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}}" -o bin/bravohome ./cmd/bravohome
+      - go build -trimpath -ldflags "-s -w -X main.version={{.VERSION}} -X main.commit={{.COMMIT}} -X main.buildTime={{.BUILD_TIME}}" -o bin/bravohome ./cmd/bravohome
+      - go build -trimpath -ldflags "-s -w" -o bin/healthcheck ./cmd/healthcheck
 
   go:lint:
     desc: golangci-lint (incluye gosec) + govulncheck
@@ -137,10 +142,16 @@ tasks:
       - go test -count=1 -v ./internal/archtest/
 
   go:test:meilisearch:
-    desc: Tests de integración del adaptador Meilisearch (Fase 4)
+    desc: Tests de integración del adaptador Meilisearch (BRAVOHOME_TEST_MEILISEARCH_HOST/KEY)
     dir: "{{.BACKEND}}"
     cmds:
-      - go test -race -count=1 -tags meilisearch ./internal/adapters/outbound/search/...
+      - go test {{.RACE}} -count=1 -tags meilisearch ./internal/adapters/outbound/search/...
+
+  go:test:cloud:
+    desc: Drivers S3 y NATS contra servidores reales (BRAVOHOME_TEST_S3_URL, NATS_SERVER_URL)
+    dir: "{{.BACKEND}}"
+    cmds:
+      - go test {{.RACE}} -count=1 -tags cloud -v -run 'TestS3|TestNATS' ./internal/adapters/outbound/storage/ ./internal/adapters/outbound/pubsub/
 
   go:fuzz:
     desc: Fuzzing corto de parsers (CSV, ZIP, SVG, bh_fold, JSON IA) (Fase 5-6)
@@ -202,13 +213,19 @@ tasks:
 
   # --- Sidecar ------------------------------------------------------------
   ai:test:
-    desc: Tests del sidecar bravohome-ai con node:test (Fase 9)
+    desc: Tests del sidecar bravohome-ai con node:test
     dir: "{{.SIDECAR}}"
-    preconditions:
-      - sh: test -f server.js
-        msg: "bravohome-ai/server.js no existe todavía (Fase 9)."
     cmds:
-      - node --test test/
+      - node --test test/*.test.js
+
+  ai:run:
+    desc: Arranca el sidecar en :7746 delante de BravoHome en :7745 (GEMINI_API_KEY del entorno)
+    dir: "{{.SIDECAR}}"
+    env:
+      PORT: "7746"
+      BRAVOHOME_URL: '{{.BRAVOHOME_URL | default "http://localhost:7745"}}'
+    cmds:
+      - node server.js
 
   # --- Agregados ----------------------------------------------------------
   secrets:scan:
@@ -224,6 +241,7 @@ tasks:
       - task: go:test
       - task: ui:check
       - task: ai:test
+      - task: docker:check
 
   test:e2e:
     desc: Pruebas E2E con Playwright contra el binario con la SPA embebida
@@ -233,7 +251,40 @@ tasks:
       - pnpm exec playwright install chromium
       - pnpm exec playwright test
 
+  # --- Docker -------------------------------------------------------------
+  docker:check:
+    desc: Comprueba que las etapas de build (1-4) son idénticas en los 3 Dockerfiles
+    cmds:
+      - mkdir -p .task
+      - for: [Dockerfile, Dockerfile.rootless, Dockerfile.hardened]
+        cmd: sed -n '/^# --- 1\./,/^# === runtime/p' docker/{{.ITEM}} > .task/stages-{{.ITEM}}
+      - test -s .task/stages-Dockerfile
+      - cmp .task/stages-Dockerfile .task/stages-Dockerfile.rootless
+      - cmp .task/stages-Dockerfile .task/stages-Dockerfile.hardened
+
+  docker:build:
+    desc: "Construye una imagen local (uso: task docker:build VARIANT=hardened|rootless|standard)"
+    vars:
+      VARIANT: '{{.VARIANT | default "hardened"}}'
+      FILE: '{{if eq .VARIANT "standard"}}docker/Dockerfile{{else}}docker/Dockerfile.{{.VARIANT}}{{end}}'
+    cmds:
+      - docker build -f {{.FILE}} --build-arg VERSION={{.VERSION}} -t bravohome:{{.VARIANT}} .
+
   docker:up:
-    desc: Levanta la pila con Docker Compose (Fase 9)
+    desc: Levanta BravoHome (127.0.0.1:7745) y el sidecar (:7746) con Docker Compose
+    preconditions:
+      - sh: test -f .env
+        msg: "Falta .env: cp .env.example .env y define BRAVOHOME_AUTH_API_KEY_PEPPER."
     cmds:
       - docker compose up -d --build
+
+  docker:down:
+    desc: Para la pila de Docker Compose (conserva los volúmenes)
+    cmds:
+      - docker compose down
+
+  docker:scan:
+    desc: Trivy (HIGH/CRITICAL) y SBOM Syft de la imagen hardened local
+    cmds:
+      - trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 bravohome:hardened
+      - syft bravohome:hardened -o cyclonedx-json=sbom-hardened.cdx.json

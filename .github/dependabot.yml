@@ -1,0 +1,24 @@
+# Actualizaciones de dependencias (MITRE T1195.002, NIST SSDF PW.4): incluye
+# los digests SHA-256 de las imágenes base de los Dockerfiles.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /backend
+    schedule: { interval: weekly }
+    groups:
+      gocloud: { patterns: ["gocloud.dev*", "cloud.google.com/*", "github.com/aws/*", "github.com/Azure/*"] }
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /tests/e2e
+    schedule: { interval: monthly }
+  - package-ecosystem: docker
+    directories: [/docker, /bravohome-ai]
+    schedule: { interval: weekly }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

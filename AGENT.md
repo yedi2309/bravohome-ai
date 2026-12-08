@@ -14,7 +14,7 @@ Este repositorio contiene el TFM **BravoHome**: inventario doméstico y profesio
 ## Stack Tecnológico y Versiones
 
 - **Backend:** Go 1.27 (`CGO_ENABLED=0`), Chi v5, Ent v0.14, Goose v3, validator v10, zerolog, OpenTelemetry.
-- **Ficheros y trabajos:** gocloud.dev (blob `file`/`mem`, PubSub `mem`), BLAKE3 (`zeebo/blake3`), `x/image` y `gen2brain` (AVIF, HEIC, JPEG XL sin CGO), Shoutrrr 0.26 y `net/smtp`.
+- **Ficheros y trabajos:** gocloud.dev (blob `file`/`mem`/`s3`/`gs`/`azblob`, PubSub `mem`/`nats`/`awssqs`), BLAKE3 (`zeebo/blake3`), `x/image` y `gen2brain` (AVIF, HEIC, JPEG XL sin CGO), Shoutrrr 0.26 y `net/smtp`.
 - **Base de datos:** SQLite3 (`modernc.org/sqlite`, WAL, `bh_fold`) y PostgreSQL (`pgx/v5`), siempre ambas.
 - **Frontend:** Nuxt 4.4 (`ssr: false`), Vue 3.5, Vue Router 5 (el de Nuxt), Pinia 3, Tailwind 3.4, shadcn-vue 2.2 / Reka UI 2.7, vue-i18n 11 + intl-messageformat, @vite-pwa/nuxt, TypeScript 5.9, pnpm 10.28.
 - **Contrato API:** swag v2 (OpenAPI 3.1) + `backend/cmd/tools/typegen`.
@@ -120,6 +120,15 @@ Todo repositorio nuevo debe comprobar sus referencias dentro de la colección (`
 - `task ui:build` copia `frontend/.output/public` a `backend/internal/adapters/inbound/http/static/public/` (ignorada en git salvo `.gitkeep`). `task build` genera el binario con la SPA.
 - La CSP de la SPA autoriza los scripts en línea por hash al arrancar (`static.BuildCSP`). No añadir scripts en línea ni orígenes externos sin actualizar `BuildCSP` y su test.
 - Los E2E (`tests/e2e`) registran solo 2 usuarios en `global-setup.ts`, porque el registro está limitado a 5 por minuto. Cada test crea su propia colección con `freshCollection`. La instancia no puede estar en modo demo. Decisiones en el ADR-017.
+
+## Sidecar, Docker y CI
+
+- `bravohome-ai/` no tiene `package.json`. Toda descarga saliente pasa por `guardedGet` (guardia SSRF con `net.BlockList` y `lookup` propio), y toda salida de Gemini por `parseGemini`/`sanitizeProduct`. Los cambios se prueban con `task ai:test`.
+- `inject.js` no usa sumideros de HTML (`innerHTML`, `eval`, estilos en línea); `test/inject.test.js` lo comprueba. Se engancha a la SPA por `#photo-uploader`, `#item-*` y `data-testid`: si cambia `Entity/CreateModal.vue`, hay que ejecutar `tests/e2e/specs/sidecar.spec.ts`. La IA solo selecciona etiquetas existentes; nunca crea nada.
+- Detrás del sidecar, BravoHome necesita `BRAVOHOME_OPTIONS_TRUST_PROXY=true` y no se publica en la red sin el proxy delante (ADR-018).
+- Las etapas 1-4 de `docker/Dockerfile*` son idénticas (`task docker:check`). Las imágenes base van fijadas como `tag@sha256:...` y las actualiza Dependabot.
+- Un driver cloud nuevo se registra en `storage/blob.go` o `pubsub/queue.go`, con su test `//go:build cloud` y su servicio en el job `cloud` de CI. Si la URL de suscripción no se deriva de la del tema, se documenta en `subscriptionURL`.
+- Un objetivo de fuzzing nuevo se añade a `task go:fuzz` y a la matriz `fuzz` de `ci.yml`. Una alerta de ZAP se acepta solo en `tests/security/zap/rules.tsv`, con su motivo.
 
 ## Flujo de Trabajo
 

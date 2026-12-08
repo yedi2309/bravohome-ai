@@ -1,11 +1,15 @@
-# Pipeline DevSecOps de BravoHome.
-# Fase 0: escaneo de secretos y validación del Taskfile.
-# Fase 2: lint (gosec), govulncheck, código Ent al día y tests con -race
-#         contra SQLite y PostgreSQL 16.
-# Fase 7: contrato OpenAPI/data-contracts.ts al día y job de frontend
-#         (typecheck, lint con regla de capas, Vitest y build).
-# Fase 9 añade: semgrep, fuzzing, pnpm audit, build multi-arquitectura, SBOM,
-# Trivy, Cosign y OWASP ZAP.
+# Pipeline DevSecOps de BravoHome (sección 2.8 y 8.5, ADR-018).
+#
+#  1. Pre-commit/local (SDL) ....... secrets (gitleaks), taskfile, docker:check
+#  2. CI build & verification ...... backend (golangci-lint/gosec, govulncheck,
+#                                    -race SQLite + PostgreSQL + Meilisearch),
+#                                    cloud (S3 + NATS), fuzz, semgrep,
+#                                    frontend (pnpm audit), sidecar, e2e
+#  3. Supply chain (NIST SSDF) ..... images (3 variantes + sidecar, Trivy
+#                                    HIGH/CRITICAL, SBOM Syft), multiarch
+#  4. Pre-prod / runtime ........... dast (OWASP ZAP baseline + API scan)
+#  5. Publicación (solo main) ...... release (GHCR multi-arch, SLSA provenance,
+#                                    firma Cosign keyless + atestación SBOM)
 name: ci
 
 on:
@@ -20,7 +24,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GO_VERSION: "1.27"
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.28.0"
+
 jobs:
+  # --- 1. Pre-commit / local ------------------------------------------------
   secrets:
     name: Secret scanning (gitleaks)
     runs-on: ubuntu-latest
@@ -30,27 +40,32 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.27"
+          go-version: ${{ env.GO_VERSION }}
       - name: Instalar gitleaks
         run: go install github.com/zricethezav/gitleaks/v8@latest
       - name: Escanear historial
         run: gitleaks git --redact --no-banner --config .gitleaks.toml .
 
   taskfile:
-    name: Validar Taskfile
+    name: Taskfile y Dockerfiles coherentes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.27"
+          go-version: ${{ env.GO_VERSION }}
       - name: Instalar Task
         run: go install github.com/go-task/task/v3/cmd/task@latest
       - name: Listar tareas
         run: task --list
+      - name: Etapas de build idénticas en los 3 Dockerfiles
+        run: task docker:check
+      - name: docker-compose.yml válido
+        run: BRAVOHOME_AUTH_API_KEY_PEPPER="$(openssl rand -base64 48)" docker compose config --quiet
 
+  # --- 2. CI build & verification -------------------------------------------
   backend:
-    name: Backend (lint + tests SQLite/PostgreSQL, -race)
+    name: Backend (lint + tests -race SQLite/PostgreSQL/Meilisearch)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -63,8 +78,16 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U bravohome"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      meilisearch:
+        image: getmeili/meilisearch:v1.22
+        env:
+          MEILI_MASTER_KEY: ci-meili-master-key-0123456789
+          MEILI_NO_ANALYTICS: "true"
+        ports: ["7700:7700"]
     env:
       BRAVOHOME_TEST_POSTGRES_DSN: postgres://bravohome:bravohome-test@127.0.0.1:5432/bravohome?sslmode=disable
+      BRAVOHOME_TEST_MEILISEARCH_HOST: http://127.0.0.1:7700
+      BRAVOHOME_TEST_MEILISEARCH_KEY: ci-meili-master-key-0123456789
     defaults:
       run:
         working-directory: backend
@@ -72,7 +95,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.27"
+          go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: backend/go.sum
       - name: Código Ent actualizado
         run: |
@@ -83,19 +106,113 @@ jobs:
           go install github.com/swaggo/swag/v2/cmd/swag@v2.0.0-rc5
           swag init --v3.1 --parseInternal --outputTypes json -g cmd/bravohome/main.go -o .data/swag
           go run ./cmd/tools/typegen -check
-      - name: golangci-lint
+      - name: golangci-lint (gosec, errcheck, bodyclose, noctx)
         run: |
           go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
           golangci-lint run ./...
+          golangci-lint run --build-tags cloud,meilisearch ./...
       - name: govulncheck
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
           govulncheck ./...
-      - name: Tests (-race, SQLite + PostgreSQL)
-        run: go test -race -count=1 -cover ./...
+      - name: Tests (-race, SQLite + PostgreSQL) con cobertura
+        run: go test -race -count=1 -coverprofile=coverage.out ./...
+      - name: Tests Meilisearch (-race)
+        run: go test -race -count=1 -tags meilisearch ./internal/adapters/outbound/search/...
+      - name: Build estático CGO_ENABLED=0 (-tags nodynamic)
+        run: CGO_ENABLED=0 go build -trimpath -tags nodynamic -o /dev/null ./cmd/bravohome ./cmd/healthcheck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage
+          path: backend/coverage.out
+          retention-days: 14
+
+  cloud:
+    name: Drivers cloud (S3 + NATS)
+    runs-on: ubuntu-latest
+    services:
+      nats:
+        image: nats:2-alpine
+        ports: ["4222:4222"]
+    env:
+      NATS_SERVER_URL: nats://127.0.0.1:4222
+      AWS_ACCESS_KEY_ID: ci-access-key
+      AWS_SECRET_ACCESS_KEY: ci-secret-key
+      BRAVOHOME_TEST_S3_URL: s3://bravohome-test?endpoint=http://127.0.0.1:9000&use_path_style=true&region=us-east-1&disable_https=true
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: backend/go.sum
+      - name: Servidor S3 compatible (gofakes3)
+        run: |
+          go install github.com/johannesboyne/gofakes3/cmd/gofakes3@v1.4.0
+          "$(go env GOPATH)/bin/gofakes3" -backend memory -autobucket -host 127.0.0.1:9000 -quiet &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:9000/ >/dev/null && break; sleep 1; done
+      - name: Tests -tags cloud (-race)
+        run: go test -race -count=1 -tags cloud -v -run 'TestS3|TestNATS' ./internal/adapters/outbound/storage/ ./internal/adapters/outbound/pubsub/
+
+  fuzz:
+    name: Fuzzing (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: FuzzParseAssetID, pkg: ./internal/domain/vo/ }
+          - { target: FuzzRenderText, pkg: ./internal/domain/labeling/ }
+          - { target: FuzzFold, pkg: ./internal/infrastructure/sqlite/ }
+          - { target: FuzzSanitizeSVG, pkg: ./internal/adapters/outbound/security/ }
+          - { target: FuzzCSVRead, pkg: ./internal/adapters/outbound/reporting/ }
+          - { target: FuzzBackupOpen, pkg: ./internal/adapters/outbound/reporting/ }
+          - { target: FuzzRemap, pkg: ./internal/domain/transfer/ }
+          - { target: FuzzJPEGOrientation, pkg: ./internal/adapters/outbound/imaging/ }
+          - { target: FuzzParseCanvas, pkg: ./internal/adapters/outbound/labelmaker/ }
+          - { target: FuzzParseProduct, pkg: ./internal/adapters/outbound/ai/ }
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: backend/go.sum
+      - name: go test -fuzz
+        run: go test -run='^$' -fuzz='^${{ matrix.target }}$' -fuzztime=60s ${{ matrix.pkg }}
+      - name: Guardar el caso que falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: backend/**/testdata/fuzz/**
+
+  semgrep:
+    name: SAST (Semgrep OWASP Go/TS/Vue)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: semgrep scan
+        run: >-
+          semgrep scan --metrics=off --error
+          --config p/owasp-top-ten --config p/golang --config p/gosec
+          --config p/typescript --config p/javascript --config p/nodejs
+          --config p/dockerfile --config p/secrets
+          --sarif --output semgrep.sarif
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
 
   frontend:
-    name: Frontend (typecheck + lint + Vitest + build)
+    name: Frontend (typecheck + lint + Vitest + pnpm audit + build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -104,14 +221,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.28.0
+          version: ${{ env.PNPM_VERSION }}
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
+      - name: SCA (pnpm audit)
+        run: pnpm audit --audit-level=high
       - name: Typecheck
         run: pnpm typecheck
       - name: Lint (incluye la regla de dependencias por capa)
@@ -120,3 +239,253 @@ jobs:
         run: pnpm test
       - name: Build SPA
         run: pnpm build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spa
+          path: frontend/.output/public
+          retention-days: 3
+
+  sidecar:
+    name: Sidecar bravohome-ai (node:test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bravohome-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Sin dependencias npm
+        run: test ! -e package.json
+      - name: node --test
+        run: node --test test/*.test.js
+
+  e2e:
+    name: E2E Playwright (binario con la SPA + sidecar)
+    runs-on: ubuntu-latest
+    needs: [frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: backend/go.sum
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: tests/e2e/pnpm-lock.yaml
+      - uses: actions/download-artifact@v4
+        with:
+          name: spa
+          path: backend/internal/adapters/inbound/http/static/public
+      - name: Binario con la SPA embebida
+        working-directory: backend
+        run: CGO_ENABLED=0 go build -trimpath -o bin/bravohome ./cmd/bravohome
+      - name: Playwright
+        working-directory: tests/e2e
+        env:
+          BRAVOHOME_E2E_BINARY: ../../backend/bin/bravohome
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+
+  # --- 3. Empaquetado y supply chain ----------------------------------------
+  images:
+    name: Imagen ${{ matrix.name }} (Trivy + SBOM)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: standard, context: ., file: docker/Dockerfile }
+          - { name: rootless, context: ., file: docker/Dockerfile.rootless }
+          - { name: hardened, context: ., file: docker/Dockerfile.hardened }
+          - { name: sidecar, context: bravohome-ai, file: bravohome-ai/Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (linux/amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          load: true
+          tags: bravohome-${{ matrix.name }}:ci
+          build-args: |
+            VERSION=${{ github.sha }}
+            COMMIT=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: Trivy (falla con HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: bravohome-${{ matrix.name }}:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: table
+      - name: SBOM CycloneDX + SPDX (Syft)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
+          syft bravohome-${{ matrix.name }}:ci -o cyclonedx-json=sbom-${{ matrix.name }}.cdx.json -o spdx-json=sbom-${{ matrix.name }}.spdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ matrix.name }}
+          path: sbom-${{ matrix.name }}.*.json
+      - name: Smoke test (healthcheck, usuario y raíz de solo lectura)
+        if: matrix.name != 'sidecar'
+        run: |
+          docker run -d --name bh --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges:true -v bhdata:/data \
+            -e BRAVOHOME_AUTH_API_KEY_PEPPER="$(openssl rand -base64 48)" \
+            -p 7745:7745 bravohome-${{ matrix.name }}:ci
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' bh)" = healthy ] && break; sleep 2
+          done
+          docker inspect -f '{{.State.Health.Status}}' bh | grep -qx healthy
+          curl -fsS http://localhost:7745/api/v1/status | grep -q '"title":"BravoHome"'
+          if [ "${{ matrix.name }}" != standard ]; then
+            [ "$(docker inspect -f '{{.Config.User}}' bh)" = "65532:65532" ]
+          fi
+          if [ "${{ matrix.name }}" = hardened ]; then
+            ! docker exec bh /bin/sh -c true 2>/dev/null   # sin shell (T1059)
+          fi
+          docker logs bh | tail -20
+
+  multiarch:
+    name: Build multi-arquitectura (amd64, arm64, arm/v7)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.hardened
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          push: false
+          cache-from: type=gha,scope=hardened
+
+  # --- 4. Pre-prod / DAST --------------------------------------------------
+  dast:
+    name: DAST (OWASP ZAP baseline + API scan)
+    runs-on: ubuntu-latest
+    needs: [images]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.hardened
+          load: true
+          tags: bravohome:dast
+          cache-from: type=gha,scope=hardened
+      - name: Arrancar contenedor efímero
+        run: |
+          docker run -d --name bh --read-only --tmpfs /tmp --cap-drop ALL \
+            -e BRAVOHOME_AUTH_API_KEY_PEPPER="$(openssl rand -base64 48)" \
+            -e BRAVOHOME_DEMO=true -p 7745:7745 bravohome:dast
+          for i in $(seq 1 60); do curl -fs http://localhost:7745/api/v1/status >/dev/null && break; sleep 2; done
+      - name: ZAP baseline (SPA)
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: http://localhost:7745
+          rules_file_name: tests/security/zap/rules.tsv
+          cmd_options: -I
+          allow_issue_writing: false
+          artifact_name: zap-baseline
+      - name: ZAP API scan (OpenAPI 3)
+        uses: zaproxy/action-api-scan@v0.9.0
+        with:
+          target: http://localhost:7745/swagger/doc.json
+          format: openapi
+          rules_file_name: tests/security/zap/rules.tsv
+          cmd_options: -I
+          allow_issue_writing: false
+          artifact_name: zap-api
+
+  # --- 5. Publicación firmada (solo main) -----------------------------------
+  release:
+    name: Publicar imagen firmada (GHCR + Cosign + SLSA)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [secrets, backend, cloud, fuzz, semgrep, frontend, sidecar, e2e, images, multiarch, dast]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # Cosign keyless (OIDC de GitHub)
+      attestations: write
+    strategy:
+      matrix:
+        include:
+          - { name: bravohome, context: ., file: docker/Dockerfile.hardened, platforms: "linux/amd64,linux/arm64,linux/arm/v7" }
+          - { name: bravohome-ai, context: bravohome-ai, file: bravohome-ai/Dockerfile, platforms: "linux/amd64,linux/arm64" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: sigstore/cosign-installer@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Metadatos de versión
+        id: meta
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+          echo "version=$(git describe --tags --always)" >> "$GITHUB_OUTPUT"
+          echo "time=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - name: Build + push (SBOM y provenance SLSA de BuildKit)
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: ${{ matrix.platforms }}
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ github.sha }}
+            ${{ steps.meta.outputs.image }}:edge
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            COMMIT=${{ github.sha }}
+            BUILD_TIME=${{ steps.meta.outputs.time }}
+          cache-from: type=gha,scope=${{ matrix.name == 'bravohome' && 'hardened' || 'sidecar' }}
+      - name: Firmar con Cosign (keyless)
+        env:
+          REF: ${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$REF"
+      - name: Atestación SBOM (CycloneDX)
+        env:
+          REF: ${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
+          syft "$REF" -o cyclonedx-json=sbom.cdx.json
+          cosign attest --yes --type cyclonedx --predicate sbom.cdx.json "$REF"
+      - name: Verificar firma
+        env:
+          REF: ${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
+        run: |
+          cosign verify "$REF" \
+            --certificate-identity-regexp "^https://github.com/${GITHUB_REPOSITORY}/" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com

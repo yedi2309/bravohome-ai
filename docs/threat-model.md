@@ -83,7 +83,9 @@ flowchart LR
 | T-19 | Auditoría | **R** Repudio | Acciones críticas sin rastro | `SecurityAuditLogger` con actor, colección y resultado, sin PII | — | RNF-09 |
 | T-20 | Cadena de suministro | **T** | Dependencia o imagen base comprometida | `go.sum`, `--frozen-lockfile`, imágenes por digest, govulncheck, Trivy, SBOM, Cosign | T1195.002 | RNF-14 |
 | T-21 | Contenedor | **E** | Ejecución de shell tras un compromiso | Distroless sin shell, usuario 65532, rootfs de solo lectura, `cap_drop: ALL` | T1059 | RNF-15 |
-| T-22 | Sidecar proxy | **T** / **I** | Abuso del proxy para alcanzar otros hosts | Destino fijo `BRAVOHOME_URL`, sin proxy abierto, gate de sesión en `/__ai/fill` | T1090 | `node:test` |
+| T-22 | Sidecar proxy | **T** / **I** | Abuso del proxy para alcanzar otros hosts | Destino fijo `BRAVOHOME_URL`, sin proxy abierto, gate de sesión en `/__ai/fill`, `X-Forwarded-*` del cliente descartados | T1090 | `bravohome-ai/test/server.test.js` |
+| T-25 | Sidecar `/__ai/fill` | **S** / **D** | Una web ajena dispara búsquedas de IA con la sesión del usuario (CSRF) o agota la cuota | Mismo origen, `Content-Type: application/json`, sesión comprobada en BravoHome, 10 peticiones/min por IP, cuerpo ≤ 100 KB, timeouts | — (LLM10) | `server.test.js`, `sidecar.spec.ts` |
+| T-26 | BravoHome tras el sidecar | **S** | Falsificar `X-Forwarded-For` para saltarse límites por IP cuando `TRUST_PROXY=true` | El compose publica `:7745` solo en `127.0.0.1`; el sidecar sustituye las cabeceras `X-Forwarded-*` | T1090 | ADR-018 |
 | T-23 | WebSocket | **I** | Recibir eventos de otra colección | Difusión filtrada por GID de la sesión | T1190 | Test del hub |
 | T-24 | Adjuntos servidos | **T** | XSS almacenado con un HTML o SVG que dice ser una imagen | Tipo MIME por contenido (`media.ResolveMime`), `inline` solo para imágenes raster y PDF, CSP `sandbox` en toda descarga | T1190 | `TestAttachmentsUploadThumbnailAndSafeServing` |
 
@@ -94,6 +96,7 @@ flowchart LR
 - **Instancias en modo demo.** Son públicas por diseño; las acciones destructivas están bloqueadas.
 - **Token de adjuntos tras un logout simple.** Sigue siendo válido hasta caducar o hasta `logout/all`; solo permite descargar adjuntos ([ADR-012](adr/012-autenticacion-y-middleware.md), decisión 4).
 - **Registro con email existente.** Responde `409` sin datos de la cuenta; revela que el email está registrado. Mitigado con `registerLimiter` (ADR-012, decisión 1).
+- **Confianza en el proxy.** Con `BRAVOHOME_OPTIONS_TRUST_PROXY=true` el backend acepta `X-Forwarded-*` de cualquier cliente; exponerlo sin el proxy delante permitiría falsificar la IP (ADR-018).
 - **Limitadores en memoria.** Se reinician al reiniciar el proceso y no se comparten entre réplicas; BravoHome se despliega como binario único (ADR-012).
 
 ---

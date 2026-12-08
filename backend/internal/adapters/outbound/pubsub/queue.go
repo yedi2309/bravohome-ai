@@ -11,7 +11,9 @@ import (
 	"time"
 
 	gcpubsub "gocloud.dev/pubsub"
-	_ "gocloud.dev/pubsub/mempubsub" // registra mem://
+	_ "gocloud.dev/pubsub/awssnssqs"  // registra awssqs:// (Fase 9, ADR-018)
+	_ "gocloud.dev/pubsub/mempubsub"  // registra mem://
+	_ "gocloud.dev/pubsub/natspubsub" // registra nats:// (NATS_SERVER_URL)
 
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/ports/out"
 )
@@ -61,16 +63,33 @@ func OpenQueue(ctx context.Context, connTemplate string, queues ...string) (*GoC
 	return q, nil
 }
 
+// natsQueueGroup reparte cada trabajo entre las réplicas de BravoHome: con
+// una suscripción NATS normal todas recibirían todos los mensajes.
+const natsQueueGroup = "bravohome-workers"
+
+// subscriptionURL deriva la URL de suscripción de la del tema:
+//   - mem://   añade ackdeadline (trabajos largos);
+//   - nats://  añade el grupo de cola natsQueueGroup;
+//   - awssqs:// es la misma cola para enviar y recibir.
 func subscriptionURL(raw string) string {
 	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "mem" {
+	if err != nil {
 		return raw
 	}
 	qs := u.Query()
-	if qs.Get("ackdeadline") == "" {
-		qs.Set("ackdeadline", memAckDeadline)
-		u.RawQuery = qs.Encode()
+	switch u.Scheme {
+	case "mem":
+		if qs.Get("ackdeadline") == "" {
+			qs.Set("ackdeadline", memAckDeadline)
+		}
+	case "nats":
+		if qs.Get("queue") == "" {
+			qs.Set("queue", natsQueueGroup)
+		}
+	default:
+		return raw
 	}
+	u.RawQuery = qs.Encode()
 	return u.String()
 }
 

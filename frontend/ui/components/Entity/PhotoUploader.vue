@@ -10,6 +10,8 @@ import { makePhoto, type PendingPhoto } from './photos'
  * el cliente, borrado y elección de la foto principal antes de crear.
  */
 const model = defineModel<PendingPhoto[]>({ default: () => [] })
+/** id del input de fichero; el modal de creación usa `photo-uploader`, el gancho del sidecar bravohome-ai. */
+defineProps<{ inputId?: string }>()
 const { t } = useI18n()
 
 function add(e: Event) {
@@ -61,7 +63,7 @@ onBeforeUnmount(() => model.value.forEach(p => URL.revokeObjectURL(p.url)))
         <label class="glass-thin glass-press flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl text-xs font-medium">
           <ImagePlus class="size-6 opacity-70" aria-hidden="true" />
           {{ t('photos.add') }}
-          <input type="file" accept="image/*" multiple class="sr-only" @change="add">
+          <input :id="inputId" type="file" accept="image/*" multiple class="sr-only" @change="add">
         </label>
       </li>
     </ul>

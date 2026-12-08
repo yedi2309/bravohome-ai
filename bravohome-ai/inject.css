@@ -1,0 +1,81 @@
+/* bravohome-ai — estilos del panel inyectado. Usan las variables CSS de
+   shadcn de la SPA (--border, --primary, --radius...), en formato HSL. */
+.bhai-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-left: auto;
+  padding: .4rem .85rem;
+  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border-radius: 9999px;
+  background: hsl(var(--primary, 221 83% 53%) / .12);
+  color: hsl(var(--primary, 221 83% 53%));
+  font: inherit;
+  font-size: .8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.bhai-button:hover { background: hsl(var(--primary, 221 83% 53%) / .2); }
+.bhai-button:focus-visible, .bhai-go:focus-visible, .bhai-input:focus-visible {
+  outline: 2px solid hsl(var(--ring, 221 83% 53%));
+  outline-offset: 2px;
+}
+.bhai-panel {
+  display: grid;
+  gap: .5rem;
+  padding: .75rem;
+  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border-radius: calc(var(--radius, .75rem) + 4px);
+  background: hsl(var(--card, 0 0% 100%) / .6);
+}
+.bhai-panel[hidden] { display: none; }
+.bhai-input {
+  width: 100%;
+  resize: vertical;
+  padding: .5rem .75rem;
+  border: 1px solid hsl(var(--input, 214 32% 91%));
+  border-radius: var(--radius, .75rem);
+  background: hsl(var(--background, 0 0% 100%) / .7);
+  color: hsl(var(--foreground, 222 47% 11%));
+  font: inherit;
+  font-size: .875rem;
+}
+.bhai-go {
+  justify-self: end;
+  padding: .45rem 1rem;
+  border: 0;
+  border-radius: 9999px;
+  background: hsl(var(--primary, 221 83% 53%));
+  color: hsl(var(--primary-foreground, 0 0% 100%));
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bhai-go:disabled { opacity: .6; cursor: progress; }
+.bhai-status { margin: 0; font-size: .8125rem; color: hsl(var(--muted-foreground, 215 16% 47%)); }
+.bhai-status:empty { display: none; }
+.bhai-sources { margin: 0; padding-left: 1.1rem; font-size: .75rem; }
+.bhai-sources:empty { display: none; }
+.bhai-sources a { color: hsl(var(--primary, 221 83% 53%)); word-break: break-all; }
+.bhai-toast {
+  position: fixed;
+  z-index: 2147483647;
+  left: 50%;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: .7rem 1.1rem;
+  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border-radius: 9999px;
+  background: hsl(var(--popover, 0 0% 100%));
+  color: hsl(var(--popover-foreground, 222 47% 11%));
+  box-shadow: 0 10px 30px rgb(0 0 0 / .18);
+  font-size: .875rem;
+}
+.bhai-toast-error { border-color: hsl(var(--destructive, 0 84% 60%)); }
+@media (prefers-reduced-motion: no-preference) {
+  .bhai-panel { animation: bhai-in .25s cubic-bezier(.22, 1, .36, 1); }
+  @keyframes bhai-in { from { opacity: 0; transform: translateY(-4px); } }
+}
