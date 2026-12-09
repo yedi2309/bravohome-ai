@@ -3,7 +3,7 @@
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
-> **Estado:** Fase 10 completada: aceptación final con los gates de la sección 9.10 verificados en local, salvo los que necesitan Docker (ver [resultados](#9-resultados-de-la-verificación-final)).
+> **Estado:** Fase 10 completada: todos los gates de la sección 9.10 verificados en local y en CI (ver [resultados](#9-resultados-de-la-verificación-final)).
 
 ---
 
@@ -203,11 +203,10 @@ Checklist de la sección 9.10 de la especificación, ejecutada el 8 de diciembre
 | Criterio | Resultado | Evidencia |
 |---|---|---|
 | Clean Architecture | ✅ | `TestDependencyRule`: 0 imports externos en `internal/domain` y ningún adaptador de entrada importa Ent ni `database/sql`. Regla de capas del frontend en ESLint y `architecture.spec.ts`. |
-| Build y runtime | ✅ en local, 🟡 imagen | `CGO_ENABLED=0` compila el binario único con la SPA embebida, y `GET /api/v1/status` devuelve `"title":"BravoHome"`. El healthcheck de `Dockerfile.hardened` (65532, rootfs de solo lectura) se comprueba en el job `images` de CI. |
-| Calidad funcional | ✅ (`-race` en CI) | Suite Go completa en verde (SQLite y PostgreSQL), 516 tests Vitest, 43 tests `node:test` y 15 E2E Playwright (login, editor de etiquetas, wipe inventory, sidecar, revisión visual y Liquid Glass). Cobertura de dominio y casos de uso: **87,7 %** (dominio 99,0 %, casos de uso 83,4 %). |
+| Build y runtime | ✅ | `CGO_ENABLED=0` compila el binario único con la SPA embebida, y `GET /api/v1/status` devuelve `"title":"BravoHome"`. La imagen `Dockerfile.hardened` (distroless, usuario 65532, rootfs de solo lectura, sin shell) queda `healthy` en local y en CI. |
+| Calidad funcional | ✅ | Suite Go completa en verde (SQLite y PostgreSQL), 516 tests Vitest, 43 tests `node:test` y 15 E2E Playwright (login, editor de etiquetas, wipe inventory, sidecar, revisión visual y Liquid Glass). Cobertura de dominio y casos de uso: **87,7 %** (dominio 99,0 %, casos de uso 83,4 %). |
 | Seguridad OWASP / NIST / MITRE | ✅ | Barrido BOLA de las 45 operaciones con parámetros, SSRF (DNS64, metadatos cloud) en notifiers, IA y sidecar, Zip Slip, SVG XSS, CSV injection, API keys rechazadas por cookie o query, arranque bloqueado con pepper corto, eventos de auditoría y unos 1.000 fallos de base de datos inyectados sin fugas ni pánicos. |
 | UI/UX Liquid Glass | ✅ | `liquid-glass.spec.ts` mide en escritorio y Pixel 7, en Light y Dark Glass: blur 24px + saturate 180 %, borde especular de 1px, squircles, dock en píldora con cápsula iluminada, `#111111`/`#FFFFFF`, curva de resorte con `scale(1.02)` y tema aplicado antes de pintar. |
-| DevSecOps | ✅ en local, 🟡 imagen | gitleaks (0), golangci-lint/gosec (0), govulncheck (0), Semgrep (0 de 65), `pnpm audit` (0 HIGH/CRITICAL, 2 moderadas) y fuzzing. Trivy, SBOM Syft, Cosign y OWASP ZAP se ejecutan en CI sobre las imágenes. |
+| DevSecOps | ✅ | gitleaks (0), golangci-lint/gosec (0), govulncheck (0), Semgrep (0 de 65), `pnpm audit` (0 HIGH/CRITICAL, 2 moderadas), fuzzing, Trivy (0 HIGH/CRITICAL en las 4 imágenes), SBOM Syft y OWASP ZAP sin hallazgos bloqueantes. La firma Cosign se aplica al publicar desde `main`. |
 
-**Pendiente:** la máquina de desarrollo no tenía el motor de Docker disponible. Trivy, Syft, el smoke test de las imágenes y OWASP ZAP quedan a la espera de la primera ejecución del CI con estos cambios.
-
+Primera ejecución completa del CI en verde: [PR #13](https://github.com/yedi2309/bravohome-ai/pull/13), 25 trabajos (el de publicación solo corre en `main`).

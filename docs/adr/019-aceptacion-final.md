@@ -48,4 +48,5 @@ Opciones **1b**, **2b** y **3b**.
 
 - **Positivas:** los fallos de infraestructura se prueban de forma sistemática y no solo los caminos felices. Una ruta nueva no puede escapar del barrido BOLA ni un requisito "Must" quedarse sin test. La checklist Liquid Glass tiene una verificación reproducible.
 - **Negativas:** los tests de inyección de fallos suman unos 30 s (más con `-race`). Las anotaciones `nosemgrep` hay que revisarlas si cambia el código anotado.
-- **Pendiente:** sin Docker en la máquina de desarrollo no se han ejecutado en local Trivy, Syft, el healthcheck de la imagen hardened ni OWASP ZAP. Se ejecutan en los jobs `images` y `dast` del CI, que necesitan un push para validarse. La edad mínima en pnpm queda a la espera de que pnpm elija versiones maduras en lugar de abortar.
+- **Verificado después:** con Docker disponible, Trivy (0 HIGH/CRITICAL), Syft y el smoke test de la imagen hardened pasan en local, y el CI completo pasa en el PR #13, incluidos `-race` y OWASP ZAP.
+- **Pendiente:** la edad mínima en pnpm, a la espera de que pnpm elija versiones maduras en lugar de abortar. La firma Cosign se valida en el primer push a `main`.
