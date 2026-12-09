@@ -8,7 +8,7 @@ import (
 	"errors"
 	"image"
 	"image/png"
-	"math/rand/v2"
+	"math/rand/v2" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used -- datos de prueba, no criptografía.
 	"net/http"
 	"net/http/httptest"
 	"strings"

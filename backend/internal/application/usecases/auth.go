@@ -316,8 +316,14 @@ func (a *AuthUseCase) ForgotPassword(ctx context.Context, cmd dto.ForgotPassword
 	if err != nil {
 		return nil
 	}
+	// La respuesta es siempre la misma (sin enumeración); los fallos internos
+	// quedan en la auditoría para que el operador los vea.
 	link, err := a.issueReset(ctx, email)
-	if err != nil || link == "" {
+	if err != nil {
+		a.d.audit(ctx, out.AuditPasswordReset, out.OutcomeFailure, nil, nil, map[string]string{"reason": "issue_failed"})
+		return nil
+	}
+	if link == "" {
 		return nil
 	}
 	if a.d.Mailer == nil || !a.d.Mailer.Enabled() {
@@ -328,13 +334,16 @@ func (a *AuthUseCase) ForgotPassword(ctx context.Context, cmd dto.ForgotPassword
 	a.dispatch(func() {
 		ctx, cancel := context.WithTimeout(bg, mailTimeout)
 		defer cancel()
-		_ = mailer.Send(ctx, out.Mail{
+		err := mailer.Send(ctx, out.Mail{
 			To:      email,
 			Subject: "BravoHome: restablecer contraseña / reset your password",
 			Text: "Usa este enlace en la próxima hora para elegir una contraseña nueva.\n" +
 				"Use this link within one hour to choose a new password.\n\n" + link +
 				"\n\nSi no lo has pedido, ignora este mensaje. / If you did not ask for it, ignore this message.\n",
 		})
+		if err != nil {
+			a.d.audit(ctx, out.AuditPasswordReset, out.OutcomeFailure, nil, nil, map[string]string{"reason": "mail_failed"})
+		}
 	})
 	return nil
 }

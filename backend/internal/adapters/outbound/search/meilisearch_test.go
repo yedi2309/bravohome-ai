@@ -114,10 +114,7 @@ func TestMeilisearchDebouncedReindexOnMutation(t *testing.T) {
 
 	// Assert
 	deadline := time.Now().Add(10 * time.Second)
-	for {
-		if search1(t, a, c.tenant, "aspiradora")[added.ID] {
-			break
-		}
+	for !search1(t, a, c.tenant, "aspiradora")[added.ID] {
 		if time.Now().After(deadline) {
 			t.Fatal("entity not indexed after the debounce")
 		}

@@ -50,7 +50,7 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], ...(channel ? { channel } : {}) },
       ...(sidecar ? {} : { testIgnore: /sidecar\.spec\.ts/ }),
     },
-    { name: 'mobile', use: { ...devices['Pixel 7'], ...(channel ? { channel } : {}) }, testMatch: /visual\.spec\.ts/ },
+    { name: 'mobile', use: { ...devices['Pixel 7'], ...(channel ? { channel } : {}) }, testMatch: /(visual|liquid-glass)\.spec\.ts/ },
   ],
   webServer: [
     ...(process.env.BRAVOHOME_E2E_BINARY

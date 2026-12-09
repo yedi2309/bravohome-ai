@@ -3,7 +3,7 @@
 > **Máster en Desarrollo de Software con IA — Trabajo Fin de Máster**
 > **Autor:** [Nombre del Alumno]
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
-> **Estado:** Fase 9 completada: el sidecar `bravohome-ai`, las tres imágenes Docker, el `docker-compose.yml` endurecido y el pipeline DevSecOps completo. Ver [plan de fases](#8-estado-del-proyecto-por-fases).
+> **Estado:** Fase 10 completada: todos los gates de la sección 9.10 verificados en local y en CI (ver [resultados](#9-resultados-de-la-verificación-final)).
 
 ---
 
@@ -36,7 +36,7 @@
 | **Diseño** | Apple Liquid Glass (iOS 26 / macOS Tahoe): Light Glass, Dark Glass y 29 temas HSL, todos con contraste WCAG AA verificado |
 | **IA** | Google Gemini (con Google Search) y Google Cloud Vision |
 | **Sidecar** | Node.js 22 sin dependencias: proxy HTTP/WS con inyección de `inject.js` y guardia SSRF propia |
-| **Testing y calidad** | `go test` con `-race` y fuzzing, Vitest, Playwright, golangci-lint (gosec), Semgrep |
+| **Testing y calidad** | `go test` con `-race`, fuzzing e inyección de fallos SQL, Vitest, Playwright, golangci-lint (gosec), Semgrep. Matriz de [trazabilidad](docs/traceability.md) validada por test |
 | **DevSecOps** | Docker multi-stage (distroless), GitHub Actions, gitleaks, govulncheck, Syft, Trivy, Cosign, OWASP ZAP |
 
 Las decisiones de stack están justificadas en [docs/adr/](docs/adr/README.md).
@@ -89,7 +89,8 @@ Las decisiones de stack están justificadas en [docs/adr/](docs/adr/README.md).
 
 ```bash
 task go:test        # unitarias e integración del backend (-race si hay CGO) con cobertura
-task go:test:arch   # regla de dependencias de Clean Architecture
+task go:test:arch   # regla de dependencias de Clean Architecture y trazabilidad de requisitos
+task go:cover:core  # cobertura de dominio + casos de uso (falla por debajo del 85 %)
 task db:postgres    # PostgreSQL 16 local sin Docker (en otra terminal)
 task go:test:postgres  # persistencia contra SQLite y PostgreSQL
 task go:fuzz        # fuzzing corto de CSV, ZIP, EXIF, remapeo de backups y otros parsers
@@ -189,6 +190,23 @@ Con `BRAVOHOME_DEMO=true`, el servidor crea una colección de ejemplo al arranca
 | 7 | OpenAPI y base del frontend | ✅ Completada |
 | 8 | Vistas y módulos especializados | ✅ Completada |
 | 9 | Sidecar, Docker y DevSecOps | ✅ Completada |
-| 10 | Aceptación final y entregables | ⏳ Pendiente |
+| 10 | Aceptación final y entregables | ✅ Completada |
 
 Seguridad: ver [SECURITY.md](SECURITY.md) y [docs/threat-model.md](docs/threat-model.md).
+
+---
+
+## 9. Resultados de la Verificación Final
+
+Checklist de la sección 9.10 de la especificación, ejecutada el 8 de diciembre de 2026. Las decisiones y los defectos corregidos durante la verificación están en el [ADR-019](docs/adr/019-aceptacion-final.md).
+
+| Criterio | Resultado | Evidencia |
+|---|---|---|
+| Clean Architecture | ✅ | `TestDependencyRule`: 0 imports externos en `internal/domain` y ningún adaptador de entrada importa Ent ni `database/sql`. Regla de capas del frontend en ESLint y `architecture.spec.ts`. |
+| Build y runtime | ✅ | `CGO_ENABLED=0` compila el binario único con la SPA embebida, y `GET /api/v1/status` devuelve `"title":"BravoHome"`. La imagen `Dockerfile.hardened` (distroless, usuario 65532, rootfs de solo lectura, sin shell) queda `healthy` en local y en CI. |
+| Calidad funcional | ✅ | Suite Go completa en verde (SQLite y PostgreSQL), 516 tests Vitest, 43 tests `node:test` y 15 E2E Playwright (login, editor de etiquetas, wipe inventory, sidecar, revisión visual y Liquid Glass). Cobertura de dominio y casos de uso: **87,7 %** (dominio 99,0 %, casos de uso 83,4 %). |
+| Seguridad OWASP / NIST / MITRE | ✅ | Barrido BOLA de las 45 operaciones con parámetros, SSRF (DNS64, metadatos cloud) en notifiers, IA y sidecar, Zip Slip, SVG XSS, CSV injection, API keys rechazadas por cookie o query, arranque bloqueado con pepper corto, eventos de auditoría y unos 1.000 fallos de base de datos inyectados sin fugas ni pánicos. |
+| UI/UX Liquid Glass | ✅ | `liquid-glass.spec.ts` mide en escritorio y Pixel 7, en Light y Dark Glass: blur 24px + saturate 180 %, borde especular de 1px, squircles, dock en píldora con cápsula iluminada, `#111111`/`#FFFFFF`, curva de resorte con `scale(1.02)` y tema aplicado antes de pintar. |
+| DevSecOps | ✅ | gitleaks (0), golangci-lint/gosec (0), govulncheck (0), Semgrep (0 de 65), `pnpm audit` (0 HIGH/CRITICAL, 2 moderadas), fuzzing, Trivy (0 HIGH/CRITICAL en las 4 imágenes), SBOM Syft y OWASP ZAP sin hallazgos bloqueantes. La firma Cosign se aplica al publicar desde `main`. |
+
+Primera ejecución completa del CI en verde: [PR #13](https://github.com/yedi2309/bravohome-ai/pull/13), 25 trabajos (el de publicación solo corre en `main`).

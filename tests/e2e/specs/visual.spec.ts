@@ -9,6 +9,8 @@ import { createItem, freshCollection, loginAPI, users } from './helpers'
 const PAGES = ['/home', '/search', '/locations', '/tags', '/collection/tools', '/profile', '/label-templates']
 
 test('main views render without overflow, console or CSP errors', async ({ page }, info) => {
+  // 7 vistas x 2 temas con capturas a página completa: en CI (Pixel 7) supera los 60 s por defecto.
+  test.setTimeout(180_000)
   const errors: string[] = []
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())

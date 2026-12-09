@@ -95,6 +95,7 @@ func (a *auditSpy) count(ev out.AuditEvent, outcome out.Outcome) int {
 type mailSpy struct {
 	mu   sync.Mutex
 	sent []out.Mail
+	err  error // si no es nil, Send falla
 }
 
 func (m *mailSpy) Enabled() bool { return true }
@@ -102,6 +103,9 @@ func (m *mailSpy) Enabled() bool { return true }
 func (m *mailSpy) Send(_ context.Context, mail out.Mail) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.err != nil {
+		return m.err
+	}
 	m.sent = append(m.sent, mail)
 	return nil
 }
@@ -125,6 +129,7 @@ func (s *stubOIDC) Exchange(context.Context, string, string, string) (out.OIDCCl
 type harness struct {
 	t      *testing.T
 	srv    *httptest.Server
+	router http.Handler // para recorrer las rutas (bola_test.go)
 	repos  *repo.Repositories
 	clock  *clock
 	hasher *countingHasher
@@ -148,6 +153,9 @@ type harness struct {
 type options struct {
 	allowRegistration bool
 	demo              bool
+	// faults, si no es nil, abre los repositorios y la búsqueda sobre un
+	// driver que falla la operación SQL que se le indique (faults_test.go).
+	faults *faultInjector
 }
 
 func newHarness(t *testing.T, mutate ...func(*options)) *harness {
@@ -163,7 +171,13 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	repos := repo.New(db.Client, db.Dialect)
+	client, sqlDB, logger := db.Client, db.SQL, zerolog.Nop()
+	if o.faults != nil {
+		sqlDB = o.faults.open(t, dsn+"&_txlock=immediate")
+		client = persistence.NewClient(sqlDB, persistence.DriverSQLite)
+		logger = zerolog.New(&o.faults.log)
+	}
+	repos := repo.New(client, db.Dialect)
 
 	base, err := security.NewArgon2idHasher(security.Argon2Params{Memory: 1024, Time: 1, Threads: 1, SaltLen: 16, KeyLen: 32})
 	if err != nil {
@@ -205,7 +219,7 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 	cdeps := &usecases.CollectionDeps{
 		UoW: repos.UoW, Entities: repos.Entities, EntityTypes: repos.EntityTypes, Tags: repos.Tags,
 		Templates: repos.Templates, Maintenance: repos.Maintenance, Notifiers: repos.Notifiers,
-		Attachments: repos.Attachments, Search: search.NewDatabaseSearch(db.SQL, db.Dialect),
+		Attachments: repos.Attachments, Search: search.NewDatabaseSearch(sqlDB, db.Dialect),
 		Events: h.bus, Audit: h.audit, Clock: h.clock,
 	}
 	copts := usecases.CollectionOptions{AutoIncrementAssetID: true}
@@ -273,7 +287,7 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 	h.hub = ws.NewHub(h.bus, zerolog.Nop(), 50*time.Millisecond)
 	t.Cleanup(func() { _ = h.hub.Close() })
 	router, _ := httpapi.New(httpapi.Config{
-		Logger: zerolog.Nop(), MaxBody: 1 << 20, MaxImportBody: 2 << 20,
+		Logger: logger, MaxBody: 1 << 20, MaxImportBody: 2 << 20,
 		NotifierTestPerMinute: 3,
 		AIPerMinute:           3,
 		AuthLimiter:           mid.FailureLimiterConfig{Enabled: true, Window: time.Minute, MaxAttempts: 5, BaseBackoff: 10 * time.Second, MaxBackoff: 5 * time.Minute},
@@ -287,6 +301,7 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 		Events: h.hub,
 		Now:    h.clock.Now,
 	})
+	h.router = router
 	h.srv = httptest.NewServer(router)
 	t.Cleanup(h.srv.Close)
 	return h

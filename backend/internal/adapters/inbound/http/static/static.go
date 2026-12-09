@@ -91,7 +91,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if r.URL.RawQuery != "" {
 			target += "?" + r.URL.RawQuery
 		}
-		http.Redirect(w, r, target, code)
+		// nosemgrep: go.lang.security.injection.open-redirect.open-redirect -- target es una ruta relativa fija más un segmento sin '/' (redirect).
+		http.Redirect(w, r, target, code) //nolint:gosec // G710: target es siempre una ruta relativa fija más un segmento sin '/' (redirect).
 		return
 	}
 	name := strings.TrimPrefix(p, "/")
@@ -149,8 +150,8 @@ var (
 )
 
 // InlineScriptHashes devuelve los hashes CSP ('sha256-...') de los scripts
-// en línea ejecutables del HTML. Los bloques JSON (`type="application/json"`)
-// no se ejecutan y no necesitan hash.
+// en línea ejecutables del HTML y del import map. Los bloques JSON
+// (`type="application/json"`) no se ejecutan y no necesitan hash.
 func InlineScriptHashes(html []byte) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -161,7 +162,9 @@ func InlineScriptHashes(html []byte) []string {
 		}
 		if t := typeRe.FindSubmatch(attrs); t != nil {
 			typ := strings.ToLower(string(t[1]))
-			if typ != "module" && typ != "text/javascript" && typ != "application/javascript" {
+			// importmap no ejecuta código, pero Chrome exige que script-src lo
+			// autorice (Nuxt 4.7 lo genera en línea); el hash fija ese mapa.
+			if typ != "module" && typ != "text/javascript" && typ != "application/javascript" && typ != "importmap" {
 				continue
 			}
 		}

@@ -337,6 +337,9 @@ func TestBackupExportAndRestore(t *testing.T) {
 	if job.Status != "completed" {
 		t.Fatalf("restore: %+v", job)
 	}
+	if h.audit.count(out.AuditImportStarted, out.OutcomeSuccess) != 1 {
+		t.Fatal("expected import.started audit event")
+	}
 	var bobList listResp
 	h.call(bob, http.MethodGet, "/api/v1/entities?q=Taladro", nil, http.StatusOK, &bobList)
 	if len(bobList.Items) != 1 || bobList.Items[0].ID == list.Items[0].ID || bobList.Items[0].AssetID != list.Items[0].AssetID {

@@ -193,7 +193,7 @@ func (r *tokenRepo) DeleteSessionsExcept(ctx context.Context, userID vo.ID, keep
 }
 
 func (r *tokenRepo) PurgeExpiredSessions(ctx context.Context, now time.Time) (int, error) {
-	n, err := r.c(ctx).AuthTokens.Delete().Where(authtokens.ExpiresAtLT(now)).Exec(ctx)
+	n, err := r.c(ctx).AuthTokens.Delete().Where(authtokens.ExpiresAtLT(now.UTC())).Exec(ctx)
 	return n, mapErr(err)
 }
 
@@ -229,7 +229,7 @@ func (r *tokenRepo) MarkResetUsed(ctx context.Context, id vo.ID, at time.Time) e
 
 func (r *tokenRepo) PurgeExpiredResets(ctx context.Context, now time.Time) (int, error) {
 	n, err := r.c(ctx).PasswordResetTokens.Delete().
-		Where(passwordresettokens.Or(passwordresettokens.ExpiresAtLT(now), passwordresettokens.UsedAtNotNil())).
+		Where(passwordresettokens.Or(passwordresettokens.ExpiresAtLT(now.UTC()), passwordresettokens.UsedAtNotNil())).
 		Exec(ctx)
 	return n, mapErr(err)
 }

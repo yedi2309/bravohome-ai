@@ -136,6 +136,22 @@ func TestSessionsAndResetTokens(t *testing.T) {
 		if purged != 1 {
 			t.Fatalf("los tokens usados se purgan: %d", purged)
 		}
+
+		// Regresión: el scheduler pasa la hora local. En SQLite las fechas se
+		// comparan como texto, así que una hora UTC+14 sin normalizar haría
+		// caducar antes de tiempo un token que vence dentro de 1 h.
+		east := time.FixedZone("UTC+14", 14*3600)
+		live := identity.PasswordResetToken{ID: vo.NewID(), UserID: f.owner.ID, TokenHash: []byte("r2"), ExpiresAt: now.Add(time.Hour)}
+		if err := e.r.Tokens.CreateReset(ctx, live); err != nil {
+			t.Fatal(err)
+		}
+		mk("h-tz", vo.AuthRoleUser, now.Add(time.Hour))
+		if n, _ := e.r.Tokens.PurgeExpiredResets(ctx, now.In(east)); n != 0 {
+			t.Fatalf("un token vigente no se purga con hora local: %d", n)
+		}
+		if n, _ := e.r.Tokens.PurgeExpiredSessions(ctx, now.In(east)); n != 0 {
+			t.Fatalf("una sesión vigente no se purga con hora local: %d", n)
+		}
 	})
 }
 

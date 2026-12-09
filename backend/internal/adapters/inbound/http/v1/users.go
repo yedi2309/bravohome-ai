@@ -117,7 +117,9 @@ func setSessionCookies(w http.ResponseWriter, r *http.Request, t dto.SessionToke
 		exp = t.ExpiresAt
 	}
 	mk := func(name, value string, httpOnly bool) *http.Cookie {
-		return &http.Cookie{ //nolint:gosec // G124: Secure depende de HTTPS; HttpOnly es falso solo en cookies que la SPA debe leer.
+		// Secure depende de HTTPS (secure(r)); HttpOnly es falso solo en las cookies que la SPA debe leer (ADR-012).
+		// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure, go.lang.security.audit.net.cookie-missing-httponly.cookie-missing-httponly
+		return &http.Cookie{ //nolint:gosec // G124: ver comentario anterior.
 			Name: name, Value: value, Path: "/", Expires: exp, HttpOnly: httpOnly,
 			Secure: secure(r), SameSite: http.SameSiteLaxMode,
 		}
@@ -134,6 +136,7 @@ func setSessionCookies(w http.ResponseWriter, r *http.Request, t dto.SessionToke
 
 func clearCookies(w http.ResponseWriter, r *http.Request, path string, names ...string) {
 	for _, n := range names {
+		// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- Secure depende de HTTPS (secure(r)).
 		http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure depende de HTTPS (detrás de proxy o directo).
 			Name: n, Value: "", Path: path, MaxAge: -1, Expires: time.Unix(0, 0),
 			HttpOnly: true, Secure: secure(r), SameSite: http.SameSiteLaxMode,
@@ -271,6 +274,7 @@ func (c *Controller) HandleOIDCLogin(w http.ResponseWriter, r *http.Request) err
 	for name, value := range map[string]string{
 		cookieOIDCState: start.State, cookieOIDCNonce: start.Nonce, cookieOIDCVerifier: start.PKCEVerifier,
 	} {
+		// nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure -- Secure depende de HTTPS (secure(r)).
 		http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure depende de HTTPS (detrás de proxy o directo).
 			Name: name, Value: value, Path: oidcCookiePath, MaxAge: maxAge,
 			HttpOnly: true, Secure: secure(r), SameSite: http.SameSiteLaxMode,
@@ -308,6 +312,7 @@ func (c *Controller) HandleOIDCCallback(w http.ResponseWriter, r *http.Request) 
 	t, err := c.Auth.CompleteOIDC(r.Context(), cmd)
 	if err != nil {
 		status, _ := web.Status(err)
+		// nosemgrep: go.lang.security.injection.open-redirect.open-redirect -- ruta relativa fija; el parámetro es un texto de estado HTTP escapado.
 		http.Redirect(w, r, "/?oidc_error="+url.QueryEscape(http.StatusText(status)), http.StatusFound)
 		// El 302 se cuenta como éxito en authLimiter; los fallos repetidos
 		// quedan en la auditoría (auth.oidc.callback).
