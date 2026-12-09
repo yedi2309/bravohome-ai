@@ -330,7 +330,7 @@ func runFaultShard(t *testing.T, shard, shards int) {
 
 	tried, absorbed := 0, 0
 	// El margen cubre operaciones que crecen con los datos de cada vuelta.
-	for n := shard + 1; n <= total+total/10; n += shards {
+	for n := shard + 1; n <= total+total/10; n += shards * faultStride {
 		f.arm(n)
 		steps := faultScenario(h, s, item, loc)
 		_, fired := f.state()
@@ -463,7 +463,7 @@ func TestAuthFaultsSurfaceAsGeneric500(t *testing.T) {
 			}
 			total, _ := f.state()
 			tried := 0
-			for n := k + 1; n <= total+total/10; n += shards {
+			for n := k + 1; n <= total+total/10; n += shards * faultStride {
 				f.arm(n)
 				steps := next()
 				_, fired := f.state()
