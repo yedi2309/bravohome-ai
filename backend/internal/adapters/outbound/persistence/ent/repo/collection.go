@@ -541,7 +541,7 @@ func (r *exportRepo) Delete(ctx context.Context, t vo.TenantID, id vo.ID) error 
 func (r *exportRepo) Purgeable(ctx context.Context, now time.Time) ([]transfer.Job, error) {
 	rows, err := r.c(ctx).Export.Query().
 		Where(export.StatusIn(export.StatusCompleted, export.StatusFailed),
-			export.UpdatedAtLT(now.Add(-transfer.Retention))).All(ctx)
+			export.UpdatedAtLT(now.UTC().Add(-transfer.Retention))).All(ctx)
 	if err != nil {
 		return nil, mapErr(err)
 	}

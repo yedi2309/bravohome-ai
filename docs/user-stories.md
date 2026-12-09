@@ -15,7 +15,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-01** | UC2 | Registro con email y contraseña (12–128 caracteres, NIST 800-63B), con o sin token de invitación. Crea una colección personal con datos iniciales. | **Must** | 3–4 | Integración `POST /users/register` → `204`; bootstrap con 2 tipos, 8 ubicaciones y 6 etiquetas. | ✅ |
 | **RF-02** | UC1 | Login local con tokens opacos revocables y cookies `HttpOnly`. | **Must** | 3 | Integración `POST /users/login` → `200` con cookies; token guardado como SHA-256. | ✅ |
 | **RF-03** | UC1 | Login OIDC con PKCE S256, `state`, `nonce` y filtros opcionales `email_verified` y `allowed_groups`. | **Should** | 3 | Integración contra IdP simulado. | ✅ |
-| **RF-04** | UC3 | Recuperación y restablecimiento de contraseña con revocación de todas las sesiones. | **Must** | 3, 5 | `forgot-password` responde siempre `204`; `reset-password` revoca sesiones. | 🟡 |
+| **RF-04** | UC3 | Recuperación y restablecimiento de contraseña con revocación de todas las sesiones. | **Must** | 3, 5 | `forgot-password` responde siempre `204` y audita sus fallos; `reset-password` revoca sesiones; enlace offline de la CLI; envío SMTP real contra un relé de prueba. | ✅ |
 | **RF-05** | UC4 | Gestión de API keys `bh_` (mostradas una sola vez), idioma, tema y preferencias sincronizadas. | **Must** | 3, 7 | Integración de API keys; fusión a tres bandas (`use-view-preferences-sync.spec.ts`); pantallas de `/profile` con API keys, idioma, 31 temas e impresora (Fase 8). | ✅ |
 | **RF-06** | UC5 | CRUD de entidades unificadas (artículos y ubicaciones) con campos de compra, venta y garantía. | **Must** | 4 | Unitarios de dominio + integración `/entities`. | ✅ |
 | **RF-07** | UC6 | Jerarquía padre/hijo con override de ubicación, sincronización de hijos y prevención de ciclos. | **Must** | 1, 4 | Unitarios de invariantes de ubicación. | ✅ |
@@ -30,7 +30,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-16** | UC13 | Impresión de etiquetas en PDF/PNG, por lotes, por rango de Asset IDs y por comando del sistema. | **Must** | 6 | Integración de render PNG/PDF por entidades, ubicaciones y rango; impresión con proceso auxiliar sin shell. | ✅ |
 | **RF-17** | UC13 | Impresión Bluetooth en Supvan T50M Pro. | **Could** | 8 | `labels.spec.ts` › Supvan: tramas XOR, RLE ida y vuelta, raster de 384 puntos y troceado por MTU de 512 bytes. Falta la prueba manual con la impresora. | 🟡 |
 | **RF-18** | UC14 | Plantillas de artículos con campos y valores por defecto. | **Should** | 4 | Integración `/templates/{id}/create-item`. | ✅ |
-| **RF-19** | UC14 | Mantenimientos programados y completados con notificación diaria a las 08:00. | **Should** | 4, 5 | Unitarios del ciclo de vida + test del scheduler. | 🟡 |
+| **RF-19** | UC14 | Mantenimientos programados y completados con notificación diaria a las 08:00. | **Should** | 4, 5 | Unitarios del ciclo de vida; `TestDailyMaintenanceNotifications`: envío a las 08:00 solo a notifiers activos de la colección, fallo parcial y sin sender. | ✅ |
 | **RF-20** | UC15 | Gestión de miembros, invitaciones (1–100 usos) y tipos de entidad. | **Must** | 4 | Integración `/groups/*` con `ownerMW`. | ✅ |
 | **RF-21** | UC16 | Notifiers (Shoutrrr) con botón de prueba y moneda de la colección. | **Should** | 5 | Integración con guardia SSRF. | ✅ |
 | **RF-22** | UC17 | Importación y exportación CSV a prueba de *formula injection*. | **Must** | 5 | Fuzzing del importador + test de neutralización. | ✅ |
@@ -48,24 +48,26 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | ID | Tipo | Descripción | Prioridad | Criterio de verificación | Estado |
 |---|---|---|---|---|---|
 | **RNF-01** | Arquitectura | `internal/domain` solo importa la librería estándar; ningún handler accede a Ent ni a SQL. | **Must** | Test de arquitectura en CI. | ✅ |
-| **RNF-02** | Seguridad (API1 BOLA) | Ningún usuario accede a datos de una colección a la que no pertenece. | **Must** | Tests negativos cross-tenant en todos los recursos. | 🟡 |
+| **RNF-02** | Seguridad (API1 BOLA) | Ningún usuario accede a datos de una colección a la que no pertenece. | **Must** | Barrido de las 45 operaciones con parámetros del router (`bola_test.go`, sin oráculo de existencia) más tests cross-tenant de repositorios, handlers y WebSocket. | ✅ |
 | **RNF-03** | Seguridad (ASVS V2) | Contraseñas Argon2id, comparación en tiempo constante e igualación temporal ante usuarios inexistentes. | **Must** | Unitarios del hasher y test de enumeración. | ✅ |
 | **RNF-04** | Seguridad (T1110) | Límite de intentos en login y recuperación: 5 por minuto con backoff de 10 s a 5 min. | **Must** | Test que espera `429` con `Retry-After`. | ✅ |
 | **RNF-05** | Seguridad (API7 SSRF) | Bloqueo de loopback, redes privadas, bogons, metadatos cloud y prefijos DNS64 en toda petición saliente a URLs de terceros. | **Must** | Tests negativos en notifiers, IA y sidecar (`bravohome-ai/test/ssrf.test.js`: DNS64, metadatos, IPv4 mapeada, resolución y redirecciones). | ✅ |
 | **RNF-06** | Seguridad (A03) | Sanitización SVG, neutralización CSV, anti Zip Slip y Zip Bomb, comandos sin shell. | **Must** | Fuzzing y tests negativos. | ✅ |
 | **RNF-07** | Seguridad (LLM Top 10) | Prompts delimitados, salida JSON estricta, revisión humana obligatoria y límites de consumo. | **Must** | Fuzzing del parser JSON de IA, test de delimitadores del prompt y del `aiLimiter` por usuario. | ✅ |
 | **RNF-08** | Seguridad (config) | El servidor no arranca si el pepper de API keys tiene menos de 32 bytes; los secretos se redactan. | **Must** | Test de arranque y de serialización. | ✅ |
-| **RNF-09** | Auditoría (NIST CSF Detect) | Eventos de seguridad estructurados sin secretos ni PII. | **Must** | Tests de emisión de eventos. | 🟡 |
+| **RNF-09** | Auditoría (NIST CSF Detect) | Eventos de seguridad estructurados sin secretos ni PII. | **Must** | Tests de emisión de cada evento, incluidos `import.started` y los fallos silenciosos de `forgot-password`, sin email en el detalle. | ✅ |
 | **RNF-10** | Portabilidad | Binario estático `CGO_ENABLED=0` para amd64, arm64 y arm, con SPA embebida. | **Must** | SPA embebida con `//go:embed` y CSP por hash (`static_test.go`); build `-tags nodynamic` para linux/amd64, arm64 y arm verificado en local; job `multiarch` de CI con buildx. | ✅ |
 | **RNF-11** | Persistencia | Funcionalidad idéntica con SQLite3 y PostgreSQL. | **Must** | Suite de integración contra ambos motores. | ✅ |
 | **RNF-12** | Rendimiento | API con respuesta inferior a 200 ms en el percentil 95 para listados de hasta 10.000 entidades. | **Should** | Prueba de carga y métricas OpenTelemetry. | ⏳ |
-| **RNF-13** | Calidad | Cobertura superior al 85 % en dominio y casos de uso. | **Must** | Informe de `go test -cover`. | 🟡 |
-| **RNF-14** | Supply chain | 0 vulnerabilidades HIGH/CRITICAL en imagen y dependencias; SBOM y firma. | **Must** | Jobs de CI: Trivy de las 4 imágenes, govulncheck, `pnpm audit`, Syft (CycloneDX + SPDX) y Cosign keyless con verificación; imágenes base por digest. Pendiente la primera ejecución en GitHub. | 🟡 |
+| **RNF-13** | Calidad | Cobertura superior al 85 % en dominio y casos de uso. | **Must** | `task go:cover:core`: 87,7 % en dominio (99,0 %) y casos de uso (83,4 %) con toda la suite; inyección de fallos SQL en cada operación de dos escenarios. | ✅ |
+| **RNF-14** | Supply chain | 0 vulnerabilidades HIGH/CRITICAL en imagen y dependencias; SBOM y firma. | **Must** | Jobs de CI: Trivy de las 4 imágenes, govulncheck (0), `pnpm audit` (0 HIGH/CRITICAL), Semgrep (0), Syft (CycloneDX + SPDX) y Cosign; imágenes base por digest y acciones por SHA. Pendiente la primera ejecución verde en GitHub. | 🟡 |
 | **RNF-15** | Despliegue | Contenedor sin root, sistema de ficheros de solo lectura y sin capacidades. | **Must** | `docker-compose.yml` (`read_only`, `cap_drop: ALL`, `no-new-privileges`, límites); `cmd/healthcheck` con tests; smoke test de CI: healthy, usuario 65532 y sin shell en la hardened. Pendiente la primera ejecución en GitHub. | 🟡 |
-| **RNF-16** | Usabilidad | Diseño Liquid Glass responsivo, temas claro y oscuro sin FOUC, `prefers-reduced-motion`. | **Should** | E2E `visual.spec.ts`: 7 vistas en Light y Dark Glass, en escritorio y en Pixel 7, sin desbordamiento horizontal ni errores de consola o CSP. | ✅ |
+| **RNF-16** | Usabilidad | Diseño Liquid Glass responsivo, temas claro y oscuro sin FOUC, `prefers-reduced-motion`. | **Should** | E2E `visual.spec.ts` (7 vistas en Light y Dark Glass, escritorio y Pixel 7) y `liquid-glass.spec.ts` (blur, squircles, dock en píldora, contraste, curva de resorte y sin FOUC, medidos con estilos computados). | ✅ |
 | **RNF-17** | Accesibilidad | Contraste WCAG 2.2 AA y navegación completa por teclado. | **Should** | Contraste AA de los 31 temas (`tests/themes.spec.ts`); roles ARIA, foco visible y atajos de teclado en la Command Palette, los diálogos y el árbol. Falta la auditoría axe (Fase 10). | 🟡 |
 
 ---
+
+La trazabilidad de cada requisito **Must** a sus tests está en [traceability.md](traceability.md), validada por `archtest/traceability_test.go`.
 
 ## 2. Historias de Usuario (Gherkin)
 

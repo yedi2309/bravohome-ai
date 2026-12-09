@@ -249,7 +249,7 @@ func (r *invitationRepo) Save(ctx context.Context, inv identity.Invitation) erro
 func (r *invitationRepo) PurgeExpired(ctx context.Context, now time.Time) (int, error) {
 	n, err := r.c(ctx).GroupInvitationToken.Delete().
 		Where(groupinvitationtoken.Or(
-			groupinvitationtoken.ExpiresAtLT(now),
+			groupinvitationtoken.ExpiresAtLT(now.UTC()),
 			groupinvitationtoken.UsesLTE(0),
 		)).Exec(ctx)
 	return n, mapErr(err)

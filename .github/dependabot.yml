@@ -1,24 +1,32 @@
 # Actualizaciones de dependencias (MITRE T1195.002, NIST SSDF PW.4): incluye
-# los digests SHA-256 de las imágenes base de los Dockerfiles.
+# los digests SHA-256 de las imágenes base de los Dockerfiles. cooldown espera
+# 7 días desde la publicación de una versión antes de proponerla: las versiones
+# maliciosas suelen retirarse en ese plazo (paquetes secuestrados).
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /backend
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups:
       gocloud: { patterns: ["gocloud.dev*", "cloud.google.com/*", "github.com/aws/*", "github.com/Azure/*"] }
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
   - package-ecosystem: npm
     directory: /tests/e2e
     schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
   - package-ecosystem: docker
     directories: [/docker, /bravohome-ai]
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

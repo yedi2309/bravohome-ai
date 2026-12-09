@@ -76,4 +76,7 @@ VOLUME ["/data"]
 EXPOSE 7745
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -q -T 3 -O /dev/null http://localhost:7745/api/v1/status || exit 1
+# Variante root a propósito (compatibilidad con volúmenes existentes); sin root:
+# Dockerfile.rootless o Dockerfile.hardened, que usa docker-compose.yml (ADR-018).
+# nosemgrep: dockerfile.security.missing-user-entrypoint.missing-user-entrypoint
 ENTRYPOINT ["/app/bravohome"]

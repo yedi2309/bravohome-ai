@@ -144,3 +144,19 @@ func TestWithoutIndexTheHandlerIsDisabled(t *testing.T) {
 		t.Fatal("expected nil handler without index.html")
 	}
 }
+
+// Nuxt 4.7 genera un import map en línea: Chrome lo trata como script y
+// exige que script-src lo autorice. Se hashea como cualquier otro script.
+func TestCSPHashesInlineImportMap(t *testing.T) {
+	const importMap = `{"imports":{"#entry":"/_nuxt/entry.js"}}`
+	html := []byte(`<html><head><script type="importmap">` + importMap + `</script>` +
+		`<script type="speculationrules">{"prerender":[]}</script></head></html>`)
+	sum := sha256.Sum256([]byte(importMap))
+	want := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+
+	hashes := static.InlineScriptHashes(html)
+
+	if len(hashes) != 1 || hashes[0] != want {
+		t.Fatalf("hashes = %v, want only the import map %s", hashes, want)
+	}
+}
