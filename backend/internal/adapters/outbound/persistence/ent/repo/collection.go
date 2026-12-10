@@ -63,6 +63,33 @@ func (r *attachmentRepo) ListByEntity(ctx context.Context, t vo.TenantID, entity
 	return out, nil
 }
 
+func (r *attachmentRepo) PhotosByEntity(ctx context.Context, t vo.TenantID, ids []vo.ID) (map[vo.ID][]media.Attachment, error) {
+	g, err := gid(t)
+	if err != nil {
+		return nil, err
+	}
+	out := map[vo.ID][]media.Attachment{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	uids := make([]uuid.UUID, len(ids))
+	for i, id := range ids {
+		uids[i] = toUUID(id)
+	}
+	rows, err := r.c(ctx).Attachment.Query().
+		Where(attachment.EntityIDIn(uids...), attachment.TypeEQ(attachment.TypePhoto),
+			attachment.HasEntityWith(entity.GroupID(g))).
+		Order(gen.Asc(attachment.FieldCreatedAt)).All(ctx)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	for _, a := range rows {
+		m := toAttachment(a)
+		out[*m.EntityID] = append(out[*m.EntityID], m)
+	}
+	return out, nil
+}
+
 func (r *attachmentRepo) FindByID(ctx context.Context, t vo.TenantID, entityID, id vo.ID) (media.Attachment, error) {
 	g, err := gid(t)
 	if err != nil {

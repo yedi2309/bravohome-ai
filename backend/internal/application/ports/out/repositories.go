@@ -172,6 +172,10 @@ type TemplateRepository interface {
 // AttachmentRepository gestiona adjuntos y miniaturas.
 type AttachmentRepository interface {
 	ListByEntity(ctx context.Context, tenant vo.TenantID, entityID vo.ID) ([]media.Attachment, error)
+	// PhotosByEntity devuelve las fotos de varias entidades en una sola
+	// consulta (miniaturas de los listados), por orden de creación. Las
+	// entidades sin fotos no aparecen en el mapa.
+	PhotosByEntity(ctx context.Context, tenant vo.TenantID, ids []vo.ID) (map[vo.ID][]media.Attachment, error)
 	FindByID(ctx context.Context, tenant vo.TenantID, entityID, id vo.ID) (media.Attachment, error)
 	Create(ctx context.Context, tenant vo.TenantID, a media.Attachment) (media.Attachment, error)
 	Update(ctx context.Context, tenant vo.TenantID, a media.Attachment) (media.Attachment, error)

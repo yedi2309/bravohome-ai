@@ -16,6 +16,7 @@ import (
 	"github.com/yedi2309/bravohome-ai/backend/internal/application/usecases"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/entity"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/identity"
+	"github.com/yedi2309/bravohome-ai/backend/internal/domain/taxonomy"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/vo"
 	_ "github.com/yedi2309/bravohome-ai/backend/internal/infrastructure/sqlite"
 )
@@ -134,4 +135,18 @@ func idSet(ids []vo.ID) map[vo.ID]bool {
 		m[id] = true
 	}
 	return m
+}
+
+// tag crea una etiqueta en la colección y se la asigna a la entidad.
+func (c collection) tag(t *testing.T, e *env, entityID vo.ID, name string) taxonomy.Tag {
+	t.Helper()
+	ctx := context.Background()
+	tag, err := e.r.Tags.Create(ctx, c.tenant, taxonomy.Tag{GroupID: c.tenant, Name: name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.r.Entities.SetTags(ctx, c.tenant, entityID, []vo.ID{tag.ID}); err != nil {
+		t.Fatal(err)
+	}
+	return tag
 }

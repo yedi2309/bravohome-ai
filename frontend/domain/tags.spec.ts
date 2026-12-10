@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ancestors, checkPlacement, parentMap, subtreeHeight, validateTagColor, validParents, withAncestors } from './tags'
+import { ancestors, checkPlacement, findTagByName, parentMap, splitTagInput, subtreeHeight, validateTagColor, validParents, withAncestors } from './tags'
 
 // a > b > c > d   (profundidad 4)   e (raíz)   f > g
 const tree = parentMap([
@@ -70,4 +70,34 @@ describe('withAncestors', () => {
 describe('validateTagColor', () => {
   it.each(['', '#1B365D', '#abc'])('accepts %j', c => expect(validateTagColor(c).ok).toBe(true))
   it.each(['red', '#12345', '1B365D', '#GGGGGG'])('rejects %j', c => expect(validateTagColor(c).ok).toBe(false))
+})
+
+describe('splitTagInput', () => {
+  it('keeps the text after the last separator in the field', () => {
+    expect(splitTagInput('Cocina, Regalo; Garan')).toEqual({ names: ['Cocina', 'Regalo'], rest: ' Garan' })
+  })
+
+  it('treats commas and semicolons alike and ends with an empty rest', () => {
+    expect(splitTagInput('a;b,c,')).toEqual({ names: ['a', 'b', 'c'], rest: '' })
+  })
+
+  it('without separators nothing is complete yet', () => {
+    expect(splitTagInput('Cocina')).toEqual({ names: [], rest: 'Cocina' })
+  })
+
+  it('drops empty parts and repeats ignoring case and accents', () => {
+    expect(splitTagInput(' , Electrónica ,, electronica;  Mi   casa ,').names).toEqual(['Electrónica', 'Mi casa'])
+  })
+})
+
+describe('findTagByName', () => {
+  const tags = [{ id: '1', name: 'Electrónica' }, { id: '2', name: 'Cocina' }]
+
+  it('matches ignoring case and accents', () => {
+    expect(findTagByName(tags, ' ELECTRONICA ')?.id).toBe('1')
+  })
+
+  it('does not match partial names', () => {
+    expect(findTagByName(tags, 'Coci')).toBeUndefined()
+  })
 })

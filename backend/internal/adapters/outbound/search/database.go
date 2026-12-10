@@ -29,7 +29,8 @@ var searchColumns = []string{
 
 // DatabaseSearchAdapter busca con LIKE sobre bh_fold (NFD sin diacríticos y
 // en minúsculas) en SQLite y PostgreSQL. Cada palabra debe aparecer en algún
-// campo de la entidad o en el texto de sus campos personalizados. Todos los
+// campo de la entidad, en el texto de sus campos personalizados o en el
+// nombre de alguna de sus etiquetas. Todos los
 // valores van como parámetros: nunca se interpola texto del usuario.
 type DatabaseSearchAdapter struct {
 	db       *sql.DB
@@ -82,6 +83,8 @@ func (a *DatabaseSearchAdapter) query(terms int) string {
 			fmt.Fprintf(&sb, `bh_fold(COALESCE(%s, '')) LIKE bh_fold(%s) ESCAPE '\'`, col, p)
 		}
 		fmt.Fprintf(&sb, ` OR EXISTS (SELECT 1 FROM entity_fields f WHERE f.entity_id = e.id AND bh_fold(f.text_value) LIKE bh_fold(%s) ESCAPE '\')`, p)
+		// Nombres de sus etiquetas, siempre de la misma colección que la entidad.
+		fmt.Fprintf(&sb, ` OR EXISTS (SELECT 1 FROM tag_entities te JOIN tags t ON t.id = te.tag_id WHERE te.entity_id = e.id AND t.group_id = e.group_id AND bh_fold(t.name) LIKE bh_fold(%s) ESCAPE '\')`, p)
 		sb.WriteString(")")
 	}
 	sb.WriteString(" ORDER BY e.name, e.id LIMIT " + ph())

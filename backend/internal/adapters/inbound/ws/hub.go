@@ -93,7 +93,8 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // SameOrigin acepta peticiones sin Origin (clientes no navegador, que no
-// envían cookies de forma ambiental) o cuyo Origin coincide con el Host.
+// envían cookies de forma ambiental) o cuyo Origin coincide con el host
+// público (el Host, o X-Forwarded-Host detrás de un proxy de confianza).
 func SameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
@@ -103,7 +104,7 @@ func SameOrigin(r *http.Request) bool {
 	if err != nil || u.Host == "" {
 		return false
 	}
-	return strings.EqualFold(u.Host, r.Host)
+	return strings.EqualFold(u.Host, mid.PublicHost(r))
 }
 
 // Sessions devuelve el número de sesiones abiertas.

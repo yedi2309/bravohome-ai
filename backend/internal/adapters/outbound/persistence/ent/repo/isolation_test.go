@@ -203,6 +203,7 @@ func TestCrossTenantListsAreFiltered(t *testing.T) {
 		allTags, _ := e.r.Tags.List(ctx, B)
 		templates, _ := e.r.Templates.List(ctx, B)
 		atts, _ := e.r.Attachments.ListByEntity(ctx, B, v.item.ID)
+		photos, _ := e.r.Attachments.PhotosByEntity(ctx, B, []vo.ID{v.item.ID})
 		entries, _ := e.r.Maintenance.List(ctx, B, maintenance.FilterBoth)
 		byEntity, _ := e.r.Maintenance.ListByEntity(ctx, B, v.item.ID, maintenance.FilterBoth)
 		notifiers, _ := e.r.Notifiers.ListActive(ctx, B)
@@ -225,7 +226,7 @@ func TestCrossTenantListsAreFiltered(t *testing.T) {
 		if slices.ContainsFunc(allTags, func(x taxonomy.Tag) bool { return x.ID == v.tag.ID }) ||
 			len(templates) != 0 || len(atts) != 0 || len(entries) != 0 || len(byEntity) != 0 ||
 			len(notifiers) != 0 || len(jobs) != 0 || len(labels) != 0 || len(invs) != 0 ||
-			len(missing) != 0 || len(fieldNames) != 0 {
+			len(missing) != 0 || len(fieldNames) != 0 || len(photos) != 0 {
 			t.Fatal("algún listado de B incluye datos de A")
 		}
 		if len(members) != 1 || members[0].UserID != b.owner.ID {

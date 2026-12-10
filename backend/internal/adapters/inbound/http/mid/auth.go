@@ -134,11 +134,17 @@ func sameOrigin(r *http.Request) bool {
 	if err != nil {
 		return false
 	}
-	host := r.Host
+	return strings.EqualFold(u.Host, PublicHost(r))
+}
+
+// PublicHost es el host con el que el navegador ve la aplicación: el de
+// X-Forwarded-Host si la petición llega de un proxy de confianza (sidecar,
+// ADR-018) y, si no, el Host de la petición.
+func PublicHost(r *http.Request) string {
 	if fwd := r.Header.Get("X-Forwarded-Host"); fwd != "" && TrustedProxy(r) {
-		host = fwd
+		return fwd
 	}
-	return strings.EqualFold(u.Host, host)
+	return r.Host
 }
 
 // Tenant es mwTenant: resuelve la colección (X-Tenant, ?tenant o la de por

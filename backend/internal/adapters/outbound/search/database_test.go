@@ -25,6 +25,9 @@ func TestDatabaseSearch(t *testing.T) {
 		})
 		literal := a.item(t, e, func(x *entity.Entity) { x.Name = "Cable 100%_cobre" })
 		foreign := b.item(t, e, func(x *entity.Entity) { x.Name = "Taladro del vecino" })
+		tagged := a.item(t, e, func(x *entity.Entity) { x.Name = "Sierra de calar" })
+		a.tag(t, e, tagged.ID, "Electrónica")
+		b.tag(t, e, foreign.ID, "Jardinería")
 
 		cases := []struct {
 			name string
@@ -38,6 +41,10 @@ func TestDatabaseSearch(t *testing.T) {
 			{"terms in different fields", "percutor BOSCH", []vo.ID{drill.ID}},
 			{"no match when a term fails", "taladro makita", nil},
 			{"custom text field", "pasillo", []vo.ID{field.ID}},
+			{"tag name", "electronica", []vo.ID{tagged.ID}},
+			{"partial tag name", "ELECTR", []vo.ID{tagged.ID}},
+			{"tag and entity terms", "sierra electr", []vo.ID{tagged.ID}},
+			{"tags of other collections do not match", "jardin", nil},
 			{"percent is literal", "100%", []vo.ID{literal.ID}},
 			{"underscore is literal", "%_c", []vo.ID{literal.ID}},
 			{"wildcards do not match everything", "%", []vo.ID{literal.ID}},

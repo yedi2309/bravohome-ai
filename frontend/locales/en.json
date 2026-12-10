@@ -357,6 +357,7 @@
     "none": "No tags yet",
     "choose": "Choose tags",
     "createNamed": "Create “{name}”",
+    "typeMany": "Tags separated by commas",
     "parent": "Parent tag",
     "noParent": "No parent (root)",
     "color": "Color",

@@ -81,6 +81,7 @@ type MeilisearchAdapter struct {
 	base     string
 	client   *http.Client
 	entities out.EntityRepository
+	tags     out.TagRepository
 	log      zerolog.Logger
 
 	setupMu sync.Mutex
@@ -101,7 +102,7 @@ var _ out.SearchEngine = (*MeilisearchAdapter)(nil)
 
 // NewMeilisearch crea el adaptador y, si bus no es nil, se suscribe a las
 // mutaciones de entidades.
-func NewMeilisearch(opts MeilisearchOptions, entities out.EntityRepository, bus out.EventPublisher, log zerolog.Logger) (*MeilisearchAdapter, error) {
+func NewMeilisearch(opts MeilisearchOptions, entities out.EntityRepository, tags out.TagRepository, bus out.EventPublisher, log zerolog.Logger) (*MeilisearchAdapter, error) {
 	if err := ValidateHost(opts.Host); err != nil {
 		return nil, err
 	}
@@ -122,7 +123,7 @@ func NewMeilisearch(opts MeilisearchOptions, entities out.EntityRepository, bus 
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a := &MeilisearchAdapter{
-		opts: opts, base: strings.TrimRight(opts.Host, "/"), entities: entities, log: log,
+		opts: opts, base: strings.TrimRight(opts.Host, "/"), entities: entities, tags: tags, log: log,
 		client: &http.Client{
 			Timeout: opts.Timeout,
 			// Sin redirecciones: la API key no debe viajar a otro host.
@@ -132,7 +133,8 @@ func NewMeilisearch(opts MeilisearchOptions, entities out.EntityRepository, bus 
 		ctx: ctx, cancel: cancel,
 	}
 	if bus != nil {
-		for _, t := range []out.Topic{out.TopicEntityMutation, out.TopicLocationMutation} {
+		// tag.mutation: renombrar una etiqueta cambia el texto de sus entidades.
+		for _, t := range []out.Topic{out.TopicEntityMutation, out.TopicLocationMutation, out.TopicTagMutation} {
 			a.unsub = append(a.unsub, bus.Subscribe(t, func(e out.Event) { a.schedule(e.Tenant) }))
 		}
 	}
@@ -253,7 +255,7 @@ func (a *MeilisearchAdapter) setup(ctx context.Context) error {
 		"filterableAttributes": []string{"group_id", "rev"},
 		"searchableAttributes": []string{
 			"name", "asset_id", "manufacturer", "model_number", "serial_number",
-			"description", "notes", "purchase_from", "fields",
+			"description", "notes", "purchase_from", "fields", "tags",
 		},
 	}
 	if err := a.do(ctx, http.MethodPatch, a.indexPath("/settings"), settings, &ref); err != nil {
@@ -282,13 +284,14 @@ type Document struct {
 	Notes        string   `json:"notes,omitempty"`
 	PurchaseFrom string   `json:"purchase_from,omitempty"`
 	Fields       []string `json:"fields,omitempty"`
+	Tags         []string `json:"tags,omitempty"`
 }
 
-func toDocument(e entity.Entity, rev int64) Document {
+func toDocument(e entity.Entity, rev int64, tags []string) Document {
 	d := Document{
 		ID: e.ID.String(), GroupID: e.GroupID.String(), Rev: rev, Name: e.Name, Description: e.Description,
 		Manufacturer: e.Manufacturer, ModelNumber: e.ModelNumber, SerialNumber: e.SerialNumber,
-		Notes: e.Notes, PurchaseFrom: e.Purchase.From,
+		Notes: e.Notes, PurchaseFrom: e.Purchase.From, Tags: tags,
 	}
 	if !e.AssetID.IsZero() {
 		d.AssetID = e.AssetID.String()
@@ -299,6 +302,22 @@ func toDocument(e entity.Entity, rev int64) Document {
 		}
 	}
 	return d
+}
+
+// tagNames devuelve el nombre de cada etiqueta de la colección.
+func (a *MeilisearchAdapter) tagNames(ctx context.Context, tenant vo.TenantID) (map[vo.ID]string, error) {
+	out := map[vo.ID]string{}
+	if a.tags == nil {
+		return out, nil
+	}
+	tags, err := a.tags.List(ctx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range tags {
+		out[t.ID] = t.Name
+	}
+	return out, nil
 }
 
 // groupFilter construye el filtro de colección. El valor es un UUID
@@ -316,6 +335,10 @@ func (a *MeilisearchAdapter) IndexGroup(ctx context.Context, tenant vo.TenantID)
 		return err
 	}
 	rev := time.Now().UnixMicro()
+	tagNames, err := a.tagNames(ctx, tenant)
+	if err != nil {
+		return err
+	}
 	page := shared.NewPage(1, shared.MaxPageSize)
 	for {
 		q := dto.EntityQuery{Page: page, IncludeArchived: true, OrderBy: dto.OrderByCreatedAt}
@@ -324,9 +347,23 @@ func (a *MeilisearchAdapter) IndexGroup(ctx context.Context, tenant vo.TenantID)
 			return err
 		}
 		if len(res.Items) > 0 {
+			ids := make([]vo.ID, len(res.Items))
+			for i, e := range res.Items {
+				ids[i] = e.ID
+			}
+			byEntity, err := a.entities.TagIDsByEntity(ctx, tenant, ids)
+			if err != nil {
+				return err
+			}
 			docs := make([]Document, len(res.Items))
 			for i, e := range res.Items {
-				docs[i] = toDocument(e, rev)
+				var names []string
+				for _, id := range byEntity[e.ID] {
+					if n, ok := tagNames[id]; ok {
+						names = append(names, n)
+					}
+				}
+				docs[i] = toDocument(e, rev, names)
 			}
 			var ref taskRef
 			if err := a.do(ctx, http.MethodPost, a.indexPath("/documents?primaryKey=id"), docs, &ref); err != nil {

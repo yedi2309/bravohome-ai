@@ -120,6 +120,20 @@ func TestAttachmentsUploadThumbnailAndSafeServing(t *testing.T) {
 		}
 		return false
 	})
+	// El listado lleva la foto principal y su miniatura (vista de rejilla).
+	var list struct {
+		Items []struct {
+			ID          string  `json:"id"`
+			ImageID     *string `json:"imageId"`
+			ThumbnailID *string `json:"thumbnailId"`
+		} `json:"items"`
+	}
+	h.call(s, http.MethodGet, "/api/v1/entities?isLocation=false", nil, http.StatusOK, &list)
+	if len(list.Items) != 1 || list.Items[0].ImageID == nil || *list.Items[0].ImageID != photo.ID ||
+		list.Items[0].ThumbnailID == nil || *list.Items[0].ThumbnailID != thumbID {
+		t.Fatalf("list summary without photo: %+v", list.Items)
+	}
+
 	th := h.call(s, http.MethodGet, base+"/"+thumbID, nil, http.StatusOK, nil)
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(th.body))
 	if err != nil || cfg.Width != 64 || cfg.Height != 32 {

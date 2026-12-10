@@ -7,6 +7,7 @@ import { definePageMeta } from '#imports'
 import type { EntitySummaryResponse, GroupStatisticsResponse, OrganizerTotalResponse } from '../../adapters/api/types/data-contracts'
 import { useSession } from '../../adapters/composables/use-session'
 import { useUserApi } from '../../adapters/composables/use-user-api'
+import { useEntityTypeStore } from '../../application/stores/entity-type-store'
 import { useLocationStore } from '../../application/stores/location-store'
 import { useTagStore } from '../../application/stores/tag-store'
 import PageHeader from '../components/App/PageHeader.vue'
@@ -32,6 +33,7 @@ const { user } = useSession()
 const { money, number } = useFormat()
 const locations = useLocationStore()
 const tags = useTagStore()
+const types = useEntityTypeStore()
 const stats = shallowRef<GroupStatisticsResponse | null>(null)
 const recent = shallowRef<EntitySummaryResponse[]>([])
 const tagTotals = shallowRef<OrganizerTotalResponse[]>([])
@@ -45,6 +47,7 @@ async function load() {
     api.stats.locations(),
     locations.ensure(),
     tags.ensure(),
+    types.ensure(),
   ])
   if (s.status === 'fulfilled') stats.value = s.value
   if (r.status === 'fulfilled') recent.value = r.value.items
@@ -53,6 +56,12 @@ async function load() {
 }
 
 useLiveReload(['entity.mutation', 'tag.mutation', 'location.mutation'], load)
+
+/** /search filtrado a los tipos de artículo: sin ellos, la búsqueda mezcla ubicaciones. */
+const itemsLink = computed(() => {
+  const query = new URLSearchParams(types.itemTypes.map(ty => ['types', ty.id]))
+  return query.size ? `/search?${query}` : '/search'
+})
 
 const cloud = computed(() => {
   const max = Math.max(1, ...tagTotals.value.map(x => x.total))
@@ -73,8 +82,8 @@ const greeting = computed(() => {
     </PageHeader>
 
     <section :aria-label="t('home.kpis')" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard :label="t('inventory.itemsTitle')" :value="stats ? number(stats.totalItems) : '—'" :icon="Boxes" />
-      <StatCard :label="t('inventory.locationsTitle')" :value="stats ? number(stats.totalLocations) : '—'" :icon="MapPin" />
+      <StatCard :label="t('inventory.itemsTitle')" :value="stats ? number(stats.totalItems) : '—'" :icon="Boxes" :to="itemsLink" />
+      <StatCard :label="t('inventory.locationsTitle')" :value="stats ? number(stats.totalLocations) : '—'" :icon="MapPin" to="/locations" />
       <StatCard :label="t('inventory.value')" :value="stats ? money(stats.totalItemPrice) : '—'" :icon="PiggyBank" />
       <StatCard :label="t('inventory.warranty')" :value="stats ? number(stats.totalWithWarranty) : '—'" :icon="ShieldCheck" />
     </section>

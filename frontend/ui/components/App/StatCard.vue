@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { Card } from '../ui/card'
+import { NuxtLink } from '#components'
+import { cn } from '../../lib/utils'
 
-/** KPI del dashboard (sin librería de gráficos, sección 1.2). */
+/** KPI del dashboard (sin librería de gráficos, sección 1.2). Con `to` es un enlace. */
 defineProps<{
   label: string
   value: string
   icon?: Component
   hint?: string
+  to?: string
 }>()
 </script>
 
 <template>
-  <Card class="flex items-center gap-4 p-5">
+  <component
+    :is="to ? NuxtLink : 'div'"
+    :to="to"
+    :class="cn('liquid-glass-surface flex items-center gap-4 p-5 text-card-foreground', to && 'glass-press')"
+  >
     <span v-if="icon" class="glass-icon size-12 shrink-0">
       <component :is="icon" class="size-6" aria-hidden="true" />
     </span>
@@ -27,5 +33,5 @@ defineProps<{
         {{ hint }}
       </p>
     </div>
-  </Card>
+  </component>
 </template>

@@ -1,4 +1,5 @@
 import { invalid, valid, type Validation } from './result'
+import { fold } from './tree-state'
 
 /**
  * Jerarquía de etiquetas, réplica de `taxonomy.CheckPlacement` y
@@ -85,4 +86,42 @@ const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 
 export function validateTagColor(color: string): Validation {
   return color === '' || HEX_COLOR.test(color) ? valid : invalid('color', 'must be a hex color like #1B365D')
+}
+
+/** Separadores para escribir varias etiquetas de una vez. */
+const TAG_SEPARATOR = /[,;]/
+
+/** Longitud máxima del nombre de una etiqueta (la misma que valida el backend). */
+export const MAX_TAG_NAME = 255
+
+/**
+ * Divide lo escrito en el selector de etiquetas. Lo que va antes del último
+ * separador (coma o punto y coma) son nombres completos; lo que va detrás
+ * sigue en el campo (`rest`). Se descartan los vacíos y los repetidos, sin
+ * distinguir mayúsculas ni acentos.
+ */
+export function splitTagInput(text: string): { names: string[], rest: string } {
+  const parts = text.split(TAG_SEPARATOR)
+  const rest = parts.pop() ?? ''
+  return { names: uniqueTagNames(parts), rest }
+}
+
+/** Nombres limpios y sin repetir (comparación sin mayúsculas ni acentos). */
+export function uniqueTagNames(parts: readonly string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const part of parts) {
+    const name = part.trim().replace(/\s+/g, ' ').slice(0, MAX_TAG_NAME)
+    const key = fold(name)
+    if (name === '' || seen.has(key)) continue
+    seen.add(key)
+    out.push(name)
+  }
+  return out
+}
+
+/** Busca una etiqueta por nombre sin distinguir mayúsculas ni acentos. */
+export function findTagByName<T extends { name: string }>(tags: readonly T[], name: string): T | undefined {
+  const key = fold(name)
+  return tags.find(t => fold(t.name) === key)
 }

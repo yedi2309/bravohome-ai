@@ -10,6 +10,7 @@ import (
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/entity"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/maintenance"
+	"github.com/yedi2309/bravohome-ai/backend/internal/domain/media"
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/vo"
 	"github.com/yedi2309/bravohome-ai/backend/internal/shared"
 )
@@ -62,7 +63,7 @@ func (uc *EntityUseCase) Search(ctx context.Context, actor dto.Actor, q dto.Enti
 	}, nil
 }
 
-// summaries completa tipo, etiquetas y ubicación efectiva de un listado
+// summaries completa tipo, etiquetas, foto principal y ubicación efectiva de un listado
 // con un número fijo de consultas.
 func (uc *EntityUseCase) summaries(ctx context.Context, tenant vo.TenantID, es []entity.Entity) ([]dto.EntitySummary, error) {
 	out := make([]dto.EntitySummary, 0, len(es))
@@ -83,6 +84,12 @@ func (uc *EntityUseCase) summaries(ctx context.Context, tenant vo.TenantID, es [
 	if err != nil {
 		return nil, err
 	}
+	var photos map[vo.ID][]media.Attachment
+	if uc.d.Attachments != nil {
+		if photos, err = uc.d.Attachments.PhotosByEntity(ctx, tenant, ids); err != nil {
+			return nil, err
+		}
+	}
 	var lookup entity.Lookup
 	if needsTree {
 		nodes, err := uc.d.Entities.Nodes(ctx, tenant, nil)
@@ -100,7 +107,9 @@ func (uc *EntityUseCase) summaries(ctx context.Context, tenant vo.TenantID, es [
 		if lookup != nil {
 			eff = entity.ResolveLocation(e.ID, lookup)
 		}
-		out = append(out, toSummary(e, types[e.TypeID].IsLocation, tags[e.ID], eff))
+		s := toSummary(e, types[e.TypeID].IsLocation, tags[e.ID], eff)
+		s.ImageID, s.ThumbnailID = primaryPhoto(photos[e.ID])
+		out = append(out, s)
 	}
 	return out, nil
 }

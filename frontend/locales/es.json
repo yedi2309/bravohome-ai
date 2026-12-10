@@ -357,6 +357,7 @@
     "none": "Todavía no hay etiquetas",
     "choose": "Elige etiquetas",
     "createNamed": "Crear «{name}»",
+    "typeMany": "Etiquetas separadas por comas",
     "parent": "Etiqueta padre",
     "noParent": "Sin padre (raíz)",
     "color": "Color",

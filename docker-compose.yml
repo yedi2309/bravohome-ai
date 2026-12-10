@@ -49,6 +49,10 @@ services:
       BRAVOHOME_SEARCH_DRIVER: ${BRAVOHOME_SEARCH_DRIVER:-database}
       BRAVOHOME_SEARCH_MEILISEARCH_HOST: ${BRAVOHOME_SEARCH_MEILISEARCH_HOST:-http://meilisearch:7700}
       BRAVOHOME_SEARCH_MEILISEARCH_API_KEY: ${MEILI_MASTER_KEY:-}
+      # IA integrada (botón "Obtener información con IA"); vacía = 503 "feature is not available".
+      BRAVOHOME_AI_GEMINI_API_KEY: ${BRAVOHOME_AI_GEMINI_API_KEY:-}
+      BRAVOHOME_AI_VISION_API_KEY: ${BRAVOHOME_AI_VISION_API_KEY:-}
+      BRAVOHOME_AI_GEMINI_MODEL: ${BRAVOHOME_AI_GEMINI_MODEL:-gemini-3.8-flash}
     volumes:
       - bravohome-data:/data
     tmpfs:

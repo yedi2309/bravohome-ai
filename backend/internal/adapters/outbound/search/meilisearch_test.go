@@ -31,7 +31,7 @@ func meili(t *testing.T, e *env, bus out.EventPublisher, debounce time.Duration)
 	a, err := search.NewMeilisearch(search.MeilisearchOptions{
 		Host: host, APIKey: os.Getenv("BRAVOHOME_TEST_MEILISEARCH_KEY"), Index: index,
 		MaxHits: 100, Debounce: debounce,
-	}, e.r.Entities, bus, zerolog.Nop())
+	}, e.r.Entities, e.r.Tags, bus, zerolog.Nop())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,6 +59,9 @@ func TestMeilisearchIndexSearchAndIsolation(t *testing.T) {
 		x.Fields = []entity.Field{{ID: vo.NewID(), Name: "Sitio", Type: entity.FieldText, TextValue: "Armario del pasillo"}}
 	})
 	foreign := cb.item(t, e, func(x *entity.Entity) { x.Name = "Taladro del vecino" })
+	saw := ca.item(t, e, func(x *entity.Entity) { x.Name = "Sierra de calar" })
+	ca.tag(t, e, saw.ID, "Electrónica")
+	cb.tag(t, e, foreign.ID, "Jardinería")
 
 	// Act + Assert: la primera búsqueda indexa la colección.
 	if got := search1(t, a, ca.tenant, "taladro"); !got[drill.ID] || got[foreign.ID] {
@@ -69,6 +72,12 @@ func TestMeilisearchIndexSearchAndIsolation(t *testing.T) {
 	}
 	if got := search1(t, a, ca.tenant, "pasillo"); !got[router.ID] {
 		t.Fatal("custom text fields must be searchable")
+	}
+	if got := search1(t, a, ca.tenant, "electronica"); !got[saw.ID] {
+		t.Fatal("tag names must be searchable")
+	}
+	if got := search1(t, a, ca.tenant, "jardineria"); got[foreign.ID] {
+		t.Fatal("tags of another collection must never match")
 	}
 	if got := search1(t, a, cb.tenant, "taladro"); !got[foreign.ID] || got[drill.ID] {
 		t.Fatalf("B must only see its own entity: %v", got)

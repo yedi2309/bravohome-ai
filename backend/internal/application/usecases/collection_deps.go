@@ -249,10 +249,20 @@ func attachmentsOut(as []media.Attachment) (out []dto.AttachmentOut, image, thum
 		out = append(out, dto.AttachmentOut{
 			ID: a.ID, Type: a.Type, Primary: a.Primary, Title: a.Title, MimeType: a.MimeType, ThumbnailID: a.ThumbnailID,
 		})
+	}
+	image, thumb = primaryPhoto(as)
+	return out, image, thumb
+}
+
+// primaryPhoto elige la foto que representa a la entidad: la marcada como
+// principal o, si no hay ninguna, la primera. Comparten la regla la ficha y
+// los listados.
+func primaryPhoto(as []media.Attachment) (image, thumb *vo.ID) {
+	for _, a := range as {
 		if a.Type == media.TypePhoto && (image == nil || a.Primary) {
 			id := a.ID
 			image, thumb = &id, a.ThumbnailID
 		}
 	}
-	return out, image, thumb
+	return image, thumb
 }

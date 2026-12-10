@@ -446,7 +446,7 @@ func newSearchEngine(cfg *config.Config, db *persistence.DB, repos *repo.Reposit
 	m := cfg.Search.Meilisearch
 	return search.NewMeilisearch(search.MeilisearchOptions{
 		Host: m.Host, APIKey: m.APIKey.Reveal(), Index: m.Index, MaxHits: m.MaxHits,
-	}, repos.Entities, bus, log.With().Str("component", "meilisearch").Logger())
+	}, repos.Entities, repos.Tags, bus, log.With().Str("component", "meilisearch").Logger())
 }
 
 // ensureSQLiteDir crea el directorio del fichero SQLite si no existe.
