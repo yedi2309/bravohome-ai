@@ -306,6 +306,7 @@
     "details": "Details",
     "noDescription": "No description",
     "assist": "Creation helpers",
+    "assistEdit": "AI assistants",
     "createAndAnother": "Create and add another",
     "created": "“{name}” created",
     "deleted": "“{name}” deleted",
@@ -463,10 +464,13 @@
     "takePicture": "Take or choose a picture",
     "visionGuess": "Recognised as: {guess}",
     "apply": "Apply to the form",
-    "reviewNotice": "AI-generated suggestion: review it before creating. Nothing is saved automatically.",
+    "reviewNotice": "AI-generated suggestion: review it before saving. Nothing is saved automatically.",
     "newTags": "AI suggests new tags:",
     "addTag": "Create and add the tag {tag}",
-    "addAllTags": "Add all"
+    "addAllTags": "Add all",
+    "editHelp": "Fill in or complete the item with AI from a photo or the description. Nothing is saved until you press “Save”.",
+    "editApplied": "AI proposal applied to the form: review the data and press “Save”.",
+    "newPhotos": "New photos (uploaded on save)"
   },
   "barcode": {
     "title": "Enter barcode",

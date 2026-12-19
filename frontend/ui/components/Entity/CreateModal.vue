@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Barcode, Camera, FileStack, Keyboard, Loader2, Plus, Sparkles } from 'lucide-vue-next'
+import { Barcode, Camera, FileStack, Keyboard, Loader2, Sparkles } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { navigateTo } from '#imports'
@@ -11,7 +11,6 @@ import { useEntityTypeStore } from '../../../application/stores/entity-type-stor
 import { useLocationStore } from '../../../application/stores/location-store'
 import { useTagStore } from '../../../application/stores/tag-store'
 import { matchLocationIcon } from '../../../domain/location-icons'
-import { fold } from '../../../domain/tree-state'
 import { openDialog, useDialog, type ProductDraft } from '../../composables/use-dialogs'
 import { notifyError, notifySuccess } from '../../lib/notify'
 import LocationSelect from '../Location/Select.vue'
@@ -22,7 +21,9 @@ import { Field } from '../ui/field'
 import { Input } from '../ui/input'
 import { Select } from '../ui/select'
 import { Textarea } from '../ui/textarea'
+import { applyDraftFields } from './ai-draft'
 import AILookupPanel from './AILookupPanel.vue'
+import AiTagSuggestions from './AiTagSuggestions.vue'
 import ApplyTemplateDialog from './ApplyTemplateDialog.vue'
 import PhotoUploader from './PhotoUploader.vue'
 import PictureLookupPanel from './PictureLookupPanel.vue'
@@ -100,20 +101,9 @@ watch(open, async (v) => {
 
 /** Rellena el formulario con una propuesta (IA o código de barras). */
 function applyDraft(d: ProductDraft) {
-  const f = form.value
-  if (d.name) f.name = d.name.slice(0, 255)
-  if (d.description) f.description = d.description.slice(0, 1000)
-  if (d.manufacturer) f.manufacturer = d.manufacturer
-  if (d.modelNumber) f.modelNumber = d.modelNumber
-  if (d.purchaseFrom) f.purchaseFrom = d.purchaseFrom
-  if (d.purchasePrice !== undefined && d.purchasePrice !== null) f.purchasePrice = d.purchasePrice
+  const unknownTags = applyDraftFields(form.value, d, tags.allTags)
+  if (d.tags?.length) pendingTags.value = unknownTags
   if (d.barcode) barcode.value = d.barcode
-  if (d.tags?.length) {
-    const byName = new Map(tags.allTags.map(x => [fold(x.name), x.id]))
-    const known = d.tags.map(n => byName.get(fold(n))).filter((x): x is string => x !== undefined)
-    f.tagIds = [...new Set([...f.tagIds, ...known])]
-    pendingTags.value = d.tags.filter(n => !byName.has(fold(n))).slice(0, 10)
-  }
   if (d.imageBase64?.startsWith('data:image/')) {
     try {
       photos.value = [...photos.value, makePhoto(dataUrlToBlob(d.imageBase64), !photos.value.some(p => p.primary))]
@@ -265,15 +255,7 @@ async function submit(another: boolean) {
       </template>
       <Field :label="t('nav.tags')" :for="`${kind}-tags`" class="sm:col-span-2">
         <TagMultiSelect :id="`${kind}-tags`" ref="tagSelect" v-model="form.tagIds" />
-        <div v-if="pendingTags.length" class="mt-2 flex flex-wrap items-center gap-1.5 px-1" data-testid="ai-new-tags">
-          <span class="vibrancy text-xs">{{ t('ai.newTags') }}</span>
-          <button v-for="n in pendingTags" :key="n" type="button" class="glass-thin glass-press inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium" :aria-label="t('ai.addTag', { tag: n })" @click="acceptTags([n])">
-            <Plus class="size-3" aria-hidden="true" /> {{ n }}
-          </button>
-          <button v-if="pendingTags.length > 1" type="button" class="px-1.5 text-xs font-medium text-primary hover:underline" @click="acceptTags([...pendingTags])">
-            {{ t('ai.addAllTags') }}
-          </button>
-        </div>
+        <AiTagSuggestions :names="pendingTags" @accept="acceptTags" />
       </Field>
       <Field :label="t('common.description')" :for="`${kind}-desc`" class="sm:col-span-2">
         <Textarea :id="`${kind}-desc`" v-model="form.description" :rows="3" maxlength="1000" />
