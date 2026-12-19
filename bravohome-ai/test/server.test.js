@@ -9,7 +9,7 @@ const { listen, close, pngBytes, fakeBravoHome, VALID_COOKIE } = require('./help
 
 const quiet = () => {}
 
-async function setup(t, { key = 'test-key', gemini, rateMax } = {}) {
+async function setup(t, { key = 'test-key', gemini, rateMax, trustProxy = false } = {}) {
   const bh = fakeBravoHome()
   const bhUrl = await listen(bh.server)
 
@@ -58,7 +58,7 @@ async function setup(t, { key = 'test-key', gemini, rateMax } = {}) {
 
   const cfg = {
     port: 0, bravohomeUrl: bhUrl, geminiApiKey: key, geminiModel: 'gemini-test',
-    country: 'Spain', currency: 'EUR', preferredShop: 'amazon.es',
+    country: 'Spain', currency: 'EUR', preferredShop: 'amazon.es', trustProxy,
   }
   // policy: () => false permite descargar las imágenes del servidor local de test.
   const sidecar = createSidecar(cfg, { log: quiet, geminiBaseUrl: assetsUrl, policy: () => false, rateMax })
@@ -118,6 +118,33 @@ test('proxy: el cliente no puede falsificar X-Forwarded-*', async (t) => {
   assert.equal(h['x-forwarded-host'], host)
   assert.equal(h['x-forwarded-proto'], 'http')
   assert.equal(h['x-real-ip'], undefined)
+})
+
+test('proxy: con TRUST_PROXY toma IP y esquema del proxy inverso de confianza', async (t) => {
+  // Arrange: DSM añade la IP real al final de X-Forwarded-For y fija el esquema.
+  const { url, bh, host } = await setup(t, { trustProxy: true })
+  // Act
+  await fetch(`${url}/api/v1/status`, { headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.7', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'evil.test' } })
+  // Assert
+  const h = bh.seen.find(r => r.url === '/api/v1/status').headers
+  assert.equal(h['x-forwarded-for'], '203.0.113.7')
+  assert.equal(h['x-forwarded-proto'], 'https')
+  assert.equal(h['x-forwarded-host'], host)
+})
+
+test('proxy: con TRUST_PROXY y sin cabeceras usa el socket', async (t) => {
+  const { url, bh } = await setup(t, { trustProxy: true })
+  await fetch(`${url}/api/v1/status`, { headers: { 'x-forwarded-for': 'no-es-ip' } })
+  const h = bh.seen.find(r => r.url === '/api/v1/status').headers
+  assert.equal(h['x-forwarded-for'], '127.0.0.1')
+  assert.equal(h['x-forwarded-proto'], 'http')
+})
+
+test('/__ai/fill: con TRUST_PROXY el rate limit es por IP real', async (t) => {
+  const { url } = await setup(t, { rateMax: 1, trustProxy: true })
+  assert.equal((await fill(url, { prompt: 'x' }, { 'x-forwarded-for': '203.0.113.1' })).status, 200)
+  assert.equal((await fill(url, { prompt: 'x' }, { 'x-forwarded-for': '203.0.113.2' })).status, 200)
+  assert.equal((await fill(url, { prompt: 'x' }, { 'x-forwarded-for': '203.0.113.1' })).status, 429)
 })
 
 test('proxy: upstream caído responde 502 JSON', async (t) => {

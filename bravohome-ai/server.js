@@ -69,6 +69,9 @@ function loadConfig(env = process.env) {
     country: env.AI_COUNTRY || DEFAULTS.country,
     currency: (env.AI_CURRENCY || DEFAULTS.currency).toUpperCase(),
     preferredShop: env.AI_PREFERRED_SHOP || DEFAULTS.preferredShop,
+    // TRUST_PROXY=true solo si al sidecar únicamente llega un proxy inverso
+    // propio (p. ej. el de Synology DSM) que fija X-Forwarded-For/-Proto.
+    trustProxy: /^(1|true|yes)$/i.test(env.TRUST_PROXY ?? ''),
   }
   const u = new URL(cfg.bravohomeUrl)
   if (u.protocol !== 'http:' && u.protocol !== 'https:') {
@@ -472,12 +475,31 @@ function injectScript(html) {
   return html.slice(0, i) + INJECT_TAG + html.slice(i)
 }
 
-function clientAddress(req) {
+function socketAddress(req) {
   return (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '')
 }
 
+/**
+ * clientAddress es la IP del navegador. Con TRUST_PROXY se toma la entrada más
+ * a la derecha de X-Forwarded-For, la que añadió el proxy de confianza (las
+ * anteriores las controla el cliente).
+ */
+function clientAddress(req, trustProxy = false) {
+  if (trustProxy) {
+    const last = String(req.headers['x-forwarded-for'] ?? '').split(',').pop().trim().replace(/^::ffff:/, '')
+    if (net.isIP(last)) return last
+  }
+  return socketAddress(req)
+}
+
+/** clientIsHTTPS indica si el navegador usó HTTPS (directo o vía proxy de confianza). */
+function clientIsHTTPS(req, trustProxy = false) {
+  if (req.socket.encrypted) return true
+  return trustProxy && String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim().toLowerCase() === 'https'
+}
+
 /** upstreamHeaders copia las cabeceras del cliente para BravoHome. */
-function upstreamHeaders(req, upstream, { keepUpgrade = false } = {}) {
+function upstreamHeaders(req, upstream, { keepUpgrade = false, trustProxy = false } = {}) {
   const out = {}
   const connectionTokens = String(req.headers.connection ?? '').toLowerCase().split(',').map(s => s.trim())
   for (const [k, v] of Object.entries(req.headers)) {
@@ -489,9 +511,12 @@ function upstreamHeaders(req, upstream, { keepUpgrade = false } = {}) {
   }
   out.host = upstream.host
   const prior = req.headers['x-forwarded-for']
-  out['x-forwarded-for'] = prior ? `${prior}, ${clientAddress(req)}` : clientAddress(req)
+  // BravoHome toma la entrada más a la derecha: la IP real del navegador.
+  out['x-forwarded-for'] = trustProxy
+    ? clientAddress(req, true)
+    : (prior ? `${prior}, ${socketAddress(req)}` : socketAddress(req))
   out['x-forwarded-host'] = req.headers.host ?? ''
-  out['x-forwarded-proto'] = req.socket.encrypted ? 'https' : 'http'
+  out['x-forwarded-proto'] = clientIsHTTPS(req, trustProxy) ? 'https' : 'http'
   if (keepUpgrade) {
     out.connection = 'Upgrade'
     out.upgrade = req.headers.upgrade
@@ -508,7 +533,7 @@ function proxyRequest(req, res, cfg, log) {
     port: upstream.port || (upstream.protocol === 'https:' ? 443 : 80),
     method: req.method,
     path: req.url,
-    headers: upstreamHeaders(req, upstream),
+    headers: upstreamHeaders(req, upstream, { trustProxy: cfg.trustProxy }),
   }, (pres) => {
     const headers = { ...pres.headers }
     for (const h of Object.keys(headers)) {
@@ -568,7 +593,7 @@ function proxyUpgrade(req, socket, head, cfg, log, bridges) {
   const secure = upstream.protocol === 'https:'
   const port = Number(upstream.port || (secure ? 443 : 80))
   const onConnect = () => {
-    const headers = upstreamHeaders(req, upstream, { keepUpgrade: true })
+    const headers = upstreamHeaders(req, upstream, { keepUpgrade: true, trustProxy: cfg.trustProxy })
     let raw = `${req.method} ${req.url} HTTP/1.1\r\n`
     for (const [k, v] of Object.entries(headers)) {
       for (const value of Array.isArray(v) ? v : [v]) raw += `${k}: ${String(value).replace(/[\r\n]/g, '')}\r\n`
@@ -686,7 +711,7 @@ async function handleFill(req, res, cfg, deps) {
   if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
     return sendJSON(res, 415, { error: 'content-type must be application/json' })
   }
-  const wait = deps.limiter.take(clientAddress(req))
+  const wait = deps.limiter.take(clientAddress(req, cfg.trustProxy))
   if (wait) return sendJSON(res, 429, { error: 'too many requests' }, { 'retry-after': String(wait) })
 
   let input

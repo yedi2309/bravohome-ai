@@ -15,7 +15,9 @@ GEMINI_API_KEY=... PORT=7746 BRAVOHOME_URL=http://localhost:7745 node server.js
 docker compose up -d                        # delante de una instancia existente
 ```
 
-Variables: `PORT` (`8080`), `BRAVOHOME_URL` (`http://bravohome:7745`), `GEMINI_API_KEY` o `GEMINI_API_KEY_FILE`, `GEMINI_MODEL` (`gemini-3.8-flash`), `AI_COUNTRY` (`Spain`), `AI_CURRENCY` (`EUR`), `AI_PREFERRED_SHOP` (`amazon.es`).
+Variables: `PORT` (`8080`), `BRAVOHOME_URL` (`http://bravohome:7745`), `GEMINI_API_KEY` o `GEMINI_API_KEY_FILE`, `GEMINI_MODEL` (`gemini-3.8-flash`), `AI_COUNTRY` (`Spain`), `AI_CURRENCY` (`EUR`), `AI_PREFERRED_SHOP` (`amazon.es`), `TRUST_PROXY` (`false`).
+
+**Detrás de otro proxy inverso.** Con `TRUST_PROXY=true`, el sidecar toma la IP del cliente de la entrada más a la derecha de `X-Forwarded-For` y el esquema de `X-Forwarded-Proto`. Esa IP alimenta el rate limit y el `X-Forwarded-For` que recibe BravoHome; el esquema decide si las cookies salen con `Secure`. Actívalo solo si al sidecar únicamente puede llegar ese proxy, por ejemplo publicando el puerto en `127.0.0.1`. Así se hace con el proxy inverso de Synology DSM ([deploy/synology](../deploy/synology/README.md)).
 
 **Requisito del backend.** Arranca BravoHome con `BRAVOHOME_OPTIONS_TRUST_PROXY=true` y no lo publiques en la red sin el proxy delante. El sidecar envía `X-Forwarded-Host`, que el backend usa para comprobar el origen de las peticiones que modifican datos.
 

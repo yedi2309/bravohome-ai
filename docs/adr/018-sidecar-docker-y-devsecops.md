@@ -78,6 +78,10 @@ Opciones **1b**, **2b** y **3b**, con las reglas siguientes.
 - NATS core no persiste mensajes: un trabajo encolado sin ninguna réplica escuchando se pierde. Igual que con `mem://`, las suscripciones se abren al arrancar.
 - En esta máquina el motor Docker no arranca, así que el gate de contenedores (build, Trivy, healthcheck, ZAP) solo se verifica en CI.
 
+## Adenda: despliegue en Synology DSM
+
+Con el proxy inverso de DSM delante del sidecar, este recibía todo desde el gateway de Docker y por HTTP. Por eso enviaba siempre `X-Forwarded-Proto: http`, y las cookies salían sin `Secure`. Además usaba la IP del gateway para el `X-Forwarded-For` y para su rate limit, así que todos los clientes compartían un mismo límite de login. La nueva variable `TRUST_PROXY`, desactivada por defecto, hace que el sidecar tome la entrada más a la derecha de `X-Forwarded-For` y el `X-Forwarded-Proto` del proxy anterior. Solo es segura si el puerto del sidecar está publicado en `127.0.0.1`, como hace `deploy/synology/portainer-stack.yml`. El stack de Synology quita `cpus:`, porque el kernel de DSM no admite CFS quota.
+
 ## Referencias
 
 - Especificación, secciones 2.7, 2.8, 6, 7.2, 7.3, 8.1, 8.3 y 8.5.

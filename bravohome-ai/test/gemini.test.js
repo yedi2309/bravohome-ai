@@ -132,8 +132,10 @@ test('loadConfig aplica los valores por defecto de la sección 7.2 y valida', ()
   const cfg = loadConfig({})
   assert.deepEqual(
     { ...cfg },
-    { port: 8080, bravohomeUrl: 'http://bravohome:7745', geminiApiKey: '', geminiModel: 'gemini-3.8-flash', country: 'Spain', currency: 'EUR', preferredShop: 'amazon.es' },
+    { port: 8080, bravohomeUrl: 'http://bravohome:7745', geminiApiKey: '', geminiModel: 'gemini-3.8-flash', country: 'Spain', currency: 'EUR', preferredShop: 'amazon.es', trustProxy: false },
   )
+  assert.equal(loadConfig({ TRUST_PROXY: 'true' }).trustProxy, true)
+  assert.equal(loadConfig({ TRUST_PROXY: 'no' }).trustProxy, false)
   assert.throws(() => loadConfig({ BRAVOHOME_URL: 'file:///etc' }))
   assert.throws(() => loadConfig({ GEMINI_MODEL: '../../x' }))
   assert.throws(() => loadConfig({ AI_CURRENCY: 'euro' }))

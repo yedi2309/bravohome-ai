@@ -1,0 +1,78 @@
+# BravoHome en Synology DSM 7.2 (x86_64) con Portainer + proxy inverso de DSM.
+# Guía: deploy/synology/README.md. Variables: stack.env.example.
+#
+#   Internet --HTTPS--> proxy inverso DSM (443) --HTTP--> 127.0.0.1:7746 bravohome-ai --> bravohome:7745
+#
+# Diferencias con el docker-compose.yml de la raíz:
+#   - Sin build: las imágenes se cargan antes en Portainer (Images > Import).
+#   - Sin "cpus": el kernel de Synology no tiene CFS quota y Docker rechazaría el contenedor.
+#   - El sidecar escucha solo en 127.0.0.1: únicamente el proxy de DSM llega a él,
+#     por eso puede confiar en su X-Forwarded-For/-Proto (TRUST_PROXY=true).
+#   - BravoHome (7745) no se publica en el host.
+name: bravohome
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+  pull_policy: never
+
+services:
+  bravohome:
+    <<: *hardening
+    image: bravohome:${IMAGE_TAG:-82a43a4-1}
+    user: "65532:65532"
+    environment:
+      BRAVOHOME_MODE: production
+      BRAVOHOME_AUTH_API_KEY_PEPPER: ${BRAVOHOME_AUTH_API_KEY_PEPPER:?falta BRAVOHOME_AUTH_API_KEY_PEPPER}
+      BRAVOHOME_OPTIONS_TRUST_PROXY: "true"
+      BRAVOHOME_OPTIONS_HOSTNAME: ${BRAVOHOME_OPTIONS_HOSTNAME:-}
+      BRAVOHOME_OPTIONS_ALLOW_REGISTRATION: ${BRAVOHOME_OPTIONS_ALLOW_REGISTRATION:-false}
+      BRAVOHOME_OPTIONS_GITHUB_RELEASE_CHECK: "false"
+      BRAVOHOME_DEMO: "false"
+      BRAVOHOME_LOG_LEVEL: ${BRAVOHOME_LOG_LEVEL:-info}
+      BRAVOHOME_DATABASE_DRIVER: sqlite3
+      BRAVOHOME_SEARCH_DRIVER: database
+      BRAVOHOME_AI_GEMINI_API_KEY: ${BRAVOHOME_AI_GEMINI_API_KEY:-}
+      BRAVOHOME_AI_VISION_API_KEY: ${BRAVOHOME_AI_VISION_API_KEY:-}
+      BRAVOHOME_AI_GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      TZ: ${TZ:-Europe/Madrid}
+    volumes:
+      - bravohome-data:/data
+    tmpfs:
+      - /tmp:size=256m,mode=1777,uid=65532,gid=65532
+    pids_limit: 256
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "/app/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  bravohome-ai:
+    <<: *hardening
+    image: bravohome-ai:${IMAGE_TAG:-82a43a4-1}
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:${HOST_PORT:-7746}:8080"
+    environment:
+      BRAVOHOME_URL: http://bravohome:7745
+      TRUST_PROXY: "true"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      AI_COUNTRY: ${AI_COUNTRY:-Spain}
+      AI_CURRENCY: ${AI_CURRENCY:-EUR}
+      AI_PREFERRED_SHOP: ${AI_PREFERRED_SHOP:-amazon.es}
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    pids_limit: 64
+    mem_limit: 256m
+    depends_on:
+      bravohome:
+        condition: service_healthy
+
+volumes:
+  bravohome-data:
