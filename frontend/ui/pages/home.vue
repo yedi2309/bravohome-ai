@@ -129,7 +129,7 @@ const greeting = computed(() => {
       </h2>
       <div class="liquid-glass-surface flex flex-wrap items-center gap-2 p-5">
         <NuxtLink v-for="c in cloud" :key="c.tag.id" :to="{ path: '/search', query: { tags: c.tag.id } }" :style="{ fontSize: `${c.weight}rem` }" class="glass-press rounded-full">
-          <TagChip :name="`${c.tag.name} · ${c.total}`" :color="c.tag.color" :icon="c.tag.icon" />
+          <TagChip :name="`${c.tag.name} · ${money(c.total)}`" :color="c.tag.color" :icon="c.tag.icon" />
         </NuxtLink>
       </div>
     </section>
