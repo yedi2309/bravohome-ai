@@ -117,6 +117,7 @@ func (r *statisticsRepo) ValueByLocation(ctx context.Context, t vo.TenantID) ([]
 	}
 	lookup := func(id vo.ID) (dent.Node, bool) { n, ok := nodes[id]; return n, ok }
 	totals := make(map[vo.ID]float64)
+	counts := make(map[vo.ID]int)
 	for _, e := range rows {
 		n := nodes[fromUUID(e.ID)]
 		if n.IsLocation || e.Archived || e.SoldDate != nil || e.SoldTo != "" || e.SoldPrice > 0 {
@@ -124,11 +125,12 @@ func (r *statisticsRepo) ValueByLocation(ctx context.Context, t vo.TenantID) ([]
 		}
 		if loc := dent.ResolveLocation(n.ID, lookup); loc != nil {
 			totals[*loc] += e.PurchasePrice
+			counts[*loc]++
 		}
 	}
 	out := make([]dto.OrganizerTotal, 0, len(names))
 	for id, name := range names {
-		out = append(out, dto.OrganizerTotal{ID: id, Name: name, Total: totals[id]})
+		out = append(out, dto.OrganizerTotal{ID: id, Name: name, Total: totals[id], Count: counts[id]})
 	}
 	sortTotals(out)
 	return out, nil
@@ -152,7 +154,7 @@ func (r *statisticsRepo) ValueByTag(ctx context.Context, t vo.TenantID) ([]dto.O
 		for _, e := range tg.Edges.Entities {
 			sum += e.PurchasePrice
 		}
-		out[i] = dto.OrganizerTotal{ID: fromUUID(tg.ID), Name: tg.Name, Total: sum}
+		out[i] = dto.OrganizerTotal{ID: fromUUID(tg.ID), Name: tg.Name, Total: sum, Count: len(tg.Edges.Entities)}
 	}
 	sortTotals(out)
 	return out, nil

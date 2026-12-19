@@ -464,7 +464,9 @@
     "visionGuess": "Reconocido como: {guess}",
     "apply": "Aplicar al formulario",
     "reviewNotice": "Propuesta generada por IA: revisa los datos antes de crear. Nada se guarda automáticamente.",
-    "newTags": "Etiquetas sugeridas que no existen: {tags}"
+    "newTags": "La IA sugiere etiquetas nuevas:",
+    "addTag": "Crear y añadir la etiqueta {tag}",
+    "addAllTags": "Añadir todas"
   },
   "barcode": {
     "title": "Introducir código de barras",

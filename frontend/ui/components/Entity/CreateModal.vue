@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Barcode, Camera, FileStack, Keyboard, Loader2, Sparkles } from 'lucide-vue-next'
+import { Barcode, Camera, FileStack, Keyboard, Loader2, Plus, Sparkles } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { navigateTo } from '#imports'
@@ -67,6 +67,16 @@ const fields = shallowRef<FieldRequest[]>([])
 const barcode = ref('')
 const busy = ref(false)
 const pendingTags = ref<string[]>([])
+const tagSelect = ref<{ addNames: (names: readonly string[]) => Promise<void> } | null>(null)
+
+/**
+ * Crea (o reutiliza) las etiquetas que la IA propuso y no existían. Solo se
+ * llama al pulsar el botón: la propuesta no escribe nada por sí sola.
+ */
+async function acceptTags(names: readonly string[]) {
+  pendingTags.value = pendingTags.value.filter(n => !names.includes(n))
+  await tagSelect.value?.addNames(names)
+}
 
 const typeOptions = computed(() => (props.kind === 'item' ? types.itemTypes : types.locationTypes).map(x => ({ value: x.id, label: x.name })))
 
@@ -254,10 +264,16 @@ async function submit(another: boolean) {
         </Field>
       </template>
       <Field :label="t('nav.tags')" :for="`${kind}-tags`" class="sm:col-span-2">
-        <TagMultiSelect :id="`${kind}-tags`" v-model="form.tagIds" />
-        <p v-if="pendingTags.length" class="vibrancy mt-1 px-1 text-xs">
-          {{ t('ai.newTags', { tags: pendingTags.join(', ') }) }}
-        </p>
+        <TagMultiSelect :id="`${kind}-tags`" ref="tagSelect" v-model="form.tagIds" />
+        <div v-if="pendingTags.length" class="mt-2 flex flex-wrap items-center gap-1.5 px-1" data-testid="ai-new-tags">
+          <span class="vibrancy text-xs">{{ t('ai.newTags') }}</span>
+          <button v-for="n in pendingTags" :key="n" type="button" class="glass-thin glass-press inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium" :aria-label="t('ai.addTag', { tag: n })" @click="acceptTags([n])">
+            <Plus class="size-3" aria-hidden="true" /> {{ n }}
+          </button>
+          <button v-if="pendingTags.length > 1" type="button" class="px-1.5 text-xs font-medium text-primary hover:underline" @click="acceptTags([...pendingTags])">
+            {{ t('ai.addAllTags') }}
+          </button>
+        </div>
       </Field>
       <Field :label="t('common.description')" :for="`${kind}-desc`" class="sm:col-span-2">
         <Textarea :id="`${kind}-desc`" v-model="form.description" :rows="3" maxlength="1000" />

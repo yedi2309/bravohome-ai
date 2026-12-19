@@ -91,6 +91,10 @@ function commit() {
   q.value = ''
   void addNames(names)
 }
+
+// El formulario de alta añade por nombre las etiquetas nuevas que propone la
+// IA cuando la persona las acepta (misma cola, misma deduplicación).
+defineExpose({ addNames: (names: readonly string[]) => addNames(uniqueTagNames(names)) })
 </script>
 
 <template>

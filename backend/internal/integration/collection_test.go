@@ -592,16 +592,24 @@ func TestGroupStatistics(t *testing.T) {
 	if st.TotalUsers != 1 || st.TotalItems != 2 || st.TotalLocations != 9 || st.TotalTags != 7 || st.TotalItemPrice != 1000 || st.TotalWithWarranty != 1 {
 		t.Fatalf("statistics: %+v", st)
 	}
+	// Un artículo sin precio cuenta como artículo aunque no sume valor.
+	h.createEntity(s, map[string]any{"name": "Cable", "entityTypeId": item, "parentId": room.ID})
 	var byLoc []struct {
 		ID    string  `json:"id"`
 		Total float64 `json:"total"`
+		Count int     `json:"count"`
 	}
 	h.call(s, http.MethodGet, "/api/v1/groups/statistics/locations", nil, http.StatusOK, &byLoc)
-	if len(byLoc) != 9 || byLoc[0].ID != room.ID || byLoc[0].Total != 1000 {
+	if len(byLoc) != 9 || byLoc[0].ID != room.ID || byLoc[0].Total != 1000 || byLoc[0].Count != 2 {
 		t.Fatalf("by location: %+v", byLoc)
 	}
+	for _, l := range byLoc[1:] {
+		if l.Count != 0 || l.Total != 0 {
+			t.Fatalf("empty location must report no items: %+v", l)
+		}
+	}
 	h.call(s, http.MethodGet, "/api/v1/groups/statistics/tags", nil, http.StatusOK, &byLoc)
-	if byLoc[0].ID != tag.ID || byLoc[0].Total != 1000 {
+	if byLoc[0].ID != tag.ID || byLoc[0].Total != 1000 || byLoc[0].Count != 1 {
 		t.Fatalf("by tag: %+v", byLoc)
 	}
 	var series struct {
