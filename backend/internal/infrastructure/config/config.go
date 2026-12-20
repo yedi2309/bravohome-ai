@@ -86,6 +86,7 @@ type Config struct {
 	LabelMaker   LabelMaker
 	Thumbnail    Thumbnail
 	Barcode      Barcode
+	ImageSearch  ImageSearch
 	Mailer       Mailer
 	Notifier     Notifier
 	Otel         Otel
@@ -301,6 +302,14 @@ type Thumbnail struct {
 type Barcode struct {
 	TokenBarcodespider   Secret `conf:"mask"`
 	OpenFoodFactsContact string
+}
+
+// ImageSearch configura la búsqueda de fotos por descripción: Wikipedia y
+// Commons (sin clave) y, opcionalmente, una instancia propia de SearXNG
+// con el formato json activado.
+type ImageSearch struct {
+	Wikimedia  bool `conf:"default:true"`
+	SearxngURL string
 }
 
 // Mailer configura SMTP.

@@ -332,6 +332,7 @@ func mountPhase6(r chi.Router, chains Chains, c *v1.Controller, aiLimiter func(h
 		r.Route("/products", func(r chi.Router) {
 			r.Use(chains.User)
 			r.Method(http.MethodGet, "/search-from-barcode", h(c.HandleBarcodeSearch))
+			r.With(aiLimiter).Method(http.MethodPost, "/image-search", h(c.HandleImageSearch))
 			r.With(aiLimiter).Method(http.MethodPost, "/ai-lookup", h(c.HandleAILookup))
 			r.With(aiLimiter).Method(http.MethodPost, "/picture-lookup", h(c.HandlePictureLookup))
 		})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Camera, Loader2, Save, Sparkles } from 'lucide-vue-next'
+import { Camera, ImageDown, Loader2, Save, Sparkles } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { navigateTo } from '#imports'
@@ -26,7 +26,7 @@ import { applyDraftFields } from './ai-draft'
 import AiTagSuggestions from './AiTagSuggestions.vue'
 import FieldsEditor from './FieldsEditor.vue'
 import PhotoUploader from './PhotoUploader.vue'
-import { makePhoto, type PendingPhoto } from './photos'
+import { makePhoto, withDataUrlPhotos, type PendingPhoto } from './photos'
 
 /**
  * Edición completa de una entidad (PUT). En ubicaciones incluye el selector
@@ -76,6 +76,15 @@ async function ai(kind: 'ai-lookup' | 'picture-lookup') {
     }
   }
   aiApplied.value = true
+}
+
+/** «Buscar fotos»: las elegidas se suben al guardar. */
+async function findPhotos() {
+  const f = form.value
+  const urls = await openDialog('image-search', { query: [f.manufacturer, f.name, f.modelNumber].filter(Boolean).join(' ') })
+  if (!urls?.length) return
+  const hasPrimary = props.entity.attachments.some(a => a.type === 'photo' && a.primary)
+  photos.value = withDataUrlPhotos(photos.value, urls, hasPrimary, dataUrlToBlob)
 }
 
 async function acceptTags(names: readonly string[]) {
@@ -139,6 +148,9 @@ async function save() {
         </Button>
         <Button variant="glass" size="sm" type="button" @click="ai('ai-lookup')">
           <Sparkles aria-hidden="true" /> {{ t('ai.lookupTitle') }}
+        </Button>
+        <Button variant="glass" size="sm" type="button" data-testid="find-photos" @click="findPhotos">
+          <ImageDown aria-hidden="true" /> {{ t('ai.imageSearch') }}
         </Button>
       </div>
       <p class="vibrancy text-xs" role="status">

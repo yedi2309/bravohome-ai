@@ -115,3 +115,36 @@ type BarcodeProduct struct {
 	SearchEngine string
 	Barcode      string
 }
+
+// Límites de la búsqueda de fotos por descripción.
+const (
+	MinImageQueryLength = 2
+	MaxImageQueryLength = 200
+)
+
+// ImageSearchCmd busca fotos de producto a partir de su descripción.
+type ImageSearchCmd struct {
+	Query    string
+	Language string
+}
+
+// Validate acota la consulta antes de llamar a los proveedores.
+func (c ImageSearchCmd) Validate() error {
+	var v domain.Validator
+	n := utf8.RuneCountInString(strings.TrimSpace(c.Query))
+	v.Check(n >= MinImageQueryLength && n <= MaxImageQueryLength, "query", "must be between 2 and 200 characters")
+	v.Check(len(c.Language) <= MaxAILanguageLength, "language", "is too long")
+	return v.Err()
+}
+
+// ImageCandidate es una foto ya descargada (data URL) que la persona puede
+// elegir; nunca se adjunta sin su confirmación.
+type ImageCandidate struct {
+	ImageBase64 string
+	Title       string
+	// Source es la página de origen, para atribuir la foto.
+	Source string
+	// Provider es wikipedia, commons o searxng.
+	Provider string
+	License  string
+}

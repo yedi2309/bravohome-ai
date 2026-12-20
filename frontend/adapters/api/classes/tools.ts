@@ -2,7 +2,7 @@ import { route } from '../http-client'
 import type {
   ActionResultResponse, BarcodeProductResponse, EntityListResponse, AILookupRequest, LocationIconRequest,
   LocationIconResponse, NotifierRequest, NotifierResponse, NotifierTestRequest, NotifierUpdateRequest,
-  PictureLookupRequest, ProductSuggestionResponse, WipeInventoryRequest,
+  ImageCandidateResponse, ImageSearchRequest, PictureLookupRequest, ProductSuggestionResponse, WipeInventoryRequest,
 } from '../types/data-contracts'
 import { BaseAPI } from './base'
 
@@ -83,6 +83,10 @@ export class ProductsAPI extends BaseAPI {
 
   pictureLookup(body: PictureLookupRequest, signal?: AbortSignal) {
     return this.http.post<ProductSuggestionResponse>('/v1/products/picture-lookup', body, { signal })
+  }
+
+  imageSearch(body: ImageSearchRequest, signal?: AbortSignal) {
+    return this.http.post<ImageCandidateResponse[]>('/v1/products/image-search', body, { signal })
   }
 }
 

@@ -91,6 +91,22 @@ func (b *barcodeStub) Lookup(_ context.Context, code string) ([]dto.BarcodeProdu
 	return []dto.BarcodeProduct{{Name: "Galletas", SearchEngine: "openfoodfacts", Barcode: code}}, nil
 }
 
+type imageStub struct {
+	err  error
+	last dto.ImageSearchCmd
+}
+
+func (s *imageStub) Search(_ context.Context, cmd dto.ImageSearchCmd) ([]dto.ImageCandidate, error) {
+	s.last = cmd
+	if s.err != nil {
+		return nil, s.err
+	}
+	return []dto.ImageCandidate{{
+		ImageBase64: "data:image/jpeg;base64,AAAA", Title: "Nintendo Switch",
+		Source: "https://es.wikipedia.org/wiki/Nintendo_Switch", Provider: "wikipedia",
+	}}, nil
+}
+
 type iconStub struct{}
 
 func (iconStub) FetchIconify(_ context.Context, prefix, name string) ([]byte, error) {
@@ -479,6 +495,31 @@ func TestBarcodeSearchEndpoint(t *testing.T) {
 	h.call(ana, http.MethodGet, "/api/v1/products/search-from-barcode?productEAN=../../etc", nil, http.StatusBadRequest, nil)
 	h.barcodes.err = out.ErrUpstream
 	h.call(ana, http.MethodGet, "/api/v1/products/search-from-barcode?productEAN=5901234123457", nil, http.StatusBadGateway, nil)
+}
+
+// La búsqueda de fotos solo propone: devuelve candidatas y no guarda nada.
+func TestImageSearchEndpoint(t *testing.T) {
+	h := newHarness(t)
+	ana := h.newSession("ana@example.com")
+	var res []struct {
+		ImageBase64 string `json:"imageBase64"`
+		Provider    string `json:"provider"`
+		Source      string `json:"source"`
+	}
+	body := map[string]any{"query": "  Nintendo   Switch ", "language": "es-ES"}
+	h.call(ana, http.MethodPost, "/api/v1/products/image-search", body, http.StatusOK, &res)
+	if len(res) != 1 || res[0].Provider != "wikipedia" || res[0].ImageBase64 == "" {
+		t.Fatalf("results = %+v", res)
+	}
+	if h.images.last.Query != "Nintendo Switch" || h.images.last.Language != "es-ES" {
+		t.Fatalf("cmd = %+v", h.images.last)
+	}
+	h.call(ana, http.MethodPost, "/api/v1/products/image-search", map[string]any{"query": "x"}, http.StatusBadRequest, nil)
+	h.call(ana, http.MethodPost, "/api/v1/products/image-search", map[string]any{"query": strings.Repeat("a", 201)}, http.StatusBadRequest, nil)
+	h.images.err = out.ErrUpstream
+	bob := h.newSession("bob@example.com") // ana ya agotó su cupo de 3/min
+	h.call(bob, http.MethodPost, "/api/v1/products/image-search", body, http.StatusBadGateway, nil)
+	h.call(session{}, http.MethodPost, "/api/v1/products/image-search", body, http.StatusUnauthorized, nil)
 }
 
 // RF-27: iconos de Iconify o subidos, saneados y aislados por colección.

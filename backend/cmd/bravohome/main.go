@@ -43,6 +43,7 @@ import (
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/ai"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/barcode"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/iconify"
+	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/imagesearch"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/imaging"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/labelmaker"
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/notify"
@@ -411,10 +412,40 @@ func newProductUseCase(cfg *config.Config, auditLog out.SecurityAuditLogger, blo
 		Images: &webfetch.Fetcher{Client: barcodeClient, HTTPSOnly: true},
 	})
 	icons := &iconify.Fetcher{Web: &webfetch.Fetcher{Client: guarded("iconify", externalTimeout)}}
+	images, err := newImageSearch(cfg, auditLog, guarded)
+	if err != nil {
+		return nil, err
+	}
 	return usecases.NewProductUseCase(usecases.ProductDeps{
-		AI: enricher, Barcodes: barcodes, Icons: icons, SVG: security.SVGSanitizer{},
+		AI: enricher, Barcodes: barcodes, Images: images, Icons: icons, SVG: security.SVGSanitizer{},
 		Blobs: blobs, Spooler: storage.TempSpooler{},
 	})
+}
+
+// newImageSearch cablea Wikimedia y SearXNG. SearXNG la configura el
+// administrador y puede estar en la red local, así que su guardia solo
+// bloquea los metadatos cloud y las redes reservadas; las fotos que
+// devuelve se descargan siempre con la guardia publicOnly. Devuelve nil
+// (503) si no hay proveedores.
+func newImageSearch(cfg *config.Config, auditLog out.SecurityAuditLogger, guarded func(string, time.Duration) *http.Client) (out.ImageSearch, error) {
+	is := cfg.ImageSearch
+	if !is.Wikimedia && is.SearxngURL == "" {
+		return nil, nil
+	}
+	searx := security.NewGuard("imagesearch", security.NetPolicy{
+		BlockBogonNets: true, BlockCloudMetadata: true, DNS64Nets: security.DefaultDNS64Nets,
+	}, auditLog).HTTPClient(externalTimeout)
+	s, err := imagesearch.New(imagesearch.Options{
+		Wikimedia:  is.Wikimedia,
+		SearXNGURL: is.SearxngURL,
+		API:        &webfetch.Fetcher{Client: guarded("imagesearch", externalTimeout)},
+		SearXNG:    &webfetch.Fetcher{Client: searx},
+		Images:     &webfetch.Fetcher{Client: guarded("imagesearch", externalTimeout)},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("IMAGE_SEARCH_SEARXNG_URL: %w", err)
+	}
+	return s, nil
 }
 
 // notifierPolicy traduce BRAVOHOME_NOTIFIER_* a la política SSRF.
