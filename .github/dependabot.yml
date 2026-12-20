@@ -14,14 +14,29 @@ updates:
     directory: /frontend
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
+    ignore:
+      # @types/node sigue la versión de Node en ejecución (22 LTS): un salto
+      # de versión mayor se hace a mano, junto con el de la imagen.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /tests/e2e
     schedule: { interval: monthly }
     cooldown: { default-days: 7 }
+    ignore:
+      # @types/node sigue la versión de Node en ejecución (22 LTS): un salto
+      # de versión mayor se hace a mano, junto con el de la imagen.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directories: [/docker, /bravohome-ai]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
+    ignore:
+      # Node solo se usa en versiones LTS (AGENT.md): las impares (23, 25...)
+      # nunca lo son y el salto entre LTS se hace a mano.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
