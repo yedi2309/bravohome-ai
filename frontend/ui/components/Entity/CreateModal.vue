@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Barcode, Camera, FileStack, Keyboard, Loader2, Sparkles } from 'lucide-vue-next'
+import { Barcode, Camera, FileStack, ImageDown, Keyboard, Loader2, Sparkles } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { navigateTo } from '#imports'
@@ -23,11 +23,12 @@ import { Select } from '../ui/select'
 import { Textarea } from '../ui/textarea'
 import { applyDraftFields } from './ai-draft'
 import AILookupPanel from './AILookupPanel.vue'
+import ImageSearchPanel from './ImageSearchPanel.vue'
 import AiTagSuggestions from './AiTagSuggestions.vue'
 import ApplyTemplateDialog from './ApplyTemplateDialog.vue'
 import PhotoUploader from './PhotoUploader.vue'
 import PictureLookupPanel from './PictureLookupPanel.vue'
-import { makePhoto, type PendingPhoto } from './photos'
+import { makePhoto, withDataUrlPhotos, type PendingPhoto } from './photos'
 
 /**
  * Modal de creación de entidades (`Entity/CreateModal.vue`, sección 5.4.1).
@@ -140,6 +141,13 @@ async function ai(kind: 'ai-lookup' | 'picture-lookup') {
   if (d) applyDraft(d)
 }
 
+/** «Buscar fotos»: añade las fotos elegidas, que se suben al crear. */
+async function findPhotos() {
+  const f = form.value
+  const urls = await openDialog('image-search', { query: [f.manufacturer, f.name, f.modelNumber].filter(Boolean).join(' ') })
+  if (urls?.length) photos.value = withDataUrlPhotos(photos.value, urls, false, dataUrlToBlob)
+}
+
 async function template() {
   const r = await openDialog('apply-template')
   if (r) await applyTemplate(r.templateId)
@@ -211,6 +219,9 @@ async function submit(another: boolean) {
       </Button>
       <Button variant="glass" size="sm" @click="ai('ai-lookup')">
         <Sparkles aria-hidden="true" /> {{ t('ai.lookupTitle') }}
+      </Button>
+      <Button variant="glass" size="sm" data-testid="find-photos" @click="findPhotos">
+        <ImageDown aria-hidden="true" /> {{ t('ai.imageSearch') }}
       </Button>
       <Button variant="glass" size="sm" @click="template">
         <FileStack aria-hidden="true" /> {{ t('template.apply') }}
@@ -286,6 +297,7 @@ async function submit(another: boolean) {
   <template v-if="kind === 'item'">
     <AILookupPanel />
     <PictureLookupPanel />
+    <ImageSearchPanel />
     <ApplyTemplateDialog />
   </template>
 </template>

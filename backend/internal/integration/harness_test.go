@@ -147,6 +147,7 @@ type harness struct {
 	printer  *printerSpy
 	ai       *aiStub
 	barcodes *barcodeStub
+	images   *imageStub
 	icons    *iconStub
 }
 
@@ -271,6 +272,7 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 		t.Fatal(err)
 	}
 	h.printer, h.ai, h.barcodes, h.icons = &printerSpy{enabled: true}, &aiStub{}, &barcodeStub{}, &iconStub{}
+	h.images = &imageStub{}
 	labelUC, err := usecases.NewLabelUseCase(cdeps,
 		usecases.LabelDeps{Templates: repos.LabelTemplates, Renderer: renderer, Printer: h.printer},
 		usecases.LabelOptions{BaseURL: "https://bravohome.example"})
@@ -278,7 +280,7 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 		t.Fatal(err)
 	}
 	productUC, err := usecases.NewProductUseCase(usecases.ProductDeps{
-		AI: h.ai, Barcodes: h.barcodes, Icons: h.icons, SVG: security.SVGSanitizer{},
+		AI: h.ai, Barcodes: h.barcodes, Images: h.images, Icons: h.icons, SVG: security.SVGSanitizer{},
 		Blobs: h.blobs, Spooler: storage.TempSpooler{Dir: t.TempDir()},
 	})
 	if err != nil {

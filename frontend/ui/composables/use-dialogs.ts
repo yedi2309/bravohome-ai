@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 
 /**
- * DialogProvider (sección 5.3): registro tipado de los 31 diálogos de la
+ * DialogProvider (sección 5.3): registro tipado de los 32 diálogos de la
  * SPA. `openDialog(id, params)` devuelve una promesa con el resultado (o
  * `undefined` si se cancela); el componente del diálogo usa
  * `useDialog(id)` para saber si está abierto, leer sus parámetros y
@@ -29,6 +29,7 @@ export interface DialogParams {
   'product-results': { barcode: string }
   'ai-lookup': { prompt?: string } | undefined
   'picture-lookup': undefined
+  'image-search': { query?: string } | undefined
   'apply-template': undefined
   'location-icon-picker': { name: string, icon: string }
   'bulk-move': { count: number }
@@ -76,6 +77,8 @@ export interface DialogResults {
   'product-results': ProductDraft
   'ai-lookup': ProductDraft
   'picture-lookup': ProductDraft
+  /** Fotos elegidas, como data URL. */
+  'image-search': string[]
   'apply-template': { templateId: string }
   'location-icon-picker': { icon: string }
   'bulk-move': { locationId: string }
@@ -91,13 +94,13 @@ export interface DialogResults {
 
 export type DialogID = keyof DialogParams
 
-/** Los 31 identificadores (en orden estable, útil para tests). */
+/** Los 32 identificadores (en orden estable, útil para tests). */
 export const DIALOG_IDS = [
   'command-palette', 'create-item', 'create-location', 'create-tag', 'create-template', 'create-label-template',
   'create-maintenance', 'edit-maintenance', 'create-notifier', 'create-invite', 'create-api-key', 'create-collection',
   'create-entity-type', 'confirm', 'duplicate-options', 'barcode-entry', 'scanner', 'product-results', 'ai-lookup',
   'picture-lookup', 'apply-template', 'location-icon-picker', 'bulk-move', 'bulk-tags', 'bulk-maintenance',
-  'bulk-export', 'print-label', 'ble-printer', 'qr-code', 'attachment-edit', 'switch-collection',
+  'bulk-export', 'print-label', 'ble-printer', 'qr-code', 'attachment-edit', 'switch-collection', 'image-search',
 ] as const satisfies readonly DialogID[]
 
 interface OpenDialog {

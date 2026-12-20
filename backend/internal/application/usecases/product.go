@@ -21,11 +21,13 @@ import (
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain/vo"
 )
 
-// ProductDeps son los puertos de IA, códigos de barras e iconos. AI y
-// Barcodes pueden ser nil: sus endpoints responden entonces 503.
+// ProductDeps son los puertos de IA, códigos de barras, búsqueda de fotos e
+// iconos. AI, Barcodes e Images pueden ser nil: sus endpoints responden
+// entonces 503.
 type ProductDeps struct {
 	AI       out.AIEnricher
 	Barcodes out.BarcodeLookup
+	Images   out.ImageSearch
 	Icons    out.IconFetcher
 	SVG      out.SVGSanitizer
 	Blobs    out.BlobStore
@@ -105,6 +107,22 @@ func (uc *ProductUseCase) BarcodeLookup(ctx context.Context, actor dto.Actor, ea
 		return nil, ErrFeatureUnavailable
 	}
 	return uc.p.Barcodes.Lookup(ctx, code)
+}
+
+// SearchImages busca fotos del producto por su descripción. Solo propone:
+// la persona elige una y se sube como cualquier otra foto.
+func (uc *ProductUseCase) SearchImages(ctx context.Context, actor dto.Actor, cmd dto.ImageSearchCmd) ([]dto.ImageCandidate, error) {
+	if err := memberOf(actor); err != nil {
+		return nil, err
+	}
+	if uc.p.Images == nil {
+		return nil, ErrFeatureUnavailable
+	}
+	if err := cmd.Validate(); err != nil {
+		return nil, err
+	}
+	cmd.Query = strings.Join(strings.Fields(cmd.Query), " ")
+	return uc.p.Images.Search(ctx, cmd)
 }
 
 // sniff detecta el tipo MIME por contenido.

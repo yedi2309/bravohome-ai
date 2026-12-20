@@ -1221,6 +1221,48 @@
         ],
         "type": "object"
       },
+      "v1.ImageCandidateResponse": {
+        "properties": {
+          "imageBase64": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "imageBase64",
+          "provider",
+          "source",
+          "title"
+        ],
+        "type": "object"
+      },
+      "v1.ImageSearchRequest": {
+        "properties": {
+          "language": {
+            "maxLength": 35,
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
       "v1.ImportResultResponse": {
         "properties": {
           "created": {
@@ -6212,6 +6254,86 @@
           }
         ],
         "summary": "Proponer una ficha con IA a partir de texto",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/v1/products/image-search": {
+      "post": {
+        "description": "Wikipedia y Wikimedia Commons (sin clave) y, si está configurado, SearXNG. Devuelve hasta 8 fotos ya descargadas; nada se adjunta sin que la persona elija. 503 si no hay proveedores; 502 si todos fallan. Límite de tasa por usuario.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.ImageSearchRequest"
+              }
+            }
+          },
+          "description": "Descripción",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/v1.ImageCandidateResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Buscar fotos de un producto por su descripción",
         "tags": [
           "Products"
         ]

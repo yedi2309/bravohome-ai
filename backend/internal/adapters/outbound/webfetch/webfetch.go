@@ -112,7 +112,14 @@ func (f *Fetcher) Get(ctx context.Context, raw string, limit int64, accept strin
 // por contenido; solo se aceptan imágenes raster (nunca SVG) de 5 KB a
 // 8 MB (media.IsAcceptableFetchedImage).
 func (f *Fetcher) Image(ctx context.Context, raw string) (*dto.AIImage, error) {
-	body, _, err := f.Get(ctx, raw, media.MaxFetchedImageBytes, "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8")
+	return f.ImageLimit(ctx, raw, media.MaxFetchedImageBytes)
+}
+
+// ImageLimit es Image con un tamaño máximo menor (búsqueda de fotos, que
+// descarga varias a la vez).
+func (f *Fetcher) ImageLimit(ctx context.Context, raw string, limit int64) (*dto.AIImage, error) {
+	limit = min(limit, media.MaxFetchedImageBytes)
+	body, _, err := f.Get(ctx, raw, limit, "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8")
 	if err != nil {
 		return nil, err
 	}

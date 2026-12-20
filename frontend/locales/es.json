@@ -470,7 +470,17 @@
     "addAllTags": "Añadir todas",
     "editHelp": "Rellena o completa la ficha con IA a partir de una foto o de la descripción. Nada se guarda hasta pulsar «Guardar».",
     "editApplied": "Propuesta de la IA aplicada al formulario: revisa los datos y pulsa «Guardar».",
-    "newPhotos": "Fotos nuevas (se suben al guardar)"
+    "newPhotos": "Fotos nuevas (se suben al guardar)",
+    "imageSearch": "Buscar fotos",
+    "imageSearchHelp": "Busca fotos del producto en Wikipedia, Wikimedia Commons y, si está configurado, en tu buscador SearXNG. Elige las que quieras añadir.",
+    "imageSearchPlaceholder": "p. ej. Nintendo Switch OLED",
+    "imageSearchRun": "Buscar",
+    "imageSearching": "Buscando…",
+    "imageSearchEmpty": "No se encontraron fotos. Prueba con menos palabras o con la marca y el modelo.",
+    "imageSearchAdd": "{count, plural, one {Añadir # foto} other {Añadir # fotos}}",
+    "imageSearchSelect": "Seleccionar la foto {title}",
+    "imageSearchLicense": "Las fotos pertenecen a sus autores: revisa la licencia en la página de origen antes de compartirlas.",
+    "imageSearchSource": "Ver origen ({provider})"
   },
   "barcode": {
     "title": "Introducir código de barras",

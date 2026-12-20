@@ -71,6 +71,21 @@ type BarcodeProductResponse struct {
 	Barcode      string `json:"barcode"`
 }
 
+// ImageSearchRequest es el cuerpo de POST /products/image-search.
+type ImageSearchRequest struct {
+	Query    string `json:"query" validate:"required,max=200"`
+	Language string `json:"language" validate:"max=35"`
+}
+
+// ImageCandidateResponse es una foto encontrada, ya descargada.
+type ImageCandidateResponse struct {
+	ImageBase64 string `json:"imageBase64"`
+	Title       string `json:"title"`
+	Source      string `json:"source"`
+	Provider    string `json:"provider"`
+	License     string `json:"license,omitempty"`
+}
+
 // LocationIconRequest es el cuerpo de POST /location-icons.
 type LocationIconRequest struct {
 	Iconify string `json:"iconify" validate:"max=128"`
@@ -223,6 +238,44 @@ func (c *Controller) HandleBarcodeSearch(w http.ResponseWriter, r *http.Request)
 		res[i] = BarcodeProductResponse{
 			Name: p.Name, Description: p.Description, Manufacturer: p.Manufacturer, ModelNumber: p.ModelNumber,
 			ImageBase64: p.ImageBase64, SearchEngine: p.SearchEngine, Barcode: p.Barcode,
+		}
+	}
+	web.JSON(w, http.StatusOK, res)
+	return nil
+}
+
+// HandleImageSearch godoc
+//
+//	@Summary		Buscar fotos de un producto por su descripción
+//	@Description	Wikipedia y Wikimedia Commons (sin clave) y, si está configurado, SearXNG. Devuelve hasta 8 fotos ya descargadas; nada se adjunta sin que la persona elija. 503 si no hay proveedores; 502 si todos fallan. Límite de tasa por usuario.
+//	@Tags			Products
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		ImageSearchRequest	true	"Descripción"
+//	@Success		200		{array}		ImageCandidateResponse
+//	@Failure		400		{object}	web.ErrorBody
+//	@Failure		429		{object}	web.ErrorBody
+//	@Failure		502		{object}	web.ErrorBody
+//	@Failure		503		{object}	web.ErrorBody
+//	@Security		Bearer
+//	@Router			/v1/products/image-search [post]
+func (c *Controller) HandleImageSearch(w http.ResponseWriter, r *http.Request) error {
+	a, err := actor(r)
+	if err != nil {
+		return err
+	}
+	var req ImageSearchRequest
+	if err := web.Decode(r, &req); err != nil {
+		return err
+	}
+	cs, err := c.Products.SearchImages(r.Context(), a, dto.ImageSearchCmd{Query: req.Query, Language: req.Language})
+	if err != nil {
+		return err
+	}
+	res := make([]ImageCandidateResponse, len(cs))
+	for i, x := range cs {
+		res[i] = ImageCandidateResponse{
+			ImageBase64: x.ImageBase64, Title: x.Title, Source: x.Source, Provider: x.Provider, License: x.License,
 		}
 	}
 	web.JSON(w, http.StatusOK, res)

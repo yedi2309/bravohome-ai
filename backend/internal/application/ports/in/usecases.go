@@ -190,6 +190,7 @@ type ProductUseCase interface {
 	AILookup(ctx context.Context, actor dto.Actor, cmd dto.AILookupCmd) (dto.ProductSuggestion, error)
 	PictureLookup(ctx context.Context, actor dto.Actor, cmd dto.PictureLookupCmd) (dto.PictureSuggestion, error)
 	BarcodeLookup(ctx context.Context, actor dto.Actor, ean string) ([]dto.BarcodeProduct, error)
+	SearchImages(ctx context.Context, actor dto.Actor, cmd dto.ImageSearchCmd) ([]dto.ImageCandidate, error)
 	CreateLocationIcon(ctx context.Context, actor dto.Actor, cmd dto.LocationIconCmd) (vo.IconRef, error)
 	OpenLocationIcon(ctx context.Context, actor dto.Actor, file string) (mime string, r io.ReadCloser, err error)
 }

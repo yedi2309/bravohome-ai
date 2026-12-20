@@ -318,6 +318,19 @@ export interface GroupStatisticsResponse {
   totalWithWarranty: number;
 }
 
+export interface ImageCandidateResponse {
+  imageBase64: string;
+  license?: string;
+  provider: string;
+  source: string;
+  title: string;
+}
+
+export interface ImageSearchRequest {
+  language?: string;
+  query: string;
+}
+
 export interface ImportResultResponse {
   created: number;
   updated: number;

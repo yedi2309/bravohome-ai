@@ -195,6 +195,14 @@ type BarcodeLookup interface {
 	Lookup(ctx context.Context, ean string) ([]dto.BarcodeProduct, error)
 }
 
+// ImageSearch busca fotos de producto por texto (Wikimedia y, si está
+// configurado, SearXNG) y las devuelve ya descargadas con la guardia SSRF.
+// Una lista vacía significa "sin resultados"; out.ErrUpstream, que todos
+// los proveedores fallaron.
+type ImageSearch interface {
+	Search(ctx context.Context, cmd dto.ImageSearchCmd) ([]dto.ImageCandidate, error)
+}
+
 // IconFetcher descarga y sanea iconos de Iconify.
 type IconFetcher interface {
 	FetchIconify(ctx context.Context, prefix, name string) (svg []byte, err error)
