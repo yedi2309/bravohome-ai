@@ -81,7 +81,7 @@ async function pick(e: Event) {
       <p v-if="result?.vision?.bestGuess" class="vibrancy text-xs">
         {{ t('ai.visionGuess', { guess: result.vision.bestGuess }) }}
       </p>
-      <SuggestionCard v-if="result" :s="result" @apply="close(suggestionToDraft(result))" />
+      <SuggestionCard v-if="result" :s="result" @apply="close(suggestionToDraft(result, preview))" />
     </div>
   </Dialog>
 </template>

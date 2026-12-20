@@ -37,7 +37,8 @@ const types = useEntityTypeStore()
 const stats = shallowRef<GroupStatisticsResponse | null>(null)
 const recent = shallowRef<EntitySummaryResponse[]>([])
 const tagTotals = shallowRef<OrganizerTotalResponse[]>([])
-const locTotals = shallowRef<Map<string, number>>(new Map())
+/** Número de artículos por ubicación (no su valor). */
+const locCounts = shallowRef<Map<string, number>>(new Map())
 
 async function load() {
   const [s, r, tt, lt] = await Promise.allSettled([
@@ -52,7 +53,7 @@ async function load() {
   if (s.status === 'fulfilled') stats.value = s.value
   if (r.status === 'fulfilled') recent.value = r.value.items
   if (tt.status === 'fulfilled') tagTotals.value = tt.value
-  if (lt.status === 'fulfilled') locTotals.value = new Map(lt.value.map(x => [x.id, x.total]))
+  if (lt.status === 'fulfilled') locCounts.value = new Map(lt.value.map(x => [x.id, x.count]))
 }
 
 useLiveReload(['entity.mutation', 'tag.mutation', 'location.mutation'], load)
@@ -115,7 +116,7 @@ const greeting = computed(() => {
             <LocationIcon :icon="l.icon" :name="l.name" size="md" />
             <span class="min-w-0">
               <span class="block truncate font-medium">{{ l.name }}</span>
-              <span class="vibrancy text-xs">{{ t('inventory.items', { count: locTotals.get(l.id) ?? 0 }) }}</span>
+              <span class="vibrancy text-xs">{{ t('inventory.items', { count: locCounts.get(l.id) ?? 0 }) }}</span>
             </span>
           </NuxtLink>
         </li>
@@ -128,7 +129,7 @@ const greeting = computed(() => {
       </h2>
       <div class="liquid-glass-surface flex flex-wrap items-center gap-2 p-5">
         <NuxtLink v-for="c in cloud" :key="c.tag.id" :to="{ path: '/search', query: { tags: c.tag.id } }" :style="{ fontSize: `${c.weight}rem` }" class="glass-press rounded-full">
-          <TagChip :name="`${c.tag.name} · ${c.total}`" :color="c.tag.color" :icon="c.tag.icon" />
+          <TagChip :name="`${c.tag.name} · ${money(c.total)}`" :color="c.tag.color" :icon="c.tag.icon" />
         </NuxtLink>
       </div>
     </section>

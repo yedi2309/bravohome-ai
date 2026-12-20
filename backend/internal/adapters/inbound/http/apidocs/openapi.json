@@ -1710,6 +1710,10 @@
       },
       "v1.OrganizerTotalResponse": {
         "properties": {
+          "count": {
+            "description": "Count es el número de artículos que suman Total.",
+            "type": "integer"
+          },
           "id": {
             "type": "string"
           },
@@ -1721,6 +1725,7 @@
           }
         },
         "required": [
+          "count",
           "id",
           "name",
           "total"

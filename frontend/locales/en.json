@@ -464,7 +464,9 @@
     "visionGuess": "Recognised as: {guess}",
     "apply": "Apply to the form",
     "reviewNotice": "AI-generated suggestion: review it before creating. Nothing is saved automatically.",
-    "newTags": "Suggested tags that do not exist: {tags}"
+    "newTags": "AI suggests new tags:",
+    "addTag": "Create and add the tag {tag}",
+    "addAllTags": "Add all"
   },
   "barcode": {
     "title": "Enter barcode",

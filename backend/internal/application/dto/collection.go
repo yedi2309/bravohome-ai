@@ -98,11 +98,13 @@ type ValuePoint struct {
 	Name  string
 }
 
-// OrganizerTotal es un total agregado por ubicación o etiqueta.
+// OrganizerTotal es un total agregado por ubicación o etiqueta: el valor
+// de compra (Total) y el número de artículos que lo componen (Count).
 type OrganizerTotal struct {
 	ID    vo.ID
 	Name  string
 	Total float64
+	Count int
 }
 
 // AttachmentOut describe un adjunto.

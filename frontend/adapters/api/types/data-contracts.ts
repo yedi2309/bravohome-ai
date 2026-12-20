@@ -460,6 +460,8 @@ export interface OIDCStatus {
 }
 
 export interface OrganizerTotalResponse {
+  /** Count es el número de artículos que suman Total. */
+  count: number;
   id: string;
   name: string;
   total: number;

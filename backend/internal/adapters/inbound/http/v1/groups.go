@@ -83,6 +83,8 @@ type OrganizerTotalResponse struct {
 	ID    vo.ID   `json:"id"`
 	Name  string  `json:"name"`
 	Total float64 `json:"total"`
+	// Count es el número de artículos que suman Total.
+	Count int `json:"count"`
 }
 
 func groupResponse(g dto.GroupOut) GroupResponse {
