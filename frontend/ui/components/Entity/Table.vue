@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  FlexRender, getCoreRowModel, getExpandedRowModel, useVueTable, type ColumnDef, type ExpandedState,
+  createExpandedRowModel, FlexRender, rowExpandingFeature, tableFeatures, useTable, type ColumnDef, type ExpandedState,
 } from '@tanstack/vue-table'
 import { ArrowDown, ArrowUp, ChevronRight, Columns3, GripVertical } from 'lucide-vue-next'
 import { computed, h, ref } from 'vue'
@@ -69,7 +69,11 @@ function cell(col: EntityColumn, e: EntitySummaryResponse) {
 
 const expanded = ref<ExpandedState>({})
 
-const columns = computed<ColumnDef<EntitySummaryResponse>[]>(() => [
+/** Features de TanStack Table v9: solo filas expandibles (estable, fuera del render). */
+const features = tableFeatures({ rowExpandingFeature, expandedRowModel: createExpandedRowModel() })
+type Col = ColumnDef<typeof features, EntitySummaryResponse>
+
+const columns = computed<Col[]>(() => [
   ...(props.selectable
     ? [{
         id: '_select',
@@ -86,7 +90,7 @@ const columns = computed<ColumnDef<EntitySummaryResponse>[]>(() => [
             selected.value = v ? [...selected.value, row.original.id] : selected.value.filter(x => x !== row.original.id)
           },
         }),
-      } satisfies ColumnDef<EntitySummaryResponse>]
+      } satisfies Col]
     : []),
   {
     id: '_expand',
@@ -99,21 +103,20 @@ const columns = computed<ColumnDef<EntitySummaryResponse>[]>(() => [
       'onClick': () => row.toggleExpanded(),
     }, [h(ChevronRight, { class: ['size-4 transition-transform duration-spring', row.getIsExpanded() ? 'rotate-90' : ''] })]),
   },
-  ...shown.value.map<ColumnDef<EntitySummaryResponse>>(col => ({
+  ...shown.value.map<Col>(col => ({
     id: col,
     header: () => t(`table.columns.${col}`),
     cell: ({ row }) => cell(col as EntityColumn, row.original),
   })),
 ])
 
-const table = useVueTable({
-  get data() { return props.items as EntitySummaryResponse[] },
+const table = useTable<typeof features, EntitySummaryResponse>({
+  features,
+  get data() { return props.items },
   get columns() { return columns.value },
   state: { get expanded() { return expanded.value } },
   onExpandedChange: (u) => { expanded.value = typeof u === 'function' ? u(expanded.value) : u },
   getRowId: r => r.id,
-  getCoreRowModel: getCoreRowModel(),
-  getExpandedRowModel: getExpandedRowModel(),
   getRowCanExpand: () => true,
 })
 
@@ -187,11 +190,11 @@ const isData = (id: string) => !id.startsWith('_')
               <span class="inline-flex items-center gap-1">
                 <GripVertical v-if="isData(header.id) && !fixedColumns && header.id !== 'name'" class="size-3 cursor-grab opacity-40" aria-hidden="true" />
                 <button v-if="SORTABLE[header.id]" type="button" class="inline-flex items-center gap-1 uppercase hover:text-foreground" @click="emit('sort', SORTABLE[header.id]!)">
-                  <FlexRender :render="header.column.columnDef.header" :props="header.getContext()" />
+                  <FlexRender :header="header" />
                   <ArrowDown v-if="orderBy === SORTABLE[header.id] && orderDirection === 'desc'" class="size-3" aria-hidden="true" />
                   <ArrowUp v-else-if="orderBy === SORTABLE[header.id]" class="size-3" aria-hidden="true" />
                 </button>
-                <FlexRender v-else :render="header.column.columnDef.header" :props="header.getContext()" />
+                <FlexRender v-else :header="header" />
               </span>
             </th>
           </tr>
@@ -199,12 +202,12 @@ const isData = (id: string) => !id.startsWith('_')
         <tbody>
           <template v-for="row in table.getRowModel().rows" :key="row.id">
             <tr class="border-b border-foreground/5 transition-colors hover:bg-foreground/[0.03]" :class="selected.includes(row.id) ? 'bg-primary/5' : ''">
-              <td v-for="c in row.getVisibleCells()" :key="c.id" class="px-3 py-2.5 align-middle" :class="c.column.id === 'name' ? 'max-w-xs' : 'whitespace-nowrap'">
-                <FlexRender :render="c.column.columnDef.cell" :props="c.getContext()" />
+              <td v-for="c in row.getAllCells()" :key="c.id" class="px-3 py-2.5 align-middle" :class="c.column.id === 'name' ? 'max-w-xs' : 'whitespace-nowrap'">
+                <FlexRender :cell="c" />
               </td>
             </tr>
             <tr v-if="row.getIsExpanded()" class="border-b border-foreground/5">
-              <td :colspan="row.getVisibleCells().length" class="px-6 py-3">
+              <td :colspan="row.getAllCells().length" class="px-6 py-3">
                 <p class="whitespace-pre-line text-sm">
                   {{ row.original.description || t('entity.noDescription') }}
                 </p>

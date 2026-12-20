@@ -116,7 +116,7 @@ services:
   meilisearch:
     <<: *hardening
     profiles: [meilisearch]
-    image: getmeili/meilisearch:v1.22@sha256:14ef9f50add5243fb8dfd13b60df82a76f3c653f0f03b8fee7b5464ab2f0f303
+    image: getmeili/meilisearch:v1.59@sha256:159db8c7967f7443f7f4b73fe0382e31cbdc27727641d9867d246c71685ad0e5
     environment:
       MEILI_ENV: production
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-}  # obligatoria (>= 16 bytes) con el perfil meilisearch
