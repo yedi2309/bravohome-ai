@@ -306,6 +306,7 @@
     "details": "Detalles",
     "noDescription": "Sin descripción",
     "assist": "Asistentes de creación",
+    "assistEdit": "Asistentes de IA",
     "createAndAnother": "Crear y añadir otro",
     "created": "«{name}» creado",
     "deleted": "«{name}» eliminado",
@@ -463,10 +464,13 @@
     "takePicture": "Hacer o elegir foto",
     "visionGuess": "Reconocido como: {guess}",
     "apply": "Aplicar al formulario",
-    "reviewNotice": "Propuesta generada por IA: revisa los datos antes de crear. Nada se guarda automáticamente.",
+    "reviewNotice": "Propuesta generada por IA: revisa los datos antes de guardar. Nada se guarda automáticamente.",
     "newTags": "La IA sugiere etiquetas nuevas:",
     "addTag": "Crear y añadir la etiqueta {tag}",
-    "addAllTags": "Añadir todas"
+    "addAllTags": "Añadir todas",
+    "editHelp": "Rellena o completa la ficha con IA a partir de una foto o de la descripción. Nada se guarda hasta pulsar «Guardar».",
+    "editApplied": "Propuesta de la IA aplicada al formulario: revisa los datos y pulsa «Guardar».",
+    "newPhotos": "Fotos nuevas (se suben al guardar)"
   },
   "barcode": {
     "title": "Introducir código de barras",

@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { Loader2, Save } from 'lucide-vue-next'
+import { Camera, Loader2, Save, Sparkles } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { navigateTo } from '#imports'
 import { toUpdateRequest } from '../../../adapters/api/mappers'
+import { dataUrlToBlob } from '../../../adapters/browser/images'
 import type { EntityResponse, EntityUpdateRequest } from '../../../adapters/api/types/data-contracts'
 import { useUserApi } from '../../../adapters/composables/use-user-api'
 import { useEntityTypeStore } from '../../../application/stores/entity-type-store'
 import { useLocationStore } from '../../../application/stores/location-store'
+import { useTagStore } from '../../../application/stores/tag-store'
 import { entityPath } from '../../../domain/scan'
-import { openDialog } from '../../composables/use-dialogs'
+import { openDialog, type ProductDraft } from '../../composables/use-dialogs'
 import { notifyError, notifySuccess } from '../../lib/notify'
 import LocationIcon from '../Location/Icon.vue'
 import LocationSelect from '../Location/Select.vue'
@@ -20,11 +22,17 @@ import { Input } from '../ui/input'
 import { Select } from '../ui/select'
 import { Switch } from '../ui/switch'
 import { Textarea } from '../ui/textarea'
+import { applyDraftFields } from './ai-draft'
+import AiTagSuggestions from './AiTagSuggestions.vue'
 import FieldsEditor from './FieldsEditor.vue'
+import PhotoUploader from './PhotoUploader.vue'
+import { makePhoto, type PendingPhoto } from './photos'
 
 /**
  * Edición completa de una entidad (PUT). En ubicaciones incluye el selector
  * de icono de cristal; el tipo permite convertir Artículo <-> Ubicación.
+ * En artículos ofrece los mismos asistentes de IA que el alta: la propuesta
+ * solo rellena el formulario y nada se guarda hasta pulsar «Guardar».
  */
 const props = defineProps<{ entity: EntityResponse }>()
 const emit = defineEmits<{ saved: [] }>()
@@ -32,11 +40,48 @@ const { t } = useI18n()
 const api = useUserApi()
 const types = useEntityTypeStore()
 const locations = useLocationStore()
+const tags = useTagStore()
 const form = ref<EntityUpdateRequest>(toUpdateRequest(props.entity))
 const busy = ref(false)
+/** Fotos que trae la IA: se suben al guardar, no antes. */
+const photos = ref<PendingPhoto[]>([])
+const pendingTags = ref<string[]>([])
+const tagSelect = ref<{ addNames: (names: readonly string[]) => Promise<void> } | null>(null)
+const aiApplied = ref(false)
 
-watch(() => props.entity, (e) => { form.value = toUpdateRequest(e) })
-onMounted(() => void Promise.all([types.ensure(), locations.ensure()]).catch(() => undefined))
+watch(() => props.entity, (e) => {
+  form.value = toUpdateRequest(e)
+  photos.value = []
+  pendingTags.value = []
+  aiApplied.value = false
+})
+onMounted(() => void Promise.all([types.ensure(), locations.ensure(), tags.ensure()]).catch(() => undefined))
+
+/** Abre «Foto a IA» u «Obtener info con IA» y vuelca la propuesta en el formulario. */
+async function ai(kind: 'ai-lookup' | 'picture-lookup') {
+  const d: ProductDraft | undefined = kind === 'ai-lookup'
+    ? await openDialog('ai-lookup', { prompt: [form.value.manufacturer, form.value.name, form.value.modelNumber].filter(Boolean).join(' ') })
+    : await openDialog('picture-lookup')
+  if (!d) return
+  await tags.ensure().catch(() => undefined)
+  const unknownTags = applyDraftFields(form.value, d, tags.allTags)
+  if (d.tags?.length) pendingTags.value = unknownTags
+  if (d.imageBase64?.startsWith('data:image/')) {
+    try {
+      const hasPrimary = props.entity.attachments.some(a => a.type === 'photo' && a.primary) || photos.value.some(p => p.primary)
+      photos.value = [...photos.value, makePhoto(dataUrlToBlob(d.imageBase64), !hasPrimary)]
+    }
+    catch {
+      // Imagen inválida: se ignora.
+    }
+  }
+  aiApplied.value = true
+}
+
+async function acceptTags(names: readonly string[]) {
+  pendingTags.value = pendingTags.value.filter(n => !names.includes(n))
+  await tagSelect.value?.addNames(names)
+}
 
 const isLocation = computed(() => types.byId.get(form.value.entityTypeId ?? '')?.isLocation ?? props.entity.isLocation)
 const typeOptions = computed(() => [
@@ -65,6 +110,12 @@ async function save() {
   try {
     const body = { ...form.value, name: form.value.name.trim(), fields: (form.value.fields ?? []).filter(f => f.name.trim()) }
     const saved = await api.items.update(props.entity.id, body)
+    // Fotos en serie (SQLite admite un escritor a la vez).
+    const ordered = [...photos.value].sort((a, b) => Number(b.primary) - Number(a.primary))
+    for (const p of ordered) {
+      await api.items.uploadAttachment(saved.id, p.file, { type: 'photo', primary: p.primary, name: `${saved.name}.jpg` })
+    }
+    photos.value = []
     if (saved.isLocation || props.entity.isLocation) void locations.refresh()
     notifySuccess(t('common.saved'))
     emit('saved')
@@ -81,6 +132,24 @@ async function save() {
 
 <template>
   <form class="space-y-5" @submit.prevent="save">
+    <section v-if="!isLocation" class="liquid-glass-surface space-y-3 p-5" data-testid="edit-ai">
+      <div class="flex flex-wrap gap-2" role="toolbar" :aria-label="t('entity.assistEdit')">
+        <Button variant="glass" size="sm" type="button" @click="ai('picture-lookup')">
+          <Camera aria-hidden="true" /> {{ t('ai.pictureTitle') }}
+        </Button>
+        <Button variant="glass" size="sm" type="button" @click="ai('ai-lookup')">
+          <Sparkles aria-hidden="true" /> {{ t('ai.lookupTitle') }}
+        </Button>
+      </div>
+      <p class="vibrancy text-xs" role="status">
+        {{ aiApplied ? t('ai.editApplied') : t('ai.editHelp') }}
+      </p>
+      <div v-if="photos.length">
+        <span class="mb-1.5 block px-1 text-sm font-medium">{{ t('ai.newPhotos') }}</span>
+        <PhotoUploader v-model="photos" input-id="edit-ai-photos" />
+      </div>
+    </section>
+
     <section class="liquid-glass-surface grid gap-4 p-5 sm:grid-cols-2">
       <div v-if="isLocation" class="flex items-center gap-4 sm:col-span-2">
         <LocationIcon :icon="form.icon" :name="form.name" size="xl" />
@@ -104,7 +173,8 @@ async function save() {
         <LocationSelect id="ed-override" v-model="override" :exclude="entity.id" clearable />
       </Field>
       <Field :label="t('nav.tags')" for="ed-tags" class="sm:col-span-2">
-        <TagMultiSelect id="ed-tags" v-model="tagIds" />
+        <TagMultiSelect id="ed-tags" ref="tagSelect" v-model="tagIds" />
+        <AiTagSuggestions :names="pendingTags" @accept="acceptTags" />
       </Field>
       <Field :label="t('common.description')" for="ed-desc" class="sm:col-span-2">
         <Textarea id="ed-desc" v-model="form.description" :rows="3" maxlength="1000" />
