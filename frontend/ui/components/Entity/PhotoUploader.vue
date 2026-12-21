@@ -46,7 +46,7 @@ onBeforeUnmount(() => model.value.forEach(p => URL.revokeObjectURL(p.url)))
   <div class="space-y-2">
     <ul class="grid grid-cols-3 gap-2 sm:grid-cols-4">
       <li v-for="p in model" :key="p.id" class="group relative aspect-square overflow-hidden rounded-2xl bg-foreground/5">
-        <img :src="p.url" alt="" class="size-full object-cover">
+        <img :src="p.url" alt="" class="size-full object-contain">
         <div class="absolute inset-x-1 bottom-1 flex justify-center gap-1">
           <button type="button" class="glass liquid-glass-pill grid size-8 place-items-center" :aria-label="t('photos.primary')" :aria-pressed="p.primary" @click="setPrimary(p)">
             <Star class="size-4" :class="p.primary ? 'fill-yellow-400 text-yellow-500' : ''" aria-hidden="true" />

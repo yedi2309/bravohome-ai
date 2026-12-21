@@ -85,7 +85,7 @@ const menu = computed(() => [
 <template>
   <div class="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
     <div class="space-y-4">
-      <Gallery :entity="e" />
+      <Gallery :entity="e" searchable @changed="reload" />
     </div>
     <div class="space-y-4">
       <section class="liquid-glass-surface space-y-4 p-5">

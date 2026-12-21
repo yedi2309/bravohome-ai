@@ -24,8 +24,11 @@ import (
 // Límites de la búsqueda.
 const (
 	DefaultTimeout = 12 * time.Second
-	// MaxResults acota las fotos devueltas (y descargadas) por búsqueda.
+	// MaxResults acota las fotos devueltas por búsqueda.
 	MaxResults = 8
+	// MaxCandidates acota las fotos descargadas: hay margen para preferir
+	// las que encajan en los marcos de la SPA (rank.go).
+	MaxCandidates = 12
 	// MaxImageBytes acota cada foto: varias viajan en la misma respuesta.
 	MaxImageBytes   = 2 << 20
 	maxAPIResponse  = 1 << 20
@@ -110,7 +113,8 @@ type provider func(ctx context.Context, q, lang string) ([]hit, error)
 
 // Search consulta los proveedores en paralelo, mezcla los resultados
 // (Wikipedia primero, que acierta cuando el producto tiene artículo; luego
-// SearXNG y Commons), quita duplicados y descarga hasta MaxResults fotos.
+// SearXNG y Commons), quita duplicados, descarga hasta MaxCandidates fotos
+// y devuelve las MaxResults que mejor encajan en los marcos.
 func (s *Search) Search(ctx context.Context, cmd dto.ImageSearchCmd) ([]dto.ImageCandidate, error) {
 	ctx, cancel := context.WithTimeout(ctx, s.opts.Timeout)
 	defer cancel()
@@ -142,12 +146,13 @@ func (s *Search) Search(ctx context.Context, cmd dto.ImageSearchCmd) ([]dto.Imag
 	if !slices.ContainsFunc(errs, func(e error) bool { return e == nil }) {
 		return nil, fmt.Errorf("%w: all image providers failed", out.ErrUpstream)
 	}
-	hits := merge(results)
+	hits := merge(results, MaxCandidates)
 	return s.download(ctx, hits), nil
 }
 
-// merge concatena los resultados en orden y descarta URLs repetidas.
-func merge(results [][]hit) []hit {
+// merge concatena los resultados en orden, descarta URLs repetidas y se
+// queda con las primeras limit fotos.
+func merge(results [][]hit, limit int) []hit {
 	seen := map[string]bool{}
 	var hits []hit
 	for _, rs := range results {
@@ -164,7 +169,7 @@ func merge(results [][]hit) []hit {
 			}
 			h.urls = urls
 			hits = append(hits, h)
-			if len(hits) >= MaxResults {
+			if len(hits) >= limit {
 				return hits
 			}
 		}
@@ -173,9 +178,10 @@ func merge(results [][]hit) []hit {
 }
 
 // download baja las fotos en paralelo; la primera URL válida de cada una
-// gana. Las que fallan se omiten.
+// gana y las que fallan se omiten. Devuelve como mucho MaxResults, primero
+// las que encajan en los marcos de la SPA (rankByFit).
 func (s *Search) download(ctx context.Context, hits []hit) []dto.ImageCandidate {
-	got := make([]*dto.ImageCandidate, len(hits))
+	got := make([]*ranked, len(hits))
 	var wg sync.WaitGroup
 	for i, h := range hits {
 		wg.Go(func() {
@@ -184,20 +190,28 @@ func (s *Search) download(ctx context.Context, hits []hit) []dto.ImageCandidate 
 				if err != nil {
 					continue
 				}
-				got[i] = &dto.ImageCandidate{
-					ImageBase64: img.DataURL, Title: clip(h.title, maxTitleLength),
-					Source: h.source, Provider: h.provider, License: clip(h.license, 64),
+				got[i] = &ranked{
+					candidate: dto.ImageCandidate{
+						ImageBase64: img.DataURL, Title: clip(h.title, maxTitleLength),
+						Source: h.source, Provider: h.provider, License: clip(h.license, 64),
+					},
+					bucket: fitBucket(dataURLSize(img.DataURL)),
 				}
 				return
 			}
 		})
 	}
 	wg.Wait()
-	res := []dto.ImageCandidate{}
+	var rs []ranked
 	for _, c := range got {
 		if c != nil {
-			res = append(res, *c)
+			rs = append(rs, *c)
 		}
+	}
+	rankByFit(rs)
+	res := []dto.ImageCandidate{}
+	for _, r := range rs[:min(len(rs), MaxResults)] {
+		res = append(res, r.candidate)
 	}
 	return res
 }

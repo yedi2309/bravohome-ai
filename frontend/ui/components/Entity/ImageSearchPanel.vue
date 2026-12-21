@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Check, ExternalLink, Images, Loader2, Search } from 'lucide-vue-next'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { ExternalLink, Loader2, Plus, Search } from 'lucide-vue-next'
+import { ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ImageCandidateResponse } from '../../../adapters/api/types/data-contracts'
 import { useUserApi } from '../../../adapters/composables/use-user-api'
@@ -13,7 +13,7 @@ import { Input } from '../ui/input'
 /**
  * "Buscar fotos": busca fotos del producto por su descripción (Wikipedia,
  * Commons y SearXNG opcional). El backend las devuelve ya descargadas con
- * la guardia SSRF; la persona elige cuáles añadir y se suben al guardar.
+ * la guardia SSRF; un clic en una foto la añade y cierra el diálogo.
  */
 const { t, locale } = useI18n()
 const api = useUserApi()
@@ -23,16 +23,12 @@ const busy = ref(false)
 const searched = ref(false)
 const error = ref<string | null>(null)
 const results = shallowRef<ImageCandidateResponse[]>([])
-const selected = ref<Set<number>>(new Set())
 let ctrl: AbortController | null = null
-
-const chosen = computed(() => results.value.filter((_, i) => selected.value.has(i)))
 
 watch(open, (v) => {
   if (v) {
     query.value = (params.value?.query ?? '').trim().slice(0, 200)
     results.value = []
-    selected.value = new Set()
     searched.value = false
     error.value = null
     if (query.value.length >= 2) void run()
@@ -49,7 +45,6 @@ async function run() {
   busy.value = true
   error.value = null
   results.value = []
-  selected.value = new Set()
   ctrl = new AbortController()
   try {
     const r = await api.products.imageSearch({ query: q.slice(0, 200), language: locale.value }, ctrl.signal)
@@ -64,11 +59,8 @@ async function run() {
   }
 }
 
-function toggle(i: number) {
-  const s = new Set(selected.value)
-  if (s.has(i)) s.delete(i)
-  else s.add(i)
-  selected.value = s
+function pick(r: ImageCandidateResponse) {
+  close([r.imageBase64])
 }
 
 function safeUrl(u: string): string | null {
@@ -102,15 +94,15 @@ function safeUrl(u: string): string | null {
       <li v-for="(r, i) in results" :key="i" class="space-y-1">
         <button
           type="button"
-          class="relative block aspect-square w-full overflow-hidden rounded-2xl bg-white ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          :class="selected.has(i) ? 'ring-4 ring-primary' : 'ring-1 ring-border hover:ring-primary/60'"
-          :aria-pressed="selected.has(i)"
+          class="group relative block aspect-square w-full overflow-hidden rounded-2xl bg-white ring-1 ring-border ring-offset-background transition hover:ring-4 hover:ring-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
           :aria-label="t('ai.imageSearchSelect', { title: r.title })"
-          @click="toggle(i)"
+          :title="t('ai.imageSearchSelect', { title: r.title })"
+          data-testid="image-search-pick"
+          @click="pick(r)"
         >
           <img :src="r.imageBase64" :alt="r.title" class="size-full object-contain" loading="lazy">
-          <span v-if="selected.has(i)" class="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">
-            <Check class="size-4" aria-hidden="true" />
+          <span class="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-primary text-primary-foreground opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
+            <Plus class="size-4" aria-hidden="true" />
           </span>
         </button>
         <p class="truncate text-xs" :title="r.title">
@@ -122,13 +114,8 @@ function safeUrl(u: string): string | null {
         </a>
       </li>
     </ul>
-    <template v-if="results.length">
-      <p class="vibrancy mt-3 text-xs">
-        {{ t('ai.imageSearchLicense') }}
-      </p>
-      <Button class="mt-3 w-full" :disabled="!chosen.length" data-testid="image-search-add" @click="close(chosen.map(x => x.imageBase64))">
-        <Images aria-hidden="true" /> {{ t('ai.imageSearchAdd', { count: chosen.length }) }}
-      </Button>
-    </template>
+    <p v-if="results.length" class="vibrancy mt-3 text-xs">
+      {{ t('ai.imageSearchLicense') }}
+    </p>
   </Dialog>
 </template>

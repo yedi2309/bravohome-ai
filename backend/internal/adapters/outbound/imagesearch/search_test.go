@@ -230,7 +230,7 @@ func TestMergeCapsAndDeduplicates(t *testing.T) {
 	dup := []hit{{urls: []string{"https://x.example/0.jpg"}}, {urls: []string{"not a url"}}}
 
 	// Act
-	got := merge([][]hit{dup, many})
+	got := merge([][]hit{dup, many}, MaxResults)
 
 	// Assert
 	if len(got) != MaxResults || got[0].urls[0] != "https://x.example/0.jpg" || got[1].urls[0] != "https://x.example/1.jpg" {

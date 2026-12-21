@@ -472,15 +472,15 @@
     "editApplied": "Propuesta de la IA aplicada al formulario: revisa los datos y pulsa «Guardar».",
     "newPhotos": "Fotos nuevas (se suben al guardar)",
     "imageSearch": "Buscar fotos",
-    "imageSearchHelp": "Busca fotos del producto en Wikipedia, Wikimedia Commons y, si está configurado, en tu buscador SearXNG. Elige las que quieras añadir.",
+    "imageSearchHelp": "Busca fotos del producto en Wikipedia, Wikimedia Commons y, si está configurado, en tu buscador SearXNG. Haz clic en una para añadirla.",
     "imageSearchPlaceholder": "p. ej. Nintendo Switch OLED",
     "imageSearchRun": "Buscar",
     "imageSearching": "Buscando…",
     "imageSearchEmpty": "No se encontraron fotos. Prueba con menos palabras o con la marca y el modelo.",
-    "imageSearchAdd": "{count, plural, one {Añadir # foto} other {Añadir # fotos}}",
-    "imageSearchSelect": "Seleccionar la foto {title}",
+    "imageSearchSelect": "Añadir la foto {title}",
     "imageSearchLicense": "Las fotos pertenecen a sus autores: revisa la licencia en la página de origen antes de compartirlas.",
-    "imageSearchSource": "Ver origen ({provider})"
+    "imageSearchSource": "Ver origen ({provider})",
+    "imageSearchEmptyFrame": "Haz clic aquí para buscar la imagen"
   },
   "barcode": {
     "title": "Introducir código de barras",

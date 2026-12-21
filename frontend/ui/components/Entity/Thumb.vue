@@ -15,7 +15,7 @@ const src = computed(() => {
 </script>
 
 <template>
-  <img v-if="src" :src="src" alt="" loading="lazy" decoding="async" class="size-full object-cover" @error="failed = true">
+  <img v-if="src" :src="src" alt="" loading="lazy" decoding="async" class="size-full object-contain" @error="failed = true">
   <div v-else class="grid size-full place-items-center">
     <LocationIcon v-if="entity.isLocation" :icon="entity.icon" :name="entity.name" :size="size === 'sm' ? 'sm' : 'lg'" />
     <Package v-else class="opacity-40" :class="size === 'sm' ? 'size-4' : 'size-10'" aria-hidden="true" />

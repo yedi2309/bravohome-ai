@@ -472,15 +472,15 @@
     "editApplied": "AI proposal applied to the form: review the data and press “Save”.",
     "newPhotos": "New photos (uploaded on save)",
     "imageSearch": "Find photos",
-    "imageSearchHelp": "Search Wikipedia, Wikimedia Commons and, if configured, your SearXNG instance for photos of the product. Pick the ones you want to add.",
+    "imageSearchHelp": "Search Wikipedia, Wikimedia Commons and, if configured, your SearXNG instance for photos of the product. Click one to add it.",
     "imageSearchPlaceholder": "e.g. Nintendo Switch OLED",
     "imageSearchRun": "Search",
     "imageSearching": "Searching…",
     "imageSearchEmpty": "No photos found. Try fewer words, or the brand and model.",
-    "imageSearchAdd": "{count, plural, one {Add # photo} other {Add # photos}}",
-    "imageSearchSelect": "Select the photo {title}",
+    "imageSearchSelect": "Add the photo {title}",
     "imageSearchLicense": "Photos belong to their authors: check the licence on the source page before sharing them.",
-    "imageSearchSource": "View source ({provider})"
+    "imageSearchSource": "View source ({provider})",
+    "imageSearchEmptyFrame": "Click here to search for an image"
   },
   "barcode": {
     "title": "Enter barcode",
