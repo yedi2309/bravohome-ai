@@ -49,3 +49,6 @@ desktop.ini
 !.vscode/extensions.json
 #SynologyRecycle/
 @eaDir/
+
+# Despliegue en Oracle Cloud (no se usa: la prueba se hace en GitHub Codespaces)
+/deploy/oracle/

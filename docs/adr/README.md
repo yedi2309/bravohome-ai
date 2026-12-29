@@ -25,3 +25,4 @@ Para añadir uno, copia [template.md](template.md) con el siguiente número libr
 | [017](017-vistas-modulos-y-spa-embebida.md) | Vistas, módulos especializados y SPA embebida | Aceptado | 2026-12-08 |
 | [018](018-sidecar-docker-y-devsecops.md) | Sidecar bravohome-ai, imágenes Docker y pipeline DevSecOps | Aceptado | 2026-12-08 |
 | [019](019-aceptacion-final.md) | Aceptación final y gates de verificación | Aceptado | 2026-12-08 |
+| [020](020-ia-local-primero.md) | IA local primero (Ollama) y Gemini como respaldo | Aceptado | 2026-12-22 |

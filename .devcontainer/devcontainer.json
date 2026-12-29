@@ -1,0 +1,29 @@
+// Prueba de BravoHome en GitHub Codespaces, sin instalar nada.
+// Al crear el codespace se genera un .env de demostración y se levanta la pila
+// de docker-compose.yml. La app se abre en el puerto 7746 (sidecar de IA).
+// Login: demo@example.com / demodemo.
+{
+  "name": "BravoHome (demo)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  // La primera compilación (Go + Nuxt dentro de Docker) necesita memoria.
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "8gb"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "forwardPorts": [7746],
+  "portsAttributes": {
+    "7746": {
+      "label": "BravoHome",
+      "onAutoForward": "openBrowser"
+    },
+    "7745": {
+      "label": "BravoHome (directo, interno)",
+      "onAutoForward": "ignore"
+    }
+  }
+}

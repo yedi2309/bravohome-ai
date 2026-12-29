@@ -45,6 +45,7 @@ func TestLoadDefaults(t *testing.T) {
 		"max body 11 MB":         cfg.Web.MaxBodyBytes() == 11<<20,
 		"max import body 1025MB": cfg.Web.MaxImportBodyBytes() == 1025<<20,
 		"demo password":          cfg.DemoPassword.Reveal() == "demodemo",
+		"local ai off":           cfg.AI.OllamaURL == "" && cfg.AI.OllamaModel == "gemma4:e2b" && cfg.AI.OllamaTimeout.String() == "1m0s",
 	}
 	for name, ok := range checks {
 		if !ok {
@@ -169,6 +170,8 @@ func TestValidateRules(t *testing.T) {
 		"oidc incomplete": func(c *Config) { c.OIDC.Enabled = true },
 		"no login method": func(c *Config) { c.Options.AllowLocalLogin = false },
 		"bad cidr":        func(c *Config) { c.Notifier.BlockNets = []string{"10.0.0.0/33"} },
+		"ollama bad url":  func(c *Config) { c.AI.OllamaURL = "ollama:11434" },
+		"ollama no model": func(c *Config) { c.AI.OllamaURL, c.AI.OllamaTimeout = "http://ollama:11434", 1 },
 		"rate limit inverted": func(c *Config) {
 			c.Auth.RateLimit = RateLimit{Enabled: true, MaxAttempts: 5, Window: 1, BaseBackoff: 10, MaxBackoff: 5}
 		},

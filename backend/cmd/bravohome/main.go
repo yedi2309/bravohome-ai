@@ -400,11 +400,22 @@ func newProductUseCase(cfg *config.Config, auditLog out.SecurityAuditLogger, blo
 	guarded := func(component string, timeout time.Duration) *http.Client {
 		return security.NewGuard(component, security.PublicOnlyPolicy(), auditLog).HTTPClient(timeout)
 	}
-	enricher := ai.NewEnricher(ai.Options{
+	cloud := ai.NewEnricher(ai.Options{
 		GeminiKey: cfg.AI.GeminiAPIKey.Reveal(), VisionKey: cfg.AI.VisionAPIKey.Reveal(), Model: cfg.AI.GeminiModel,
 		Country: cfg.AI.Country, Currency: cfg.AI.Currency, PreferredShop: cfg.AI.PreferredShop,
 		API: guarded("ai", cfg.AI.Timeout), Web: &webfetch.Fetcher{Client: guarded("ai", externalTimeout)},
 	})
+	var enricher out.AIEnricher = cloud
+	if cfg.AI.OllamaURL != "" {
+		// IA local primero y Gemini después (ADR-020). Ollama lo fija el
+		// operador y vive en la red local o de Docker: se admiten redes
+		// privadas y loopback, pero no los metadatos cloud.
+		local := security.NetPolicy{BlockCloudMetadata: true, DNS64Nets: security.DefaultDNS64Nets}
+		enricher = ai.NewChainEnricher(ai.NewOllamaEnricher(ai.OllamaOptions{
+			URL: cfg.AI.OllamaURL, Model: cfg.AI.OllamaModel, Images: imaging.Processor{},
+			API: security.NewGuard("ai-local", local, auditLog).HTTPClient(cfg.AI.OllamaTimeout),
+		}), cloud)
+	}
 	barcodeClient := guarded("barcode", externalTimeout)
 	barcodes := barcode.New(barcode.Options{
 		SpiderToken: cfg.Barcode.TokenBarcodespider.Reveal(), OpenFactsContact: cfg.Barcode.OpenFoodFactsContact,

@@ -1,5 +1,7 @@
 # BravoHome
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/yedi2309/bravohome-ai?quickstart=1)
+
 > **Máster en Desarrollo de Software con IA E.2 — Trabajo Fin de Máster**
 > **Autor:** Carlos Bravo Catalá
 > **Repositorio:** [github.com/yedi2309/bravohome-ai](https://github.com/yedi2309/bravohome-ai)
@@ -44,6 +46,17 @@ Las decisiones de stack están justificadas en [docs/adr/](docs/adr/README.md).
 ---
 
 ## 3. Instalación y Ejecución Local
+
+### Prueba rápida en el navegador (GitHub Codespaces)
+
+La forma más sencilla de probar BravoHome, sin instalar nada:
+
+1. Pulsa la insignia **Open in GitHub Codespaces** del principio de este README (o **Code → Codespaces → Create codespace on main**).
+2. Espera a que termine la preparación. La primera vez se compilan las imágenes Docker, unos 5-10 minutos. El progreso se ve en la terminal.
+3. Abre la pestaña **Ports** y entra en el puerto **7746** (BravoHome).
+4. Inicia sesión con `demo@example.com` / `demodemo`. La colección demo incluye 6 artículos de ejemplo.
+
+El codespace genera un `.env` de demostración (`.devcontainer/setup.sh`) y levanta la pila de `docker-compose.yml` cada vez que arranca (`.devcontainer/start.sh`). Los botones de IA necesitan una clave de Gemini: créala como secreto de Codespaces `GEMINI_API_KEY` (GitHub → Settings → Codespaces → Secrets) **antes** de crear el codespace. Sin ella, todo lo demás funciona igual.
 
 ### Requisitos previos
 

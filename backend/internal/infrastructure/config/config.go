@@ -226,11 +226,16 @@ type OIDC struct {
 	VerifyEmail        bool          `conf:"default:false,env:OIDC_VERIFY_EMAIL"`
 }
 
-// AI configura Gemini y Cloud Vision.
+// AI configura Gemini y Cloud Vision y, opcionalmente, un modelo local
+// servido por Ollama que se prueba primero (ADR-020). OllamaURL vacía
+// desactiva la IA local.
 type AI struct {
-	GeminiAPIKey  Secret `conf:"env:AI_GEMINI_API_KEY,mask"`
-	VisionAPIKey  Secret `conf:"env:AI_VISION_API_KEY,mask"`
-	GeminiModel   string `conf:"default:gemini-3.8-flash"`
+	OllamaURL     string
+	OllamaModel   string        `conf:"default:gemma4:e2b"`
+	OllamaTimeout time.Duration `conf:"default:60s"`
+	GeminiAPIKey  Secret        `conf:"env:AI_GEMINI_API_KEY,mask"`
+	VisionAPIKey  Secret        `conf:"env:AI_VISION_API_KEY,mask"`
+	GeminiModel   string        `conf:"default:gemini-3.8-flash"`
 	Country       string
 	Currency      string
 	PreferredShop string        `conf:"default:amazon"`
@@ -385,6 +390,14 @@ func (c *Config) Validate() error {
 		}
 	default:
 		errs = append(errs, errors.New("SEARCH_DRIVER must be database or meilisearch"))
+	}
+	if c.AI.OllamaURL != "" {
+		if u, err := url.Parse(c.AI.OllamaURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			errs = append(errs, errors.New("AI_OLLAMA_URL must be an http(s) URL"))
+		}
+		if strings.TrimSpace(c.AI.OllamaModel) == "" || c.AI.OllamaTimeout <= 0 {
+			errs = append(errs, errors.New("AI_OLLAMA_MODEL and a positive AI_OLLAMA_TIMEOUT are required with AI_OLLAMA_URL"))
+		}
 	}
 	if c.Web.MaxUploadSize <= 0 || c.Web.MaxImportSize <= 0 {
 		errs = append(errs, errors.New("WEB_MAX_UPLOAD_SIZE and WEB_MAX_IMPORT_SIZE must be positive"))

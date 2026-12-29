@@ -53,6 +53,14 @@ services:
       BRAVOHOME_AI_GEMINI_API_KEY: ${BRAVOHOME_AI_GEMINI_API_KEY:-}
       BRAVOHOME_AI_VISION_API_KEY: ${BRAVOHOME_AI_VISION_API_KEY:-}
       BRAVOHOME_AI_GEMINI_MODEL: ${BRAVOHOME_AI_GEMINI_MODEL:-gemini-3.8-flash}
+      # IA local primero (ADR-020): Ollama del anfitrión, p. ej.
+      # http://host.docker.internal:11434. Vacía = solo Gemini.
+      BRAVOHOME_AI_OLLAMA_URL: ${BRAVOHOME_AI_OLLAMA_URL:-}
+      BRAVOHOME_AI_OLLAMA_MODEL: ${BRAVOHOME_AI_OLLAMA_MODEL:-gemma4:e2b}
+      BRAVOHOME_AI_OLLAMA_TIMEOUT: ${BRAVOHOME_AI_OLLAMA_TIMEOUT:-60s}
+    # host.docker.internal también en Linux (en Docker Desktop ya existe).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - bravohome-data:/data
     tmpfs:
