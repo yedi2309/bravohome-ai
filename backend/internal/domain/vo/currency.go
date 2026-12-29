@@ -6,8 +6,9 @@ import (
 	"github.com/yedi2309/bravohome-ai/backend/internal/domain"
 )
 
-// DefaultCurrency es la moneda de una colección nueva.
-const DefaultCurrency CurrencyCode = "USD"
+// DefaultCurrency es la moneda de una colección nueva (euro: la aplicación
+// se distribuye en español para España).
+const DefaultCurrency CurrencyCode = "EUR"
 
 // CurrencyCode es un código de moneda ISO 4217 de tres letras.
 // La lista de monedas admitidas la aporta la configuración; aquí solo se

@@ -23,6 +23,8 @@ type Repositories struct {
 	Notifiers      out.NotifierRepository
 	Exports        out.ExportRepository
 	LabelTemplates out.LabelTemplateRepository
+	// AICredentials guarda las claves de IA cifradas de cada usuario (ADR-021).
+	AICredentials out.AICredentialRepository
 	// Statistics es de solo lectura (agregados de GET /groups/statistics*).
 	Statistics out.StatisticsRepository
 	// Snapshots lee y restaura la colección entera (backups ZIP).
@@ -49,6 +51,7 @@ func New(client *gen.Client, dialect string) *Repositories {
 		Notifiers:      &notifierRepo{b},
 		Exports:        &exportRepo{b},
 		LabelTemplates: &labelTemplateRepo{b},
+		AICredentials:  &aiCredentialRepo{b},
 		Statistics:     &statisticsRepo{b},
 		Snapshots:      &snapshotRepo{b},
 	}

@@ -16,6 +16,8 @@ export type MessageSchema = typeof en
 export const SUPPORTED_LOCALES = ['es', 'en'] as const
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number]
 export const FALLBACK_LOCALE: SupportedLocale = 'en'
+/** Idioma inicial si el usuario no ha elegido otro: español, sea cual sea el del navegador. */
+export const DEFAULT_LOCALE: SupportedLocale = 'es'
 
 const cache = new Map<string, IntlMessageFormat>()
 

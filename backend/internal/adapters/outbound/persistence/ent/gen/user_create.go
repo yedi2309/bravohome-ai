@@ -161,6 +161,12 @@ func (_c *UserCreate) SetSettings(v jsontext.Value) *UserCreate {
 	return _c
 }
 
+// SetAiCredentials sets the "ai_credentials" field.
+func (_c *UserCreate) SetAiCredentials(v []byte) *UserCreate {
+	_c.mutation.SetAiCredentials(v)
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *UserCreate) SetID(v uuid.UUID) *UserCreate {
 	_c.mutation.SetID(v)
@@ -424,6 +430,10 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Settings(); ok {
 		_spec.SetField(user.FieldSettings, field.TypeJSON, value)
 		_node.Settings = value
+	}
+	if value, ok := _c.mutation.AiCredentials(); ok {
+		_spec.SetField(user.FieldAiCredentials, field.TypeBytes, value)
+		_node.AiCredentials = &value
 	}
 	if nodes := _c.mutation.GroupsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -733,6 +743,24 @@ func (u *UserUpsert) ClearSettings() *UserUpsert {
 	return u
 }
 
+// SetAiCredentials sets the "ai_credentials" field.
+func (u *UserUpsert) SetAiCredentials(v []byte) *UserUpsert {
+	u.Set(user.FieldAiCredentials, v)
+	return u
+}
+
+// UpdateAiCredentials sets the "ai_credentials" field to the value that was provided on create.
+func (u *UserUpsert) UpdateAiCredentials() *UserUpsert {
+	u.SetExcluded(user.FieldAiCredentials)
+	return u
+}
+
+// ClearAiCredentials clears the value of the "ai_credentials" field.
+func (u *UserUpsert) ClearAiCredentials() *UserUpsert {
+	u.SetNull(user.FieldAiCredentials)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -963,6 +991,27 @@ func (u *UserUpsertOne) UpdateSettings() *UserUpsertOne {
 func (u *UserUpsertOne) ClearSettings() *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
 		s.ClearSettings()
+	})
+}
+
+// SetAiCredentials sets the "ai_credentials" field.
+func (u *UserUpsertOne) SetAiCredentials(v []byte) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetAiCredentials(v)
+	})
+}
+
+// UpdateAiCredentials sets the "ai_credentials" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateAiCredentials() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateAiCredentials()
+	})
+}
+
+// ClearAiCredentials clears the value of the "ai_credentials" field.
+func (u *UserUpsertOne) ClearAiCredentials() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearAiCredentials()
 	})
 }
 
@@ -1363,6 +1412,27 @@ func (u *UserUpsertBulk) UpdateSettings() *UserUpsertBulk {
 func (u *UserUpsertBulk) ClearSettings() *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
 		s.ClearSettings()
+	})
+}
+
+// SetAiCredentials sets the "ai_credentials" field.
+func (u *UserUpsertBulk) SetAiCredentials(v []byte) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetAiCredentials(v)
+	})
+}
+
+// UpdateAiCredentials sets the "ai_credentials" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateAiCredentials() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateAiCredentials()
+	})
+}
+
+// ClearAiCredentials clears the value of the "ai_credentials" field.
+func (u *UserUpsertBulk) ClearAiCredentials() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearAiCredentials()
 	})
 }
 

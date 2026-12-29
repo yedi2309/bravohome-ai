@@ -269,3 +269,11 @@ type LabelTemplateRepository interface {
 	Update(ctx context.Context, tenant vo.TenantID, t labeling.LabelTemplate) (labeling.LabelTemplate, error)
 	Delete(ctx context.Context, tenant vo.TenantID, id vo.ID) error
 }
+
+// AICredentialRepository guarda las claves de IA de cada usuario como un
+// único blob ya cifrado (ADR-021). Un blob nil significa que no hay claves.
+// Está ligado al usuario, no a la colección: las claves son personales.
+type AICredentialRepository interface {
+	GetAICredentials(ctx context.Context, userID vo.ID) ([]byte, error)
+	SetAICredentials(ctx context.Context, userID vo.ID, sealed []byte) error
+}

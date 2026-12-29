@@ -63,7 +63,16 @@ describe('HttpClient', () => {
     const f = fakeFetch(() => json(422, { error: 'validation failed', fields: { name: 'is required' } }))
     const err = await new HttpClient({ fetch: f.fn }).post('/v1/tags', {}).catch(e => e)
     expect(err).toBeInstanceOf(ApiError)
-    expect(err).toMatchObject({ status: 422, message: 'validation failed', fields: { name: 'is required' } })
+    expect(err).toMatchObject({ status: 422, message: 'validation failed', fields: { name: 'is required' }, fromBackend: true })
+  })
+
+  it('marks errors that do not come from BravoHome (a proxy in front)', async () => {
+    const f = fakeFetch(() => new Response('<html>Sign in to GitHub</html>', { status: 401, statusText: 'Unauthorized' }))
+    const err = await new HttpClient({ fetch: f.fn }).post('/v1/users/login', {}, { silent: true }).catch(e => e)
+    expect(err).toMatchObject({ status: 401, fromBackend: false })
+    const other = fakeFetch(() => json(401, { message: 'not ours' }))
+    const err2 = await new HttpClient({ fetch: other.fn }).post('/v1/users/login', {}, { silent: true }).catch(e => e)
+    expect(err2).toMatchObject({ status: 401, fromBackend: false })
   })
 
   it('exposes Retry-After on 429', async () => {

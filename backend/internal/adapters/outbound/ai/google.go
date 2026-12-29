@@ -49,12 +49,69 @@ func postJSON(ctx context.Context, client *http.Client, endpoint, key string, bo
 		return fmt.Errorf("%w: unreadable response", out.ErrUpstream)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("%w: status %d", out.ErrUpstream, resp.StatusCode)
+		return fmt.Errorf("%w: status %d%s", out.ErrUpstream, resp.StatusCode, googleErrorReason(data))
 	}
 	if err := json.Unmarshal(data, dst); err != nil {
 		return fmt.Errorf("%w: malformed response", out.ErrUpstream)
 	}
 	return nil
+}
+
+// googleErrorReason extrae del error de Google solo los identificadores que
+// explican el fallo (estado, motivo y cuota superada) para el log del
+// servidor. El mensaje libre no se copia: puede llevar eco de datos. Nunca
+// llega al cliente, que recibe el 502 genérico (ADR-015).
+func googleErrorReason(data []byte) string {
+	var e struct {
+		Error struct {
+			Status  string `json:"status"`
+			Details []struct {
+				Reason     string `json:"reason"`
+				Violations []struct {
+					QuotaID string `json:"quotaId"`
+				} `json:"violations"`
+			} `json:"details"`
+		} `json:"error"`
+	}
+	if json.Unmarshal(data, &e) != nil {
+		return ""
+	}
+	var b strings.Builder
+	add := func(label, v string) {
+		if v = safeIdentifier(v); v != "" {
+			b.WriteString(" " + label + "=" + v)
+		}
+	}
+	add("status", e.Error.Status)
+	for _, d := range e.Error.Details {
+		add("reason", d.Reason)
+		for _, v := range d.Violations {
+			add("quota", v.QuotaID)
+		}
+	}
+	return b.String()
+}
+
+// safeIdentifier acepta solo identificadores cortos ([A-Za-z0-9_.-]).
+func safeIdentifier(v string) string {
+	if len(v) > 100 {
+		return ""
+	}
+	for _, r := range v {
+		if !identifierRune(r) {
+			return ""
+		}
+	}
+	return v
+}
+
+func identifierRune(r rune) bool {
+	switch {
+	case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		return true
+	default:
+		return r == '_' || r == '.' || r == '-'
+	}
 }
 
 // --- Gemini ------------------------------------------------------------------
@@ -63,8 +120,25 @@ type geminiRequest struct {
 	Contents         []geminiContent  `json:"contents"`
 	Tools            []map[string]any `json:"tools"`
 	GenerationConfig struct {
-		Temperature float64 `json:"temperature"`
+		Temperature    float64         `json:"temperature"`
+		ThinkingConfig *geminiThinking `json:"thinkingConfig,omitempty"`
 	} `json:"generationConfig"`
+}
+
+// geminiThinking limita el razonamiento de Gemini 3: rellenar una ficha no
+// necesita razonar a fondo y el nivel alto (el predeterminado) multiplica
+// el tiempo de respuesta.
+type geminiThinking struct {
+	ThinkingLevel string `json:"thinkingLevel"`
+}
+
+// geminiThinkingFor devuelve el nivel de razonamiento para el modelo. Solo
+// los modelos Gemini 3 aceptan thinkingLevel; a los demás no se les envía.
+func geminiThinkingFor(model string) *geminiThinking {
+	if strings.HasPrefix(model, "gemini-3") {
+		return &geminiThinking{ThinkingLevel: "low"}
+	}
+	return nil
 }
 
 type geminiContent struct {
@@ -73,7 +147,15 @@ type geminiContent struct {
 }
 
 type geminiPart struct {
-	Text string `json:"text,omitempty"`
+	Text       string      `json:"text,omitempty"`
+	InlineData *geminiBlob `json:"inlineData,omitempty"`
+}
+
+// geminiBlob es una foto en línea (Gemini es multimodal: identifica la foto
+// sin Cloud Vision cuando el usuario no tiene clave de Vision).
+type geminiBlob struct {
+	MimeType string `json:"mimeType"`
+	Data     string `json:"data"`
 }
 
 type geminiResponse struct {
@@ -103,13 +185,23 @@ type geminiResult struct {
 // generate llama a models/{model}:generateContent con google_search y
 // temperatura 0,2.
 func (e *Enricher) generate(ctx context.Context, prompt string) (geminiResult, error) {
+	return geminiGenerate(ctx, e.opts.API, e.opts.GeminiURL, e.opts.GeminiKey, e.opts.Model, prompt, nil)
+}
+
+// geminiGenerate es la llamada a generateContent, con foto opcional.
+func geminiGenerate(ctx context.Context, client *http.Client, baseURL, key, model, prompt string, img *photo) (geminiResult, error) {
 	var req geminiRequest
-	req.Contents = []geminiContent{{Role: "user", Parts: []geminiPart{{Text: prompt}}}}
+	parts := []geminiPart{{Text: prompt}}
+	if img != nil {
+		parts = append(parts, geminiPart{InlineData: &geminiBlob{MimeType: img.mime, Data: base64.StdEncoding.EncodeToString(img.data)}})
+	}
+	req.Contents = []geminiContent{{Role: "user", Parts: parts}}
 	req.Tools = []map[string]any{{"google_search": map[string]any{}}}
 	req.GenerationConfig.Temperature = 0.2
-	endpoint := strings.TrimRight(e.opts.GeminiURL, "/") + "/v1beta/models/" + url.PathEscape(e.opts.Model) + ":generateContent"
+	req.GenerationConfig.ThinkingConfig = geminiThinkingFor(model)
+	endpoint := strings.TrimRight(baseURL, "/") + "/v1beta/models/" + url.PathEscape(model) + ":generateContent"
 	var resp geminiResponse
-	if err := postJSON(ctx, e.opts.API, endpoint, e.opts.GeminiKey, req, &resp); err != nil {
+	if err := postJSON(ctx, client, endpoint, key, req, &resp); err != nil {
 		return geminiResult{}, err
 	}
 	if resp.PromptFeedback.BlockReason != "" || len(resp.Candidates) == 0 {

@@ -230,3 +230,10 @@ type HousekeepingUseCase interface {
 	PurgeExpiredInvitations(ctx context.Context, now time.Time) (int, error)
 	PurgeStaleExports(ctx context.Context, now time.Time) (int, error)
 }
+
+// AISettingsUseCase gestiona las claves de IA externas de cada usuario
+// (ADR-021). Las claves nunca salen del servidor: solo su estado.
+type AISettingsUseCase interface {
+	Get(ctx context.Context, actor dto.Actor) (dto.AISettingsOut, error)
+	Update(ctx context.Context, actor dto.Actor, cmd dto.UpdateAISettingsCmd) (dto.AISettingsOut, error)
+}

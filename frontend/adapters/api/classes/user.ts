@@ -1,8 +1,8 @@
 import { route } from '../http-client'
 import type {
-  APIKeyCreatedResponse, APIKeyRequest, APIKeyResponse, APISummary, ChangePasswordRequest, Currency,
+  AISettingsResponse, APIKeyCreatedResponse, APIKeyRequest, APIKeyResponse, APISummary, ChangePasswordRequest, Currency,
   ForgotPasswordRequest, LoginRequest, RegisterRequest, ResetPasswordRequest, TokenResponse,
-  UpdateUserRequest, UserResponse,
+  UpdateAISettingsRequest, UpdateUserRequest, UserResponse,
 } from '../types/data-contracts'
 import { BaseAPI } from './base'
 
@@ -87,5 +87,15 @@ export class UserAPI extends BaseAPI {
 
   deleteApiKey(id: string) {
     return this.http.delete(route('/v1/users/self/api-keys/{id}', { id }))
+  }
+
+  /** Claves de IA externa del usuario: solo su estado, nunca las claves (ADR-021). */
+  aiSettings() {
+    return this.http.get<AISettingsResponse>('/v1/users/self/ai')
+  }
+
+  /** En claves y modelos, un campo ausente no cambia y "" lo borra. */
+  updateAiSettings(body: UpdateAISettingsRequest) {
+    return this.http.put<AISettingsResponse>('/v1/users/self/ai', body)
   }
 }

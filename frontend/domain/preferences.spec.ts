@@ -38,7 +38,7 @@ describe('sanitizePreferences', () => {
 
   it('rejects unknown themes and page sizes', () => {
     const p = sanitizePreferences({ theme: 'hacker', itemsPerTablePage: 1000 })
-    expect(p.theme).toBe('bravohome')
+    expect(p.theme).toBe('glassdark')
     expect(p.itemsPerTablePage).toBe(24)
   })
 })

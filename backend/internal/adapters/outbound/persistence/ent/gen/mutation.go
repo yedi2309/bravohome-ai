@@ -17911,6 +17911,7 @@ type UserMutation struct {
 	default_group_id             *uuid.UUID
 	settings                     *jsontext.Value
 	appendsettings               jsontext.Value
+	ai_credentials               *[]byte
 	clearedFields                map[string]struct{}
 	groups                       map[uuid.UUID]struct{}
 	removedgroups                map[uuid.UUID]struct{}
@@ -18529,6 +18530,55 @@ func (m *UserMutation) ResetSettings() {
 	delete(m.clearedFields, user.FieldSettings)
 }
 
+// SetAiCredentials sets the "ai_credentials" field.
+func (m *UserMutation) SetAiCredentials(b []byte) {
+	m.ai_credentials = &b
+}
+
+// AiCredentials returns the value of the "ai_credentials" field in the mutation.
+func (m *UserMutation) AiCredentials() (r []byte, exists bool) {
+	v := m.ai_credentials
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAiCredentials returns the old "ai_credentials" field's value of the User entity.
+// If the User object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserMutation) OldAiCredentials(ctx context.Context) (v *[]byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAiCredentials is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAiCredentials requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAiCredentials: %w", err)
+	}
+	return oldValue.AiCredentials, nil
+}
+
+// ClearAiCredentials clears the value of the "ai_credentials" field.
+func (m *UserMutation) ClearAiCredentials() {
+	m.ai_credentials = nil
+	m.clearedFields[user.FieldAiCredentials] = struct{}{}
+}
+
+// AiCredentialsCleared returns if the "ai_credentials" field was cleared in this mutation.
+func (m *UserMutation) AiCredentialsCleared() bool {
+	_, ok := m.clearedFields[user.FieldAiCredentials]
+	return ok
+}
+
+// ResetAiCredentials resets all changes to the "ai_credentials" field.
+func (m *UserMutation) ResetAiCredentials() {
+	m.ai_credentials = nil
+	delete(m.clearedFields, user.FieldAiCredentials)
+}
+
 // AddGroupIDs adds the "groups" edge to the Group entity by ids.
 func (m *UserMutation) AddGroupIDs(ids ...uuid.UUID) {
 	if m.groups == nil {
@@ -18887,7 +18937,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, user.FieldCreatedAt)
 	}
@@ -18921,6 +18971,9 @@ func (m *UserMutation) Fields() []string {
 	if m.settings != nil {
 		fields = append(fields, user.FieldSettings)
 	}
+	if m.ai_credentials != nil {
+		fields = append(fields, user.FieldAiCredentials)
+	}
 	return fields
 }
 
@@ -18951,6 +19004,8 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.DefaultGroupID()
 	case user.FieldSettings:
 		return m.Settings()
+	case user.FieldAiCredentials:
+		return m.AiCredentials()
 	}
 	return nil, false
 }
@@ -18982,6 +19037,8 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldDefaultGroupID(ctx)
 	case user.FieldSettings:
 		return m.OldSettings(ctx)
+	case user.FieldAiCredentials:
+		return m.OldAiCredentials(ctx)
 	}
 	return nil, fmt.Errorf("unknown User field %s", name)
 }
@@ -19068,6 +19125,13 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSettings(v)
 		return nil
+	case user.FieldAiCredentials:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAiCredentials(v)
+		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)
 }
@@ -19116,6 +19180,9 @@ func (m *UserMutation) ClearedFields() []string {
 	if m.FieldCleared(user.FieldSettings) {
 		fields = append(fields, user.FieldSettings)
 	}
+	if m.FieldCleared(user.FieldAiCredentials) {
+		fields = append(fields, user.FieldAiCredentials)
+	}
 	return fields
 }
 
@@ -19147,6 +19214,9 @@ func (m *UserMutation) ClearField(name string) error {
 		return nil
 	case user.FieldSettings:
 		m.ClearSettings()
+		return nil
+	case user.FieldAiCredentials:
+		m.ClearAiCredentials()
 		return nil
 	}
 	return fmt.Errorf("unknown User nullable field %s", name)
@@ -19188,6 +19258,9 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldSettings:
 		m.ResetSettings()
+		return nil
+	case user.FieldAiCredentials:
+		m.ResetAiCredentials()
 		return nil
 	}
 	return fmt.Errorf("unknown User field %s", name)

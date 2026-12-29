@@ -9,6 +9,24 @@ export interface AILookupRequest {
   prompt: string;
 }
 
+export interface AIProviderStatusResponse {
+  configured: boolean;
+  id: string;
+  /** KeyHint son los últimos 4 caracteres de la clave guardada. */
+  keyHint: string;
+  model: string;
+}
+
+export interface AISettingsResponse {
+  /**
+   * Provider es el proveedor activo: "", "gemini", "anthropic" u "openai".
+   * Vacío = la IA configurada en el servidor.
+   */
+  provider: string;
+  providers: AIProviderStatusResponse[];
+  vision: AIProviderStatusResponse;
+}
+
 export interface APIKeyCreatedResponse {
   createdAt: string;
   expiresAt: string | null;
@@ -636,6 +654,21 @@ export interface TreeNodeResponse {
   id: string;
   isLocation: boolean;
   name: string;
+}
+
+export interface UpdateAISettingsRequest {
+  anthropicKey?: string | null;
+  anthropicModel?: string | null;
+  geminiKey?: string | null;
+  geminiModel?: string | null;
+  openaiKey?: string | null;
+  openaiModel?: string | null;
+  /**
+   * Provider: "gemini", "anthropic", "openai" o "" (la IA del servidor). El
+   * dominio valida el nombre (identity.ParseAIProvider).
+   */
+  provider?: string | null;
+  visionKey?: string | null;
 }
 
 export interface UpdateUserRequest {

@@ -5,7 +5,8 @@ import { useI18n } from 'vue-i18n'
 import { NuxtLink } from '#components'
 import { definePageMeta, navigateTo, useRoute, useState } from '#imports'
 import type { APISummary } from '../../adapters/api/types/data-contracts'
-import { useSession } from '../../adapters/composables/use-session'
+import { ApiError } from '../../adapters/api/http-client'
+import { SessionCookieError, useSession } from '../../adapters/composables/use-session'
 import { useUserApi } from '../../adapters/composables/use-user-api'
 import { useCollections } from '../../application/composables/use-collections'
 import { validateEmail, validatePassword } from '../../domain/password'
@@ -99,11 +100,23 @@ async function submit() {
     await go()
   }
   catch (err) {
-    error.value = errorMessage(t, err)
+    error.value = loginError(err)
   }
   finally {
     busy.value = false
   }
+}
+
+/**
+ * Mensaje del formulario: un 401 del propio login son credenciales
+ * incorrectas (no una sesión caducada), y un login aceptado cuya sesión no
+ * llega a la siguiente petición es una cookie que el navegador no guardó.
+ */
+function loginError(err: unknown): string {
+  if (err instanceof SessionCookieError) return t('auth.cookieRejected')
+  if (err instanceof ApiError && (err.status === 401 || err.status === 403) && !err.fromBackend) return t('auth.proxyRejected')
+  if (err instanceof ApiError && err.status === 401) return t('auth.invalidCredentials')
+  return errorMessage(t, err)
 }
 
 function demo() {

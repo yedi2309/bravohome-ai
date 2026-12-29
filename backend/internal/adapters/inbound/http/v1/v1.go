@@ -42,6 +42,8 @@ type Controller struct {
 	Actions     in.ActionsUseCase
 	Labels      in.LabelUseCase
 	Products    in.ProductUseCase
+	// AISettings gestiona las claves de IA externas del usuario (ADR-021).
+	AISettings in.AISettingsUseCase
 
 	// MaxParseMemory es BRAVOHOME_WEB_MAX_PARSE_MEMORY en bytes.
 	MaxParseMemory int64

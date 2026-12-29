@@ -37,6 +37,8 @@ const (
 	FieldDefaultGroupID = "default_group_id"
 	// FieldSettings holds the string denoting the settings field in the database.
 	FieldSettings = "settings"
+	// FieldAiCredentials holds the string denoting the ai_credentials field in the database.
+	FieldAiCredentials = "ai_credentials"
 	// EdgeGroups holds the string denoting the groups edge name in mutations.
 	EdgeGroups = "groups"
 	// EdgeAuthTokens holds the string denoting the auth_tokens edge name in mutations.
@@ -116,6 +118,7 @@ var Columns = []string{
 	FieldOidcSubject,
 	FieldDefaultGroupID,
 	FieldSettings,
+	FieldAiCredentials,
 }
 
 var (

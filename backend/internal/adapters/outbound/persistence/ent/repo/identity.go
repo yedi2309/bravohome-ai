@@ -286,3 +286,29 @@ func (r *apiKeyRepo) Delete(ctx context.Context, userID, id vo.ID) error {
 func (r *apiKeyRepo) TouchLastUsed(ctx context.Context, id vo.ID, at time.Time) error {
 	return mapErr(r.c(ctx).APIKey.UpdateOneID(toUUID(id)).SetLastUsedAt(at).Exec(ctx))
 }
+
+// aiCredentialRepo guarda el blob cifrado de claves de IA en users
+// (ADR-021). Las claves son del usuario, no de la colección, así que no
+// lleva TenantID: igual que el resto de repositorios de identidad.
+type aiCredentialRepo struct{ *base }
+
+func (r *aiCredentialRepo) GetAICredentials(ctx context.Context, userID vo.ID) ([]byte, error) {
+	u, err := r.c(ctx).User.Query().Where(user.ID(toUUID(userID))).Select(user.FieldAiCredentials).Only(ctx)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if u.AiCredentials == nil {
+		return nil, nil
+	}
+	return *u.AiCredentials, nil
+}
+
+func (r *aiCredentialRepo) SetAICredentials(ctx context.Context, userID vo.ID, sealed []byte) error {
+	upd := r.c(ctx).User.UpdateOneID(toUUID(userID))
+	if len(sealed) == 0 {
+		upd.ClearAiCredentials()
+	} else {
+		upd.SetAiCredentials(sealed)
+	}
+	return mapErr(upd.Exec(ctx))
+}

@@ -42,6 +42,7 @@ Actores: **Anónimo**, **Miembro** (rol `user` en la colección), **Propietario*
 | **RF-28** | — | Sidecar `bravohome-ai` que añade IA a una instancia existente. | **Could** | 9 | 43 tests `node:test` (proxy HTTP/WS, inyección, `/__ai/fill`, guardia SSRF, prompt y salida del modelo) y E2E `sidecar.spec.ts` que rellena el modal real a través del proxy. | ✅ |
 | **RF-29** | — | Modo demo con datos de ejemplo. | **Should** | 5 | Arranque con `BRAVOHOME_DEMO=true`. | ✅ |
 | **RF-30** | — | Aplicación instalable (PWA) con interfaz en varios idiomas. | **Should** | 7 | Auditoría Lighthouse PWA; tests de i18n. Fase 7: manifiesto, service worker y `es`/`en` con ICU (`adapters.spec.ts`); faltan Lighthouse y los 42 locales restantes. | 🟡 |
+| **RF-31** | UC10, UC11 | Cada usuario introduce sus propias API keys de IA (Gemini, Anthropic, OpenAI y Cloud Vision) y elige el proveedor; se guardan cifradas y nunca se devuelven ([ADR-021](adr/021-claves-ia-por-usuario.md)). | **Should** | 10 | Integración `ai_settings_test.go` (cifrado en la BD, sin claves en la respuesta, aislamiento entre usuarios, validación); adaptadores contra Anthropic, OpenAI y Gemini simulados; `secretbox_test.go`; `domain/ai-settings.spec.ts`. | ✅ |
 
 ### 1.2 Requisitos no funcionales
 
@@ -191,8 +192,16 @@ Escenario: Propuesta correcta con revisión
 
 Escenario: IA no configurada
   Dado que BRAVOHOME_AI_GEMINI_API_KEY está vacía
+  Y que no he guardado ninguna API key en mi perfil
   Cuando llamo a POST /api/v1/products/ai-lookup
   Entonces el sistema responde 503
+
+Escenario: Uso mi propia clave de IA (RF-31)
+  Dado que en Perfil → Inteligencia artificial guardo mi API key de Anthropic y elijo Anthropic
+  Cuando pido una ficha con IA
+  Entonces la propuesta la genera Claude con mi clave
+  Y la API solo me muestra los últimos 4 caracteres de la clave
+  Y otro usuario de la instancia no puede ver ni usar mi clave
 
 Escenario: Imagen sugerida apunta a una red interna
   Dado que la respuesta del modelo incluye la imagen "http://169.254.169.254/latest"

@@ -47,6 +47,54 @@
         ],
         "type": "object"
       },
+      "v1.AIProviderStatusResponse": {
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "keyHint": {
+            "description": "KeyHint son los últimos 4 caracteres de la clave guardada.",
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured",
+          "id",
+          "keyHint",
+          "model"
+        ],
+        "type": "object"
+      },
+      "v1.AISettingsResponse": {
+        "properties": {
+          "provider": {
+            "description": "Provider es el proveedor activo: \"\", \"gemini\", \"anthropic\" u \"openai\".\nVacío = la IA configurada en el servidor.",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/v1.AIProviderStatusResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "vision": {
+            "$ref": "#/components/schemas/v1.AIProviderStatusResponse"
+          }
+        },
+        "required": [
+          "provider",
+          "providers",
+          "vision"
+        ],
+        "type": "object"
+      },
       "v1.APIKeyCreatedResponse": {
         "properties": {
           "createdAt": {
@@ -2383,6 +2431,68 @@
           "isLocation",
           "name"
         ],
+        "type": "object"
+      },
+      "v1.UpdateAISettingsRequest": {
+        "properties": {
+          "anthropicKey": {
+            "maxLength": 512,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "anthropicModel": {
+            "maxLength": 100,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "geminiKey": {
+            "maxLength": 512,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "geminiModel": {
+            "maxLength": 100,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "openaiKey": {
+            "maxLength": 512,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "openaiModel": {
+            "maxLength": 100,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "description": "Provider: \"gemini\", \"anthropic\", \"openai\" o \"\" (la IA del servidor). El\ndominio valida el nombre (identity.ParseAIProvider).",
+            "maxLength": 20,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "visionKey": {
+            "maxLength": 512,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "v1.UpdateUserRequest": {
@@ -7435,6 +7545,95 @@
           }
         ],
         "summary": "Actualizar el perfil",
+        "tags": [
+          "User"
+        ]
+      }
+    },
+    "/v1/users/self/ai": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.AISettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Ajustes de IA externa del usuario (sin claves)",
+        "tags": [
+          "User"
+        ]
+      },
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/v1.UpdateAISettingsRequest"
+              }
+            }
+          },
+          "description": "Proveedor, claves y modelos",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/v1.AISettingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Guardar claves de IA externa (Gemini, Anthropic, OpenAI, Cloud Vision)",
         "tags": [
           "User"
         ]

@@ -23,15 +23,18 @@ import (
 
 // ProductDeps son los puertos de IA, códigos de barras, búsqueda de fotos e
 // iconos. AI, Barcodes e Images pueden ser nil: sus endpoints responden
-// entonces 503.
+// entonces 503. AIKeys y AIFactory (ADR-021) dan a cada usuario su propio
+// proveedor; sin ellos, o si el usuario no eligió uno, se usa AI.
 type ProductDeps struct {
-	AI       out.AIEnricher
-	Barcodes out.BarcodeLookup
-	Images   out.ImageSearch
-	Icons    out.IconFetcher
-	SVG      out.SVGSanitizer
-	Blobs    out.BlobStore
-	Spooler  out.Spooler
+	AI        out.AIEnricher
+	AIKeys    AIKeyResolver
+	AIFactory out.AIEnricherFactory
+	Barcodes  out.BarcodeLookup
+	Images    out.ImageSearch
+	Icons     out.IconFetcher
+	SVG       out.SVGSanitizer
+	Blobs     out.BlobStore
+	Spooler   out.Spooler
 }
 
 // ProductUseCase implementa in.ProductUseCase (UC10, UC11).
@@ -49,11 +52,24 @@ func NewProductUseCase(p ProductDeps) (*ProductUseCase, error) {
 	return &ProductUseCase{p: p}, nil
 }
 
-func (uc *ProductUseCase) aiReady() error {
-	if uc.p.AI == nil || !uc.p.AI.Enabled() {
-		return ErrFeatureUnavailable
+// enricher elige la IA de la petición: la del usuario si configuró una
+// (ADR-021) y, si no, la del servidor. Sin ninguna, 503.
+func (uc *ProductUseCase) enricher(ctx context.Context, actor dto.Actor) (out.AIEnricher, error) {
+	if uc.p.AIKeys != nil && uc.p.AIFactory != nil {
+		cfg, ok, err := uc.p.AIKeys.ResolveAI(ctx, actor.UserID)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			if e := uc.p.AIFactory.For(cfg); e != nil && e.Enabled() {
+				return e, nil
+			}
+		}
 	}
-	return nil
+	if uc.p.AI == nil || !uc.p.AI.Enabled() {
+		return nil, ErrFeatureUnavailable
+	}
+	return uc.p.AI, nil
 }
 
 // AILookup propone una ficha a partir de texto. La ficha nunca se guarda
@@ -62,14 +78,15 @@ func (uc *ProductUseCase) AILookup(ctx context.Context, actor dto.Actor, cmd dto
 	if err := memberOf(actor); err != nil {
 		return dto.ProductSuggestion{}, err
 	}
-	if err := uc.aiReady(); err != nil {
+	ai, err := uc.enricher(ctx, actor)
+	if err != nil {
 		return dto.ProductSuggestion{}, err
 	}
 	if err := cmd.Validate(); err != nil {
 		return dto.ProductSuggestion{}, err
 	}
 	cmd.Prompt = strings.TrimSpace(cmd.Prompt)
-	return uc.p.AI.LookupByText(ctx, cmd)
+	return ai.LookupByText(ctx, cmd)
 }
 
 // PictureLookup identifica un producto por foto. El tipo de la imagen se
@@ -78,7 +95,8 @@ func (uc *ProductUseCase) PictureLookup(ctx context.Context, actor dto.Actor, cm
 	if err := memberOf(actor); err != nil {
 		return dto.PictureSuggestion{}, err
 	}
-	if err := uc.aiReady(); err != nil {
+	ai, err := uc.enricher(ctx, actor)
+	if err != nil {
 		return dto.PictureSuggestion{}, err
 	}
 	if len(cmd.Image) > 0 {
@@ -91,7 +109,7 @@ func (uc *ProductUseCase) PictureLookup(ctx context.Context, actor dto.Actor, cm
 	if err := cmd.Validate(); err != nil {
 		return dto.PictureSuggestion{}, err
 	}
-	return uc.p.AI.LookupByPicture(ctx, cmd)
+	return ai.LookupByPicture(ctx, cmd)
 }
 
 // BarcodeLookup busca un EAN/UPC con dígito de control válido.

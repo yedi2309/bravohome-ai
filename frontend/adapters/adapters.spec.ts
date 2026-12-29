@@ -84,13 +84,15 @@ describe('applyTheme', () => {
       style: {} as Record<string, string>,
       classList: { toggle: (c: string, on: boolean) => (on ? classes.add(c) : classes.delete(c)) },
     }
-    applyTheme('glassdark', root as unknown as HTMLElement)
-    expect(root.dataset.theme).toBe('glassdark')
-    expect(classes.has('dark')).toBe(true)
-    applyTheme('unknown-theme', root as unknown as HTMLElement)
+    applyTheme('bravohome', root as unknown as HTMLElement)
     expect(root.dataset.theme).toBe('bravohome')
     expect(classes.has('dark')).toBe(false)
     expect(root.style.colorScheme).toBe('light')
+    // Un tema desconocido vuelve al predeterminado, Dark Glass.
+    applyTheme('unknown-theme', root as unknown as HTMLElement)
+    expect(root.dataset.theme).toBe('glassdark')
+    expect(classes.has('dark')).toBe(true)
+    expect(root.style.colorScheme).toBe('dark')
   })
 })
 

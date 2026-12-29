@@ -52,11 +52,13 @@ Las decisiones de stack están justificadas en [docs/adr/](docs/adr/README.md).
 La forma más sencilla de probar BravoHome, sin instalar nada:
 
 1. Pulsa la insignia **Open in GitHub Codespaces** del principio de este README (o **Code → Codespaces → Create codespace on main**).
-2. Espera a que termine la preparación. La primera vez se compilan las imágenes Docker, unos 5-10 minutos. El progreso se ve en la terminal.
-3. Abre la pestaña **Ports** y entra en el puerto **7746** (BravoHome).
+2. Espera a que termine la preparación. La primera vez se compilan las imágenes Docker, unos 5-10 minutos. No hay que ejecutar nada: al terminar se abre una terminal `bravohome` con la URL de la aplicación.
+3. Abre esa URL (o la pestaña **Ports** → puerto **7746** → icono del globo).
 4. Inicia sesión con `demo@example.com` / `demodemo`. La colección demo incluye 6 artículos de ejemplo.
 
-El codespace genera un `.env` de demostración (`.devcontainer/setup.sh`) y levanta la pila de `docker-compose.yml` cada vez que arranca (`.devcontainer/start.sh`). Los botones de IA necesitan una clave de Gemini: créala como secreto de Codespaces `GEMINI_API_KEY` (GitHub → Settings → Codespaces → Secrets) **antes** de crear el codespace. Sin ella, todo lo demás funciona igual.
+La aplicación arranca en español, con euros y el tema Dark Glass. Para usar la IA, cada usuario introduce su propia API key de **Gemini**, **Anthropic** u **OpenAI** (y, opcionalmente, **Google Cloud Vision**) en **Perfil → Inteligencia artificial**. Las claves se guardan cifradas y no se vuelven a mostrar ([ADR-021](docs/adr/021-claves-ia-por-usuario.md)).
+
+El codespace genera un `.env` de demostración y compila las imágenes al crearse (`.devcontainer/setup.sh`), levanta la pila en cada arranque (`.devcontainer/start.sh`) y muestra la URL al abrirse (`.devcontainer/status.sh`). Opcionalmente, el secreto de Codespaces `GEMINI_API_KEY` activa una IA del servidor para quien no tenga clave propia.
 
 ### Requisitos previos
 

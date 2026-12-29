@@ -340,3 +340,17 @@ type AuditRecord struct {
 type SecurityAuditLogger interface {
 	Record(ctx context.Context, r AuditRecord)
 }
+
+// SecretBox cifra y descifra secretos guardados en la base de datos con una
+// clave que solo conoce el servidor (AEAD). Open falla si el blob se alteró
+// o se cifró con otra clave.
+type SecretBox interface {
+	Seal(plain []byte) ([]byte, error)
+	Open(sealed []byte) ([]byte, error)
+}
+
+// AIEnricherFactory crea el proveedor de IA de un usuario a partir de su
+// configuración. Devuelve nil si el proveedor no existe o no tiene clave.
+type AIEnricherFactory interface {
+	For(cfg dto.AIProviderConfig) AIEnricher
+}

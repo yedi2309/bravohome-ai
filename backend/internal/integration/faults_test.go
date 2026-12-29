@@ -402,6 +402,10 @@ func authFaultScenario(h *harness, owner session, seq int) []step {
 	as(a.Token)("self", http.MethodGet, "/api/v1/users/self", nil, 200, nil)
 	as(a.Token)("put settings", http.MethodPut, "/api/v1/users/self/settings", map[string]any{"theme": "glassdark"}, 204, nil)
 	as(a.Token)("get settings", http.MethodGet, "/api/v1/users/self/settings", nil, 200, nil)
+	// ADR-021: claves de IA por usuario (lectura y escritura del blob cifrado).
+	as(a.Token)("put ai settings", http.MethodPut, "/api/v1/users/self/ai",
+		map[string]any{"provider": "openai", "openaiKey": "fake-openai-key"}, 200, nil)
+	as(a.Token)("get ai settings", http.MethodGet, "/api/v1/users/self/ai", nil, 200, nil)
 	as(a.Token)("refresh", http.MethodGet, "/api/v1/users/refresh", nil, 200, &refreshed)
 	as(refreshed.Token)("change password", http.MethodPut, "/api/v1/users/self/change-password", map[string]any{"current": password, "new": "brand new passphrase"}, 204, nil)
 	as(owner.token)("invite", http.MethodPost, "/api/v1/groups/invitations", map[string]any{"uses": 1, "expiresAt": h.clock.Now().Add(time.Hour)}, 201, &inv)

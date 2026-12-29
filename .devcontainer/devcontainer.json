@@ -1,7 +1,14 @@
 // Prueba de BravoHome en GitHub Codespaces, sin instalar nada.
-// Al crear el codespace se genera un .env de demostración y se levanta la pila
-// de docker-compose.yml. La app se abre en el puerto 7746 (sidecar de IA).
-// Login: demo@example.com / demodemo.
+//
+//   1. postCreateCommand (una vez): crea el .env de demostración y compila
+//      las imágenes Docker. Se ve en el log de creación (5-10 minutos).
+//   2. postStartCommand (cada arranque): levanta la pila de docker-compose.yml.
+//   3. postAttachCommand (cada vez que se abre): espera a que la app responda
+//      y muestra la URL y las credenciales en una terminal.
+//
+// La app se abre en el puerto 7746. Login: demo@example.com / demodemo.
+// Las API keys de IA (Gemini, Anthropic, OpenAI, Cloud Vision) se introducen
+// en la app: Perfil -> Inteligencia artificial.
 {
   "name": "BravoHome (demo)",
   // Versión fijada: el tag "ubuntu" apunta a 26.04, donde la feature
@@ -15,8 +22,19 @@
     "cpus": 4,
     "memory": "8gb"
   },
+  // Secretos de Codespaces opcionales (GitHub -> Settings -> Codespaces):
+  // la IA del servidor para todos los usuarios. Cada usuario puede usar
+  // además sus propias claves desde la app.
+  "secrets": {
+    "GEMINI_API_KEY": {
+      "description": "Opcional: clave de Gemini para la IA del servidor (cada usuario puede poner la suya en la app)."
+    }
+  },
   "postCreateCommand": "bash .devcontainer/setup.sh",
   "postStartCommand": "bash .devcontainer/start.sh",
+  "postAttachCommand": {
+    "bravohome": "bash .devcontainer/status.sh"
+  },
   "forwardPorts": [7746],
   "portsAttributes": {
     "7746": {
@@ -26,6 +44,11 @@
     "7745": {
       "label": "BravoHome (directo, interno)",
       "onAutoForward": "ignore"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": [".devcontainer/README.md"]
     }
   }
 }

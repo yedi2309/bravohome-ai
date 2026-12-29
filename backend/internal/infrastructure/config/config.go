@@ -236,8 +236,8 @@ type AI struct {
 	GeminiAPIKey  Secret        `conf:"env:AI_GEMINI_API_KEY,mask"`
 	VisionAPIKey  Secret        `conf:"env:AI_VISION_API_KEY,mask"`
 	GeminiModel   string        `conf:"default:gemini-3.8-flash"`
-	Country       string
-	Currency      string
+	Country       string        `conf:"default:Spain"`
+	Currency      string        `conf:"default:EUR"`
 	PreferredShop string        `conf:"default:amazon"`
 	Timeout       time.Duration `conf:"default:180s"`
 }

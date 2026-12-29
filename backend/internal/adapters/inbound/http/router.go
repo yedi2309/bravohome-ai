@@ -132,6 +132,8 @@ func New(cfg Config) (chi.Router, Chains) {
 					r.Method(http.MethodDelete, "/self", h(c.HandleSelfDelete))
 					r.Method(http.MethodGet, "/self/settings", h(c.HandleGetSettings))
 					r.Method(http.MethodPut, "/self/settings", h(c.HandlePutSettings))
+					r.Method(http.MethodGet, "/self/ai", h(c.HandleGetAISettings))
+					r.Method(http.MethodPut, "/self/ai", h(c.HandlePutAISettings))
 					r.Method(http.MethodPut, "/self/change-password", h(c.HandleChangePassword))
 					r.Method(http.MethodGet, "/self/api-keys", h(c.HandleListAPIKeys))
 					r.Method(http.MethodPost, "/self/api-keys", h(c.HandleCreateAPIKey))

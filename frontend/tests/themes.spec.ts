@@ -42,8 +42,9 @@ describe('theme catalogue', () => {
   it('has Light Glass, Dark Glass and 29 HSL themes', () => {
     expect(THEMES).toHaveLength(31)
     expect(new Set(THEMES.map(t => t.id)).size).toBe(31)
-    expect(DEFAULT_THEME).toBe(LIGHT_GLASS)
+    expect(DEFAULT_THEME).toBe(DARK_GLASS)
     expect(THEMES.find(t => t.id === DARK_GLASS)?.dark).toBe(true)
+    expect(THEMES.find(t => t.id === LIGHT_GLASS)?.dark).toBe(false)
   })
 
   it('themes.css defines exactly the catalogue', () => {
@@ -54,6 +55,7 @@ describe('theme catalogue', () => {
     expect(jsArray('THEMES').sort()).toEqual(THEMES.map(t => t.id).sort())
     expect(jsArray('DARK').sort()).toEqual(THEMES.filter(t => t.dark).map(t => t.id).sort())
     expect(setTheme).toContain("'bravohome/preferences/location'")
+    expect(setTheme).toContain(`var DEFAULT_THEME = '${DEFAULT_THEME}';`)
   })
 })
 

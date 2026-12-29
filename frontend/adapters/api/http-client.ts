@@ -20,6 +20,12 @@ export class ApiError extends Error {
     message: string,
     readonly fields: Record<string, string> = {},
     readonly retryAfter: number | null = null,
+    /**
+     * true si la respuesta trae el cuerpo de error uniforme de BravoHome. Un
+     * error sin él viene de algo que está delante (un proxy como el de los
+     * puertos privados de Codespaces), no de la aplicación.
+     */
+    readonly fromBackend = false,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -159,8 +165,9 @@ async function readError(res: Response): Promise<ApiError> {
   const retryAfter = Number.isFinite(retry) && retry > 0 ? retry : null
   try {
     const body = await res.json() as Partial<ErrorBody>
-    const message = typeof body.error === 'string' ? body.error : res.statusText
-    return new ApiError(res.status, message, body.fields ?? {}, retryAfter)
+    const uniform = typeof body.error === 'string'
+    const message = uniform ? body.error! : res.statusText
+    return new ApiError(res.status, message, body.fields ?? {}, retryAfter, uniform)
   }
   catch {
     return new ApiError(res.status, res.statusText || `HTTP ${res.status}`, {}, retryAfter)

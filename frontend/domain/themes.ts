@@ -1,6 +1,6 @@
 /**
- * Catálogo de temas (sección 5.4.7): Light Glass (`bravohome`, por defecto),
- * Dark Glass (`glassdark`) y 29 temas HSL opcionales. Los tokens de cada tema
+ * Catálogo de temas (sección 5.4.7): Light Glass (`bravohome`),
+ * Dark Glass (`glassdark`, por defecto) y 29 temas HSL opcionales. Los tokens de cada tema
  * viven en `ui/assets/css/themes.css` ([data-theme="id"]) y
  * `public/set-theme.js` aplica el guardado antes del montaje; un test
  * comprueba que los tres coinciden.
@@ -13,7 +13,7 @@ export interface ThemeInfo {
 
 export const LIGHT_GLASS = 'bravohome'
 export const DARK_GLASS = 'glassdark'
-export const DEFAULT_THEME = LIGHT_GLASS
+export const DEFAULT_THEME = DARK_GLASS
 
 export const THEMES: readonly ThemeInfo[] = [
   { id: 'bravohome', label: 'Light Glass', dark: false },

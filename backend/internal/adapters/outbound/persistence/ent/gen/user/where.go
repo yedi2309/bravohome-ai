@@ -106,6 +106,11 @@ func DefaultGroupID(v uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldDefaultGroupID, v))
 }
 
+// AiCredentials applies equality check predicate on the "ai_credentials" field. It's identical to AiCredentialsEQ.
+func AiCredentials(v []byte) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldAiCredentials, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldCreatedAt, v))
@@ -659,6 +664,56 @@ func SettingsIsNil() predicate.User {
 // SettingsNotNil applies the NotNil predicate on the "settings" field.
 func SettingsNotNil() predicate.User {
 	return predicate.User(sql.FieldNotNull(FieldSettings))
+}
+
+// AiCredentialsEQ applies the EQ predicate on the "ai_credentials" field.
+func AiCredentialsEQ(v []byte) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldAiCredentials, v))
+}
+
+// AiCredentialsNEQ applies the NEQ predicate on the "ai_credentials" field.
+func AiCredentialsNEQ(v []byte) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldAiCredentials, v))
+}
+
+// AiCredentialsIn applies the In predicate on the "ai_credentials" field.
+func AiCredentialsIn(vs ...[]byte) predicate.User {
+	return predicate.User(sql.FieldIn(FieldAiCredentials, vs...))
+}
+
+// AiCredentialsNotIn applies the NotIn predicate on the "ai_credentials" field.
+func AiCredentialsNotIn(vs ...[]byte) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldAiCredentials, vs...))
+}
+
+// AiCredentialsGT applies the GT predicate on the "ai_credentials" field.
+func AiCredentialsGT(v []byte) predicate.User {
+	return predicate.User(sql.FieldGT(FieldAiCredentials, v))
+}
+
+// AiCredentialsGTE applies the GTE predicate on the "ai_credentials" field.
+func AiCredentialsGTE(v []byte) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldAiCredentials, v))
+}
+
+// AiCredentialsLT applies the LT predicate on the "ai_credentials" field.
+func AiCredentialsLT(v []byte) predicate.User {
+	return predicate.User(sql.FieldLT(FieldAiCredentials, v))
+}
+
+// AiCredentialsLTE applies the LTE predicate on the "ai_credentials" field.
+func AiCredentialsLTE(v []byte) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldAiCredentials, v))
+}
+
+// AiCredentialsIsNil applies the IsNil predicate on the "ai_credentials" field.
+func AiCredentialsIsNil() predicate.User {
+	return predicate.User(sql.FieldIsNull(FieldAiCredentials))
+}
+
+// AiCredentialsNotNil applies the NotNil predicate on the "ai_credentials" field.
+func AiCredentialsNotNil() predicate.User {
+	return predicate.User(sql.FieldNotNull(FieldAiCredentials))
 }
 
 // HasGroups applies the HasEdge predicate on the "groups" edge.

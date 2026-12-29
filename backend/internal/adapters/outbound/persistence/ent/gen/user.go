@@ -42,6 +42,8 @@ type User struct {
 	DefaultGroupID *uuid.UUID `json:"default_group_id,omitempty"`
 	// Settings holds the value of the "settings" field.
 	Settings jsontext.Value `json:"settings,omitempty"`
+	// AiCredentials holds the value of the "ai_credentials" field.
+	AiCredentials *[]byte `json:"-"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UserQuery when eager-loading is set.
 	Edges        UserEdges `json:"edges"`
@@ -139,7 +141,7 @@ func (*User) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case user.FieldDefaultGroupID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case user.FieldSettings:
+		case user.FieldSettings, user.FieldAiCredentials:
 			values[i] = new([]byte)
 		case user.FieldIsSuperuser:
 			values[i] = new(sql.NullBool)
@@ -241,6 +243,12 @@ func (_m *User) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.Settings); err != nil {
 					return fmt.Errorf("unmarshal field settings: %w", err)
 				}
+			}
+		case user.FieldAiCredentials:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field ai_credentials", values[i])
+			} else if value != nil {
+				_m.AiCredentials = value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -352,6 +360,8 @@ func (_m *User) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("settings=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Settings))
+	builder.WriteString(", ")
+	builder.WriteString("ai_credentials=<sensitive>")
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -36,7 +36,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      htmlAttrs: { lang: 'es', 'data-theme': 'bravohome' },
+      htmlAttrs: { lang: 'es', 'data-theme': 'glassdark', class: 'dark' },
       title: 'BravoHome',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },

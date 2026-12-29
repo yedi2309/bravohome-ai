@@ -32,6 +32,8 @@ func (User) Fields() []ent.Field {
 		field.String("oidc_subject").Optional().Nillable(),
 		field.UUID("default_group_id", uuid.UUID{}).Optional().Nillable(),
 		field.JSON("settings", json.RawMessage{}).Optional(),
+		// Claves de IA externas del usuario, cifradas con AES-256-GCM (ADR-021).
+		field.Bytes("ai_credentials").Optional().Nillable().Sensitive(),
 	}
 }
 

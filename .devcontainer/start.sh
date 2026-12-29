@@ -1,24 +1,13 @@
 #!/usr/bin/env bash
-# Levanta la pila cada vez que arranca el codespace.
-# La primera vez compila las imágenes (unos 5-10 minutos).
+# Se ejecuta en cada arranque del codespace (postStartCommand): levanta la
+# pila. Si faltan las imágenes (p. ej. falló la compilación inicial),
+# docker compose las compila antes de arrancar.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# docker-in-docker puede tardar unos segundos en estar listo.
-for _ in $(seq 1 30); do
+for _ in $(seq 1 60); do
   docker info >/dev/null 2>&1 && break
   sleep 2
 done
 
-docker compose up -d --build
-
-cat <<'EOF'
-
-============================================================
- BravoHome está arrancando.
- Abre la pestaña "Ports" y entra en el puerto 7746.
-   Usuario:    demo@example.com
-   Contraseña: demodemo
- Estado: docker compose ps   ·   Logs: docker compose logs -f
-============================================================
-EOF
+docker compose up -d

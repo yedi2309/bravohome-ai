@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/yedi2309/bravohome-ai/backend/internal/adapters/outbound/webfetch"
@@ -15,8 +16,10 @@ import (
 // Plazos y límites de la búsqueda de foto.
 const (
 	DefaultTimeout     = 180 * time.Second
-	imageSearchTimeout = 45 * time.Second
+	imageSearchTimeout = 12 * time.Second
 	maxImagePages      = 8
+	// imageWorkers es cuántas descargas de la búsqueda de foto van a la vez.
+	imageWorkers = 6
 )
 
 // Options configura el enriquecedor (BRAVOHOME_AI_*).
@@ -118,44 +121,108 @@ func (e *Enricher) enrich(ctx context.Context, userPrompt, currency string, tags
 // audita y se prueba el siguiente candidato. No encontrar foto no es un
 // error.
 func (e *Enricher) findImage(ctx context.Context, direct, pages []string) *dto.AIImage {
-	if e.opts.Web == nil {
+	return findImage(ctx, e.opts.Web, direct, pages)
+}
+
+// findImage es la búsqueda de foto común a todos los proveedores en la nube.
+func findImage(ctx context.Context, web *webfetch.Fetcher, direct, pages []string) *dto.AIImage {
+	if web == nil {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, imageSearchTimeout)
 	defer cancel()
-	tried := map[string]bool{}
-	try := func(u string) *dto.AIImage {
-		if tried[u] || ctx.Err() != nil {
+
+	// Cada candidato es una foto directa o una página de la que sacar fotos.
+	// Se descargan a la vez, pero gana el primero de la lista que funcione:
+	// la foto que propuso el modelo y luego la página del precio.
+	var tried sync.Map
+	fetch := func(u string) *dto.AIImage {
+		if _, dup := tried.LoadOrStore(u, true); dup {
 			return nil
 		}
-		tried[u] = true
-		img, err := e.opts.Web.Image(ctx, u)
+		img, err := web.Image(ctx, u)
 		if err != nil {
 			return nil
 		}
 		return img
 	}
+	var tasks []func() *dto.AIImage
 	for _, u := range direct {
-		if img := try(u); img != nil {
+		tasks = append(tasks, func() *dto.AIImage { return fetch(u) })
+	}
+	for _, page := range pages {
+		tasks = append(tasks, func() *dto.AIImage {
+			imgs, err := web.PageImages(ctx, page)
+			if err != nil {
+				return nil
+			}
+			for _, u := range imgs {
+				if img := fetch(u); img != nil {
+					img.Source = page
+					return img
+				}
+			}
+			return nil
+		})
+	}
+	return firstInOrder(ctx, tasks, imageWorkers)
+}
+
+// firstInOrder ejecuta tasks con como mucho workers a la vez y devuelve el
+// primer resultado no nulo según el orden de la lista, sin esperar a los
+// candidatos posteriores. Si vence el plazo, devuelve el mejor que haya.
+func firstInOrder(ctx context.Context, tasks []func() *dto.AIImage, workers int) *dto.AIImage {
+	type result struct {
+		i   int
+		img *dto.AIImage
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	results := make(chan result, len(tasks))
+	sem := make(chan struct{}, workers)
+	go func() {
+		for i, task := range tasks {
+			select {
+			case sem <- struct{}{}:
+			case <-ctx.Done():
+				return
+			}
+			go func() {
+				defer func() { <-sem }()
+				results <- result{i, task()}
+			}()
+		}
+	}()
+	done := make([]bool, len(tasks))
+	found := make([]*dto.AIImage, len(tasks))
+	// best devuelve el primer resultado según el orden. Sin final (deadline),
+	// un candidato aún pendiente bloquea a los siguientes; con final, se
+	// salta.
+	best := func(final bool) (*dto.AIImage, bool) {
+		for i := range tasks {
+			if found[i] != nil {
+				return found[i], true
+			}
+			if !done[i] && !final {
+				return nil, false
+			}
+		}
+		return nil, true
+	}
+	for range tasks {
+		select {
+		case r := <-results:
+			done[r.i], found[r.i] = true, r.img
+			if img, ok := best(false); ok {
+				return img
+			}
+		case <-ctx.Done():
+			img, _ := best(true)
 			return img
 		}
 	}
-	for _, page := range pages {
-		if ctx.Err() != nil {
-			return nil
-		}
-		imgs, err := e.opts.Web.PageImages(ctx, page)
-		if err != nil {
-			continue
-		}
-		for _, u := range imgs {
-			if img := try(u); img != nil {
-				img.Source = page
-				return img
-			}
-		}
-	}
-	return nil
+	img, _ := best(true)
+	return img
 }
 
 // LookupByPicture identifica la foto con Cloud Vision y enriquece el

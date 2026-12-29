@@ -14,6 +14,7 @@ import PageHeader from '../components/App/PageHeader.vue'
 import ThemeToggle from '../components/App/ThemeToggle.vue'
 import PasswordInput from '../components/Auth/PasswordInput.vue'
 import PrinterSettingsForm from '../components/Printer/SettingsForm.vue'
+import AISettingsForm from '../components/Profile/AISettingsForm.vue'
 import { Button } from '../components/ui/button'
 import { Dialog } from '../components/ui/dialog'
 import { Field } from '../components/ui/field'
@@ -230,6 +231,8 @@ async function deleteAccount() {
       <PrinterSettingsForm />
     </section>
 
+    <AISettingsForm />
+
     <section class="liquid-glass-surface space-y-3 p-5">
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-semibold">
@@ -239,6 +242,9 @@ async function deleteAccount() {
           <Plus aria-hidden="true" /> {{ t('profile.newKey') }}
         </Button>
       </div>
+      <p class="vibrancy text-sm">
+        {{ t('profile.apiKeysHelp') }}
+      </p>
       <ul class="space-y-1.5">
         <li v-for="k in keys" :key="k.id" class="glass-thin flex items-center gap-3 rounded-2xl px-3 py-2">
           <KeyRound class="size-4 opacity-60" aria-hidden="true" />

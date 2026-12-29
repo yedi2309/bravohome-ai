@@ -10,7 +10,8 @@
     'night', 'coffee', 'winter'];
   var DARK = ['glassdark', 'dark', 'synthwave', 'halloween', 'forest', 'aqua', 'black', 'luxury', 'dracula',
     'business', 'night', 'coffee'];
-  var theme = 'bravohome';
+  var DEFAULT_THEME = 'glassdark';
+  var theme = DEFAULT_THEME;
   try {
     var raw = window.localStorage.getItem('bravohome/preferences/location');
     var saved = raw ? JSON.parse(raw).theme : null;

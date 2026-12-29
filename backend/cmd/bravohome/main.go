@@ -306,7 +306,17 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 	}
 	// El dialer de la guardia audita con context.Background(): el bloqueo
 	// ocurre al conectar, fuera del contexto de quien construye el cliente.
-	productUC, err := newProductUseCase(cfg, auditLog, blobs) //nolint:contextcheck // ver comentario
+	// Claves de IA de cada usuario, cifradas con una clave derivada del
+	// pepper (ADR-021).
+	secretBox, err := security.NewSecretBox([]byte(cfg.Auth.APIKeyPepper.Reveal()))
+	if err != nil {
+		return fail(err)
+	}
+	aiSettingsUC, err := usecases.NewAISettingsUseCase(repos.AICredentials, secretBox)
+	if err != nil {
+		return fail(err)
+	}
+	productUC, err := newProductUseCase(cfg, auditLog, blobs, aiSettingsUC) //nolint:contextcheck // ver comentario
 	if err != nil {
 		return fail(err)
 	}
@@ -320,7 +330,7 @@ func wire(ctx context.Context, cfg *config.Config, log zerolog.Logger) (*app, er
 		Auth: authUC, Users: userUC, OIDCStateExpiry: cfg.OIDC.StateExpiry,
 		Groups: groupUC, Entities: entityUC, Taxonomy: taxonomyUC, Maintenance: maintenanceUC,
 		Attachments: attachmentUC, Transfer: transferUC, Actions: actionsUC,
-		Labels: labelUC, Products: productUC, MaxParseMemory: cfg.Web.MaxParseMemory << 20,
+		Labels: labelUC, Products: productUC, AISettings: aiSettingsUC, MaxParseMemory: cfg.Web.MaxParseMemory << 20,
 		Status: v1.StatusInfo{
 			Version: version, Commit: commit, BuildTime: buildTime, Demo: cfg.Demo,
 			AllowRegistration: cfg.Options.AllowRegistration, LabelPrinting: printer.Enabled(),
@@ -396,7 +406,7 @@ const externalTimeout = 10 * time.Second
 
 // newProductUseCase cablea IA, códigos de barras e Iconify. Todos los
 // clientes salientes usan la guardia SSRF publicOnly y auditan los bloqueos.
-func newProductUseCase(cfg *config.Config, auditLog out.SecurityAuditLogger, blobs out.BlobStore) (*usecases.ProductUseCase, error) {
+func newProductUseCase(cfg *config.Config, auditLog out.SecurityAuditLogger, blobs out.BlobStore, aiKeys usecases.AIKeyResolver) (*usecases.ProductUseCase, error) {
 	guarded := func(component string, timeout time.Duration) *http.Client {
 		return security.NewGuard(component, security.PublicOnlyPolicy(), auditLog).HTTPClient(timeout)
 	}
@@ -427,8 +437,16 @@ func newProductUseCase(cfg *config.Config, auditLog out.SecurityAuditLogger, blo
 	if err != nil {
 		return nil, err
 	}
+	// Proveedor propio de cada usuario (ADR-021): mismas guardias SSRF y
+	// plazos que la IA del servidor.
+	userAI := ai.NewFactory(ai.FactoryOptions{
+		Country: cfg.AI.Country, Currency: cfg.AI.Currency, PreferredShop: cfg.AI.PreferredShop,
+		API: guarded("ai", cfg.AI.Timeout), Web: &webfetch.Fetcher{Client: guarded("ai", externalTimeout)},
+		Images: imaging.Processor{},
+	})
 	return usecases.NewProductUseCase(usecases.ProductDeps{
-		AI: enricher, Barcodes: barcodes, Images: images, Icons: icons, SVG: security.SVGSanitizer{},
+		AI: enricher, AIKeys: aiKeys, AIFactory: userAI,
+		Barcodes: barcodes, Images: images, Icons: icons, SVG: security.SVGSanitizer{},
 		Blobs: blobs, Spooler: storage.TempSpooler{},
 	})
 }

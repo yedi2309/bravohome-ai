@@ -144,11 +144,13 @@ type harness struct {
 	transfer *usecases.TransferUseCase
 	cdeps    *usecases.CollectionDeps
 	// Fase 6: dobles de impresora, IA, códigos de barras e Iconify.
-	printer  *printerSpy
-	ai       *aiStub
-	barcodes *barcodeStub
-	images   *imageStub
-	icons    *iconStub
+	printer *printerSpy
+	ai      *aiStub
+	// aiFactory registra el proveedor que eligió cada usuario (ADR-021).
+	aiFactory *aiFactorySpy
+	barcodes  *barcodeStub
+	images    *imageStub
+	icons     *iconStub
 }
 
 type options struct {
@@ -279,8 +281,19 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// ADR-021: claves de IA por usuario con el cifrado real y una fábrica espía.
+	box, err := security.NewSecretBox([]byte(pepper))
+	if err != nil {
+		t.Fatal(err)
+	}
+	aiSettingsUC, err := usecases.NewAISettingsUseCase(repos.AICredentials, box)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.aiFactory = &aiFactorySpy{}
 	productUC, err := usecases.NewProductUseCase(usecases.ProductDeps{
-		AI: h.ai, Barcodes: h.barcodes, Images: h.images, Icons: h.icons, SVG: security.SVGSanitizer{},
+		AI: h.ai, AIKeys: aiSettingsUC, AIFactory: h.aiFactory,
+		Barcodes: h.barcodes, Images: h.images, Icons: h.icons, SVG: security.SVGSanitizer{},
 		Blobs: h.blobs, Spooler: storage.TempSpooler{Dir: t.TempDir()},
 	})
 	if err != nil {
@@ -297,7 +310,7 @@ func newHarness(t *testing.T, mutate ...func(*options)) *harness {
 		Controller: &v1.Controller{
 			Auth: authUC, Users: userUC, Groups: groupUC, Entities: entityUC, Taxonomy: taxonomyUC, Maintenance: maintenanceUC,
 			Attachments: attachmentUC, Transfer: transferUC, Actions: actionsUC,
-			Labels: labelUC, Products: productUC,
+			Labels: labelUC, Products: productUC, AISettings: aiSettingsUC,
 			Status: v1.StatusInfo{Version: "test", AllowRegistration: true},
 		},
 		Events: h.hub,

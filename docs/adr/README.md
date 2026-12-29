@@ -26,3 +26,4 @@ Para añadir uno, copia [template.md](template.md) con el siguiente número libr
 | [018](018-sidecar-docker-y-devsecops.md) | Sidecar bravohome-ai, imágenes Docker y pipeline DevSecOps | Aceptado | 2026-12-08 |
 | [019](019-aceptacion-final.md) | Aceptación final y gates de verificación | Aceptado | 2026-12-08 |
 | [020](020-ia-local-primero.md) | IA local primero (Ollama) y Gemini como respaldo | Aceptado | 2026-12-22 |
+| [021](021-claves-ia-por-usuario.md) | Claves de IA externa por usuario (Gemini, Anthropic, OpenAI, Cloud Vision) | Aceptado | 2026-12-29 |
