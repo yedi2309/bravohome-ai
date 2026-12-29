@@ -4,7 +4,9 @@
 // Login: demo@example.com / demodemo.
 {
   "name": "BravoHome (demo)",
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  // Versión fijada: el tag "ubuntu" apunta a 26.04, donde la feature
+  // docker-in-docker aún no tiene paquetes moby.
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {}
   },
