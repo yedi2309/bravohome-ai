@@ -7,8 +7,11 @@ ENV NODE_ENV=production \
 
 # El sidecar no tiene dependencias: se eliminan npm, corepack y yarn de la
 # imagen base. No se usan en ejecución y concentraban todas las
-# vulnerabilidades HIGH/CRITICAL que detectaba Trivy (ADR-019).
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+# vulnerabilidades HIGH/CRITICAL que detectaba Trivy (ADR-019). apk upgrade
+# aplica los parches de seguridad de Alpine (p. ej. busybox) sin esperar a un
+# digest nuevo de la imagen base.
+RUN apk upgrade --no-cache && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 WORKDIR /app

@@ -62,7 +62,10 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 # MQTT desde PRINT_COMMAND o scripts) y las librerías que gen2brain carga
 # dinámicamente si existen (AVIF, HEIC, JPEG XL, WebP más rápidos).
 FROM alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
-RUN apk add --no-cache ca-certificates tzdata wget mosquitto-clients libwebp libavif libheif libjxl
+# apk upgrade: parches de seguridad de Alpine (p. ej. busybox) sin esperar a un
+# digest nuevo de la imagen base.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates tzdata wget mosquitto-clients libwebp libavif libheif libjxl
 WORKDIR /app
 COPY --from=builder /out/bravohome /app/bravohome
 COPY --from=builder /out/data /data
