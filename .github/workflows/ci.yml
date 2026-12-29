@@ -121,7 +121,7 @@ jobs:
         run: go test -race -count=1 -tags meilisearch ./internal/adapters/outbound/search/...
       - name: Build estático CGO_ENABLED=0 (-tags nodynamic)
         run: CGO_ENABLED=0 go build -trimpath -tags nodynamic -o /dev/null ./cmd/bravohome ./cmd/healthcheck
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: go-coverage
           path: backend/coverage.out
@@ -186,7 +186,7 @@ jobs:
         run: go test -run='^$' -fuzz='^${{ matrix.target }}$' -fuzztime=60s ${{ matrix.pkg }}
       - name: Guardar el caso que falla
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fuzz-${{ matrix.target }}
           path: backend/**/testdata/fuzz/**
@@ -205,7 +205,7 @@ jobs:
           --config p/typescript --config p/javascript --config p/nodejs
           --config p/dockerfile --config p/secrets
           --sarif --output semgrep.sarif
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: semgrep-sarif
@@ -239,7 +239,7 @@ jobs:
         run: pnpm test
       - name: Build SPA
         run: pnpm build
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: spa
           path: frontend/.output/public
@@ -294,7 +294,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
           pnpm exec playwright test
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report
@@ -342,7 +342,7 @@ jobs:
       - name: SBOM CycloneDX + SPDX (Syft)
         run: |
           "${{ steps.syft.outputs.cmd }}" bravohome-${{ matrix.name }}:ci -o cyclonedx-json=sbom-${{ matrix.name }}.cdx.json -o spdx-json=sbom-${{ matrix.name }}.spdx.json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-${{ matrix.name }}
           path: sbom-${{ matrix.name }}.*.json
