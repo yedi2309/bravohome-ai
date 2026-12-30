@@ -14,6 +14,7 @@ import Breadcrumbs from '../../../components/Entity/Breadcrumbs.vue'
 import Gallery from '../../../components/Entity/Gallery.vue'
 import EntityResults from '../../../components/Entity/Results.vue'
 import AttachmentEditDialog from '../../../components/Item/AttachmentEditDialog.vue'
+import AttachmentLinkDialog from '../../../components/Item/AttachmentLinkDialog.vue'
 import DuplicateDialog from '../../../components/Item/DuplicateDialog.vue'
 import LocationIcon from '../../../components/Location/Icon.vue'
 import { Button } from '../../../components/ui/button'
@@ -143,5 +144,6 @@ const menu = computed(() => (e.value
     </p>
     <DuplicateDialog />
     <AttachmentEditDialog />
+    <AttachmentLinkDialog />
   </div>
 </template>

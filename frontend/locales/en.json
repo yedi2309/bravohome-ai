@@ -422,6 +422,11 @@
     "none": "No attachments",
     "edit": "Edit attachment",
     "deleteTitle": "Delete the attachment?",
+    "addLink": "Add link",
+    "link": "External link",
+    "linkUrl": "URL",
+    "linkHint": "An http or https page, such as the manual on the manufacturer's website. Only the address is saved: backups don't include its content.",
+    "openLink": "Open link",
     "kinds": {
       "photo": "Photos",
       "manual": "Manuals",

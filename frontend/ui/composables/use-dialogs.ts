@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 
 /**
- * DialogProvider (sección 5.3): registro tipado de los 32 diálogos de la
+ * DialogProvider (sección 5.3): registro tipado de los 33 diálogos de la
  * SPA. `openDialog(id, params)` devuelve una promesa con el resultado (o
  * `undefined` si se cancela); el componente del diálogo usa
  * `useDialog(id)` para saber si está abierto, leer sus parámetros y
@@ -40,6 +40,7 @@ export interface DialogParams {
   'ble-printer': { imageUrl?: string } | undefined
   'qr-code': { url: string, title: string }
   'attachment-edit': { title: string, type: string, primary: boolean, isPhoto: boolean }
+  'attachment-link': { type?: string } | undefined
   'switch-collection': undefined
 }
 
@@ -89,18 +90,20 @@ export interface DialogResults {
   'ble-printer': true
   'qr-code': true
   'attachment-edit': { title: string, type: string, primary: boolean }
+  'attachment-link': { title: string, url: string, type: string }
   'switch-collection': { id: string }
 }
 
 export type DialogID = keyof DialogParams
 
-/** Los 32 identificadores (en orden estable, útil para tests). */
+/** Los 33 identificadores (en orden estable, útil para tests). */
 export const DIALOG_IDS = [
   'command-palette', 'create-item', 'create-location', 'create-tag', 'create-template', 'create-label-template',
   'create-maintenance', 'edit-maintenance', 'create-notifier', 'create-invite', 'create-api-key', 'create-collection',
   'create-entity-type', 'confirm', 'duplicate-options', 'barcode-entry', 'scanner', 'product-results', 'ai-lookup',
   'picture-lookup', 'apply-template', 'location-icon-picker', 'bulk-move', 'bulk-tags', 'bulk-maintenance',
   'bulk-export', 'print-label', 'ble-printer', 'qr-code', 'attachment-edit', 'switch-collection', 'image-search',
+  'attachment-link',
 ] as const satisfies readonly DialogID[]
 
 interface OpenDialog {

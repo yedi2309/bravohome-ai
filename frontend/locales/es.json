@@ -422,6 +422,11 @@
     "none": "Sin adjuntos",
     "edit": "Editar adjunto",
     "deleteTitle": "¿Eliminar el adjunto?",
+    "addLink": "Añadir enlace",
+    "link": "Enlace externo",
+    "linkUrl": "URL",
+    "linkHint": "Una página http o https, como el manual en la web del fabricante. Solo se guarda la dirección: la copia de seguridad no incluye su contenido.",
+    "openLink": "Abrir enlace",
     "kinds": {
       "photo": "Fotos",
       "manual": "Manuales",

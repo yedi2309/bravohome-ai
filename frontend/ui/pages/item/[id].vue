@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { NuxtLink, NuxtPage } from '#components'
 import { definePageMeta, useRoute } from '#imports'
 import AttachmentEditDialog from '../../components/Item/AttachmentEditDialog.vue'
+import AttachmentLinkDialog from '../../components/Item/AttachmentLinkDialog.vue'
 import DuplicateDialog from '../../components/Item/DuplicateDialog.vue'
 import IconPicker from '../../components/Location/IconPicker.vue'
 import EmptyState from '../../components/App/EmptyState.vue'
@@ -52,6 +53,7 @@ const tabs = computed(() => [
     </p>
     <DuplicateDialog />
     <AttachmentEditDialog />
+    <AttachmentLinkDialog />
     <IconPicker />
   </div>
 </template>

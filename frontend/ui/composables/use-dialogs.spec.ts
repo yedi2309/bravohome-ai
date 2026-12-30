@@ -8,9 +8,9 @@ const key = (k: Partial<KeyboardEvent>) => ({
 }) as KeyboardEvent
 
 describe('DialogProvider', () => {
-  it('declares 32 unique dialog ids', () => {
-    expect(DIALOG_IDS).toHaveLength(32)
-    expect(new Set(DIALOG_IDS).size).toBe(32)
+  it('declares 33 unique dialog ids', () => {
+    expect(DIALOG_IDS).toHaveLength(33)
+    expect(new Set(DIALOG_IDS).size).toBe(33)
   })
 
   it('resolves with the result when the dialog closes', async () => {

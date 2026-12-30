@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Download, FileText, Paperclip, Pencil, Receipt, ShieldCheck, Star, Trash2, Upload } from 'lucide-vue-next'
+import { Download, ExternalLink, FileText, Link, Paperclip, Pencil, Receipt, ShieldCheck, Star, Trash2, Upload } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AttachmentKind } from '../../../adapters/api/classes/items'
 import type { AttachmentResponse, EntityResponse } from '../../../adapters/api/types/data-contracts'
 import { useUserApi } from '../../../adapters/composables/use-user-api'
+import { isExternalLink } from '../../../domain/attachments'
 import { openDialog } from '../../composables/use-dialogs'
 import { notifyError } from '../../lib/notify'
 import { Button } from '../ui/button'
@@ -33,6 +34,28 @@ async function upload(e: Event) {
   }
   catch (err) {
     notifyError(t, err)
+  }
+  finally {
+    busy.value = false
+  }
+}
+
+/**
+ * Guarda un enlace externo. El backend lo crea como "otros"; si se eligió
+ * otro tipo, se cambia después (si eso falla, el enlace queda en "otros").
+ */
+async function addLink() {
+  const r = await openDialog('attachment-link', { type: kind.value === 'photo' ? 'manual' : kind.value })
+  if (!r) return
+  busy.value = true
+  try {
+    const a = await api.items.addExternalAttachment(props.entity.id, { url: r.url, title: r.title || undefined })
+    if (r.type !== a.type) await api.items.updateAttachment(props.entity.id, a.id, { title: a.title, type: r.type, primary: false })
+    emit('changed')
+  }
+  catch (err) {
+    notifyError(t, err)
+    emit('changed')
   }
   finally {
     busy.value = false
@@ -76,6 +99,9 @@ async function remove(a: AttachmentResponse) {
           <Upload class="size-4" aria-hidden="true" /> {{ t('attachments.upload') }}
           <input type="file" multiple class="sr-only" :accept="kind === 'photo' ? 'image/*' : undefined" @change="upload">
         </label>
+        <button type="button" class="glass liquid-glass-pill inline-flex h-10 items-center gap-2 px-4 text-sm font-medium disabled:pointer-events-none disabled:opacity-50" :disabled="busy" data-testid="attachment-add-link" @click="addLink">
+          <Link class="size-4" aria-hidden="true" /> {{ t('attachments.addLink') }}
+        </button>
       </div>
     </div>
     <p v-if="groups.length === 0" class="vibrancy text-sm">
@@ -87,10 +113,13 @@ async function remove(a: AttachmentResponse) {
       </h3>
       <ul class="space-y-1">
         <li v-for="a in g.items" :key="a.id" class="glass-thin flex items-center gap-2 rounded-2xl py-1.5 pl-3 pr-1.5">
+          <Link v-if="isExternalLink(a.mimeType)" class="vibrancy size-3.5 shrink-0" :aria-label="t('attachments.link')" />
           <span class="min-w-0 flex-1 truncate text-sm">{{ a.title || a.id }}</span>
           <Star v-if="a.primary" class="size-3.5 fill-yellow-400 text-yellow-500" :aria-label="t('photos.primary')" />
-          <Button as="a" :href="api.items.attachmentUrl(entity.id, a.id)" target="_blank" rel="noopener" variant="ghost" size="icon" class="size-8" :aria-label="t('common.download')">
-            <Download aria-hidden="true" />
+          <!-- Un enlace se abre con la misma ruta: el backend responde 302 a su URL. -->
+          <Button as="a" :href="api.items.attachmentUrl(entity.id, a.id)" target="_blank" rel="noopener noreferrer" variant="ghost" size="icon" class="size-8" :aria-label="isExternalLink(a.mimeType) ? t('attachments.openLink') : t('common.download')">
+            <ExternalLink v-if="isExternalLink(a.mimeType)" aria-hidden="true" />
+            <Download v-else aria-hidden="true" />
           </Button>
           <Button variant="ghost" size="icon" class="size-8" :aria-label="t('common.edit')" @click="edit(a)">
             <Pencil aria-hidden="true" />
