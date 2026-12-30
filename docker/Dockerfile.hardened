@@ -13,7 +13,7 @@
 # Imágenes base fijadas por digest (MITRE T1195.002); Dependabot
 # (.github/dependabot.yml) propone las actualizaciones.
 # =============================================================================
-ARG NODE_IMAGE=node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
+ARG NODE_IMAGE=node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
 ARG GO_IMAGE=golang:1.27-alpine@sha256:d2a2953d97dbb8118f3cb2bb1e6984f85449b4439aca1be3a0882f2df21af8c3
 # Etiquetas de compilación Go (la variante hardened usa nodynamic).
 ARG BUILD_TAGS=nodynamic

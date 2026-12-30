@@ -13,7 +13,7 @@
 # Imágenes base fijadas por digest (MITRE T1195.002); Dependabot
 # (.github/dependabot.yml) propone las actualizaciones.
 # =============================================================================
-ARG NODE_IMAGE=node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
+ARG NODE_IMAGE=node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
 ARG GO_IMAGE=golang:1.27-alpine@sha256:d2a2953d97dbb8118f3cb2bb1e6984f85449b4439aca1be3a0882f2df21af8c3
 # Etiquetas de compilación Go (la variante hardened usa nodynamic).
 ARG BUILD_TAGS=""
@@ -61,7 +61,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 # Imagen estándar: Alpine con wget (healthcheck), mosquitto-clients (avisos
 # MQTT desde PRINT_COMMAND o scripts) y las librerías que gen2brain carga
 # dinámicamente si existen (AVIF, HEIC, JPEG XL, WebP más rápidos).
-FROM alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
+FROM alpine:3@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime
 # apk upgrade: parches de seguridad de Alpine (p. ej. busybox) sin esperar a un
 # digest nuevo de la imagen base.
 RUN apk upgrade --no-cache && \
