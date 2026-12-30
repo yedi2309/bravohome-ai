@@ -142,6 +142,18 @@ describe('UserClient', () => {
     expect(client.items.attachmentUrl('e1', 'a1', 'tok')).toBe('/api/v1/entities/e1/attachments/a1?access_token=tok')
   })
 
+  it('adds the active collection as ?tenant to <img src> URLs (no X-Tenant header there)', () => {
+    const client = createUserClient(new HttpClient({ tenant: () => 'g-2' }))
+    expect(client.items.attachmentUrl('e1', 'a1')).toBe('/api/v1/entities/e1/attachments/a1?tenant=g-2')
+    expect(client.items.attachmentUrl('e1', 'a1', 'tok')).toBe('/api/v1/entities/e1/attachments/a1?access_token=tok&tenant=g-2')
+  })
+
+  it('does not add ?tenant to fetch requests, which carry X-Tenant', async () => {
+    const f = fakeFetch(() => json(200, []))
+    await new HttpClient({ fetch: f.fn, tenant: () => 'g-1' }).get('/v1/tags')
+    expect(f.calls[0]!.url).toBe('/api/v1/tags')
+  })
+
   it('serializes entity search filters', async () => {
     const f = fakeFetch(() => json(200, { items: [], page: 1, pageSize: 24, total: 0, totalPrice: 0 }))
     const client = createUserClient(new HttpClient({ fetch: f.fn }))

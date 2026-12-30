@@ -86,8 +86,18 @@ export class HttpClient {
     this.baseUrl = (opts.baseUrl ?? '/api').replace(/\/$/, '')
   }
 
-  /** URL absoluta en el origen para `<img src>` o enlaces de descarga. */
+  /**
+   * URL absoluta en el origen para `<img src>` o enlaces de descarga. El
+   * navegador no envía `X-Tenant` en esas peticiones, así que la colección
+   * activa viaja como `?tenant` (mwTenant la acepta); sin ella, el backend
+   * usaría la colección por defecto y respondería 404 en las demás.
+   */
   url(path: string, query?: Query): string {
+    const tenant = this.opts.tenant?.()
+    return this.endpoint(path, tenant ? { ...query, tenant } : query)
+  }
+
+  private endpoint(path: string, query?: Query): string {
     return `${this.baseUrl}${path}${buildQuery(query)}`
   }
 
@@ -142,7 +152,7 @@ export class HttpClient {
     const doFetch = this.opts.fetch ?? globalThis.fetch.bind(globalThis)
     let res: Response
     try {
-      res = await doFetch(this.url(path, o.query), {
+      res = await doFetch(this.endpoint(path, o.query), {
         method, headers, body, signal: o.signal, credentials: 'same-origin', cache: 'no-store',
       })
     }
