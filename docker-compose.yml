@@ -4,6 +4,7 @@
 #   docker compose up -d --build                          # BravoHome + sidecar IA
 #   docker compose --profile postgres up -d               # + PostgreSQL 16
 #   docker compose --profile meilisearch up -d            # + Meilisearch
+#   docker compose --profile searxng up -d                # + SearXNG (fotos de producto)
 #
 # Puertos:
 #   - 7746: bravohome-ai, la entrada para los navegadores (proxy + IA).
@@ -58,6 +59,12 @@ services:
       BRAVOHOME_AI_OLLAMA_URL: ${BRAVOHOME_AI_OLLAMA_URL:-}
       BRAVOHOME_AI_OLLAMA_MODEL: ${BRAVOHOME_AI_OLLAMA_MODEL:-gemma4:e2b}
       BRAVOHOME_AI_OLLAMA_TIMEOUT: ${BRAVOHOME_AI_OLLAMA_TIMEOUT:-60s}
+      # Botón "Buscar fotos": Wikipedia y Commons, más SearXNG si se define
+      # SEARXNG_URL (con --profile searxng: http://searxng:8080). Es una
+      # variable aparte de BRAVOHOME_IMAGE_SEARCH_SEARXNG_URL, que en .env
+      # apunta a la URL del anfitrión para el binario local.
+      BRAVOHOME_IMAGE_SEARCH_WIKIMEDIA: ${BRAVOHOME_IMAGE_SEARCH_WIKIMEDIA:-true}
+      BRAVOHOME_IMAGE_SEARCH_SEARXNG_URL: ${SEARXNG_URL:-}
     # host.docker.internal también en Linux (en Docker Desktop ya existe).
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -136,7 +143,28 @@ services:
     pids_limit: 256
     mem_limit: 1g
 
+  # Buscador de fotos de producto (imagesearch). Sin puertos publicados:
+  # BravoHome lo consulta por la red interna en http://searxng:8080.
+  searxng:
+    <<: *hardening
+    profiles: [searxng]
+    image: searxng/searxng:2026.12.19-d32e8c0b9@sha256:fef6fc765bbf465797b1aa22373b0f034ed2b92943f39ded6d91ab6a7704b84d
+    # Usuario searxng de la imagen: sin root, el entrypoint no cambia
+    # propietarios ni toca los certificados.
+    user: "977:977"
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-ultrasecretkey}  # obligatoria con el perfil searxng: sin ella no arranca
+    volumes:
+      - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
+      - searxng-cache:/var/cache/searxng
+    tmpfs:
+      - /tmp
+    pids_limit: 128
+    mem_limit: 512m
+    cpus: 1
+
 volumes:
   bravohome-data:
   postgres-data:
   meili-data:
+  searxng-cache:

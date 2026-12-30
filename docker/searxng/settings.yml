@@ -1,0 +1,37 @@
+# SearXNG privado para la búsqueda de fotos de producto (imagesearch).
+# Se monta en solo lectura con `docker compose --profile searxng`.
+# Solo cambia lo necesario; el resto lo toma de los valores por defecto.
+use_default_settings:
+  engines:
+    remove:
+      # Falla con KeyError: 'results' y solo ensucia los logs.
+      - duckduckgo images
+      # Piden general.contact_url (un dato de contacto) y no arrancan sin él.
+      # BravoHome ya consulta Wikipedia directamente.
+      - wikipedia
+      - wikidata
+      - openstreetmap
+      # Buscan en la red Tor; no arrancan sin proxy Tor.
+      - ahmia
+      - torch
+
+general:
+  instance_name: "BravoHome SearXNG"
+
+server:
+  # SEARXNG_SECRET (.env) sustituye este valor. Si falta, SearXNG se niega a
+  # arrancar con "ultrasecretkey", que es lo que queremos.
+  secret_key: "ultrasecretkey"
+  # Instancia privada: el limitador bloquea a clientes que no son navegadores,
+  # como BravoHome.
+  limiter: false
+  public_instance: false
+  # BravoHome descarga las fotos él mismo con la guardia SSRF.
+  image_proxy: false
+
+search:
+  safe_search: 1
+  # BravoHome consulta /search?format=json; sin "json" SearXNG responde 403.
+  formats:
+    - html
+    - json
