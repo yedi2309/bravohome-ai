@@ -5,8 +5,9 @@ go 1.27.0
 require (
 	codeberg.org/go-pdf/fpdf v0.12.0
 	entgo.io/ent v0.14.6
+	github.com/anthropics/anthropic-sdk-go/v2 v2.27.0
 	github.com/ardanlabs/conf/v3 v3.13.0
-	github.com/boombuler/barcode v1.1.1
+	github.com/boombuler/barcode v1.2.0
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/gen2brain/avif v0.6.0
 	github.com/gen2brain/heic v0.7.2
@@ -53,7 +54,6 @@ require (
 	github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.62.0 // indirect
 	github.com/agext/levenshtein v1.2.3 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
-	github.com/anthropics/anthropic-sdk-go/v2 v2.27.0 // indirect
 	github.com/apache/arrow-go/v18 v18.8.0 // indirect
 	github.com/apparentlymart/go-textseg/v15 v15.0.0 // indirect
 	github.com/aws/aws-sdk-go-v2 v1.47.3 // indirect
