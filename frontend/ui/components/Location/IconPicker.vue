@@ -2,7 +2,7 @@
 import { Loader2, Sparkles, Upload } from 'lucide-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { iconifySvgUrl, searchIconify } from '../../../adapters/api/iconify'
+import { iconifyPreviews, searchIconify } from '../../../adapters/api/iconify'
 import { readAsDataUrl } from '../../../adapters/browser/images'
 import { useUserApi } from '../../../adapters/composables/use-user-api'
 import { matchLocationIcon, searchCatalog } from '../../../domain/location-icons'
@@ -24,7 +24,8 @@ const { t } = useI18n()
 const api = useUserApi()
 const { open, params, close } = useDialog('location-icon-picker')
 const q = ref('')
-const remote = shallowRef<string[]>([])
+/** Resultados de Iconify con su vista previa (data URL SVG). */
+const remote = shallowRef<{ icon: string, src: string }[]>([])
 const searching = ref(false)
 const busy = ref(false)
 let ctrl: AbortController | null = null
@@ -50,7 +51,9 @@ watch(q, (v) => {
     ctrl = new AbortController()
     searching.value = true
     try {
-      remote.value = await searchIconify(v, ctrl.signal)
+      const icons = await searchIconify(v, ctrl.signal)
+      const src = await iconifyPreviews(icons, ctrl.signal)
+      remote.value = icons.filter(icon => src[icon]).map(icon => ({ icon, src: src[icon]! }))
     }
     catch {
       remote.value = []
@@ -141,9 +144,9 @@ async function upload(e: Event) {
           Iconify <Loader2 v-if="searching || busy" class="size-3.5 animate-spin" aria-hidden="true" />
         </h3>
         <ul class="grid grid-cols-6 gap-2 sm:grid-cols-9">
-          <li v-for="icon in remote" :key="icon">
-            <button type="button" class="glass-thin glass-press grid aspect-square w-full place-items-center rounded-[13px]" :title="icon" :aria-label="icon" :disabled="busy" @click="useIconify(icon)">
-              <img :src="iconifySvgUrl(icon)" alt="" crossorigin="anonymous" referrerpolicy="no-referrer" loading="lazy" class="size-6 dark:invert">
+          <li v-for="r in remote" :key="r.icon">
+            <button type="button" class="glass-thin glass-press grid aspect-square w-full place-items-center rounded-[13px]" :title="r.icon" :aria-label="r.icon" :disabled="busy" @click="useIconify(r.icon)">
+              <img :src="r.src" alt="" class="size-6 dark:invert">
             </button>
           </li>
         </ul>
